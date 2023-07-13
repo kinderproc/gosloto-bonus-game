@@ -1,6 +1,5 @@
 package org.orglot.bonus.games.model.response;
 
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
