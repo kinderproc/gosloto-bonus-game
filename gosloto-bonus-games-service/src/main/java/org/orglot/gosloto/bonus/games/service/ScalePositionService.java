@@ -33,6 +33,13 @@ public class ScalePositionService {
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final PuzzleItemService puzzleItemService;
 
+    /**
+     *
+     * Подбор пазла для всех имеющихся позиций шкалы
+     * @param gameType тип игры
+     * @param userId идентификатор пользователя
+     * @return список позиций шкалы с подобранным элементом пазла для конкретной игры
+     */
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
         var scalePositions = scalePositionRepository.findByGameType(gameType);
         var usersPuzzleItemIds = userSessionService.findByUserIdAndGameType(userId, gameType)
@@ -62,6 +69,16 @@ public class ScalePositionService {
                 .build();
     }
 
+    /**
+     * Подбор пазла для конкретной позиции шкалы определенной игры, учитывая покупки и просмотры пазлов пользователя
+     *
+     * @param scalePosition - позиция шкалы
+     * @param userId - идентификатор пользователя
+     * @param gameType - тип игры
+     * @param usersPuzzleItems пазлы, приобретенные пользователем
+     * @return подобранный пазл для конкретной позиции шкалы
+     * @exception NotEnoughPuzzleItemsForGameException - в случае если не удалось подобрать пазл по условиям
+     */
     private PuzzleItem pickUpPuzzleItemForScalePosition(ScalePosition scalePosition, long userId,
                                                         String gameType, List<PuzzleItem> usersPuzzleItems) {
         var puzzleItemIdsFromTempStorage = userPuzzleItemRedisRepository

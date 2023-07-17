@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.api;
 
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
@@ -15,8 +16,15 @@ public class ScalePositionController {
 
     private final ScalePositionService scalePositionService;
 
+    /**
+     * Подбор элемента пазла для каждой позиции шкалы конкретной игры, учитывая приобретенные и просмотренные элементы пазла пользователем
+     *
+     * @param gameType тип бонусной игры
+     * @param userId идентификатор пользователя
+     * @return список позиций шкалы (для конкретной игры для конкретного пользователя) с подобранным элементом пазла для каждой позиции
+     */
     @GetMapping("/enriched-puzzle-item")
-    public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(@RequestParam(value = "gameType") String gameType,
+    public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(@RequestParam(value = "gameType") @NonNull String gameType,
                                                                                 @RequestParam("userId") long userId) {
         return scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
     }
