@@ -1,0 +1,21 @@
+package org.orglot.gosloto.bonus.games.service;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class UserSessionService {
+    private final UsersSessionsRepository usersSessionsRepository;
+
+    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType) {
+        return usersSessionsRepository.findByUserIdAndGameType(userId, gameType);
+    }
+}
