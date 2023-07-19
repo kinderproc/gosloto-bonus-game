@@ -1,0 +1,57 @@
+package org.orglot.gosloto.bonus.games.config;
+
+import com.zaxxer.hikari.HikariDataSource;
+import org.orglot.gosloto.app.model.config.DefaultSiteConfigService;
+import org.orglot.gosloto.app.model.config.SiteConfigService;
+import org.orglot.gosloto.app.model.game.config.DefaultGameConfig;
+import org.orglot.gosloto.app.model.game.model.GameSiteModel;
+import org.orglot.gosloto.app.model.utils.SiteSettings;
+import org.orglot.gosloto.commons.utils.DefaultProfileManager;
+import org.orglot.gosloto.commons.utils.ProfileManager;
+import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+//непонятно зачем таскать столько конфигов, чтоб получить конфиги по играм
+//вероятно нужно пересмотреть подход
+@Import(GlobalModelClientConfiguration.class)
+@Configuration
+public class GeneralConfiguration {
+
+    @Bean
+    public ProfileManager defaultProfileManager() {
+        return new DefaultProfileManager();
+    }
+
+    @Bean
+    public SiteSettings siteSettings() {
+        return new SiteSettings();
+    }
+
+    @Bean
+    public GameSiteModel gameSiteModel() {
+        return new GameSiteModel();
+    }
+
+    @Bean
+    public SiteConfigService siteConfigService(@Autowired @Qualifier("main") JdbcTemplate jdbcTemplate,
+                                               @Autowired Environment environment) {
+        return new DefaultSiteConfigService(jdbcTemplate, environment);
+    }
+
+    @Bean({"main", "mainJdbcTemplate"})
+    JdbcTemplate main(HikariDataSource mainDataSource) {
+        return new JdbcTemplate(mainDataSource);
+    }
+
+    @Bean
+    DefaultGameConfig defaultGameConfig() {
+        return new DefaultGameConfig();
+    }
+
+}
