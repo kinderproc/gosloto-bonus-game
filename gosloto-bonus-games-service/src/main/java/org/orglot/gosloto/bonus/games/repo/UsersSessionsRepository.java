@@ -1,0 +1,13 @@
+package org.orglot.gosloto.bonus.games.repo;
+
+import lombok.NonNull;
+import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface UsersSessionsRepository {
+
+    List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType);
+ }

@@ -1,0 +1,51 @@
+package org.orglot.gosloto.bonus.games.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.Date;
+
+/**
+ * Сессия игры пользователя
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class UserSession {
+    private Long id;
+    /**
+     * идентификатор пользователя
+     */
+    private Long userId;
+    /**
+     * тип игры
+     */
+    private String gameType;
+    /**
+     * статус
+     */
+    private String sessionState;
+    /**
+     * номер билета
+     */
+    private long ticketId;
+    /**
+     * идентификатор элемента пазла
+     */
+    private long puzzleItemId;
+    /**
+     * Выигрыш
+     */
+    private Integer prize;
+    /**
+     * дата создания
+     */
+    private Date createDate;
+    /**
+     * дата обновления
+     */
+    private Date updateDate;
+}

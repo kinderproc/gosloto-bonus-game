@@ -12,16 +12,16 @@
 
     <artifactId>gosloto-bonus-games-client</artifactId>
 
-
     <dependencies>
         <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-openfeign</artifactId>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-rest-starter</artifactId>
+            <version>1.0.1.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
-            <version>${parent.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
     </dependencies>
 

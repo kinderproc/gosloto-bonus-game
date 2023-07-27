@@ -28,12 +28,12 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-service</artifactId>
-            <version>${parent.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
-            <version>${parent.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
     </dependencies>
 

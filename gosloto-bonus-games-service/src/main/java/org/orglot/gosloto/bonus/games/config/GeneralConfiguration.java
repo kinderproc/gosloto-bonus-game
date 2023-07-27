@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.config;
 
-import com.zaxxer.hikari.HikariDataSource;
 import org.orglot.gosloto.app.model.config.DefaultSiteConfigService;
 import org.orglot.gosloto.app.model.config.SiteConfigService;
 import org.orglot.gosloto.app.model.game.config.DefaultGameConfig;
@@ -11,6 +10,8 @@ import org.orglot.gosloto.commons.utils.ProfileManager;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -21,6 +22,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 //вероятно нужно пересмотреть подход
 @Import(GlobalModelClientConfiguration.class)
 @Configuration
+@ConfigurationPropertiesScan
+@EnableConfigurationProperties
 public class GeneralConfiguration {
 
     @Bean
@@ -39,14 +42,9 @@ public class GeneralConfiguration {
     }
 
     @Bean
-    public SiteConfigService siteConfigService(@Autowired @Qualifier("main") JdbcTemplate jdbcTemplate,
+    public SiteConfigService siteConfigService(@Autowired @Qualifier("mainJdbcTemplate") JdbcTemplate jdbcTemplate,
                                                @Autowired Environment environment) {
         return new DefaultSiteConfigService(jdbcTemplate, environment);
-    }
-
-    @Bean({"main", "mainJdbcTemplate"})
-    JdbcTemplate main(HikariDataSource mainDataSource) {
-        return new JdbcTemplate(mainDataSource);
     }
 
     @Bean
