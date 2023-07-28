@@ -9,5 +9,9 @@ import java.util.List;
 @Repository
 public interface UsersSessionsRepository {
 
-    List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType);
- }
+  List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType);
+
+  UserSession findBySessionState(long userId,
+                                 @NonNull String gameType,
+                                 @NonNull String sessionState);
+}

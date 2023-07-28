@@ -17,47 +17,67 @@ import java.util.List;
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
-    public static final String FIELDS_ORDER = "id, user_id, game_type, session_state, ticket_id, puzzle_item_id, prize, " +
-            "create_date, update_date";
-    public static final String DB_NAME = "users_sessions";
+  public static final String FIELDS_ORDER = "id, user_id, game_type, session_state, ticket_id, puzzle_item_id, prize, " +
+    "create_date, update_date";
+  public static final String DB_NAME = "users_sessions";
 
-    @Qualifier("bonusGamesJdbcTemplate")
-    private final JdbcTemplate jdbcTemplate;
+  @Qualifier("bonusGamesJdbcTemplate")
+  private final JdbcTemplate jdbcTemplate;
 
-    public UserSessionRepositoryImpl(JdbcTemplate bonusGamesJdbcTemplate) {
-        this.jdbcTemplate = bonusGamesJdbcTemplate;
-    }
+  public UserSessionRepositoryImpl(JdbcTemplate bonusGamesJdbcTemplate) {
+    this.jdbcTemplate = bonusGamesJdbcTemplate;
+  }
 
-    @Override
-    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType) {
-        return jdbcTemplate.execute((Connection connection) -> {
-            String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ? and user_id = ?";
-            PreparedStatement st = connection.prepareStatement(sql);
-            st.setString(1, gameType);
-            st.setLong(2, userId);
+  @Override
+  public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType) {
+    return jdbcTemplate.execute((Connection connection) -> {
+      String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ? and user_id = ?";
+      PreparedStatement st = connection.prepareStatement(sql);
+      st.setString(1, gameType);
+      st.setLong(2, userId);
 
-            ResultSet rs = st.executeQuery();
-            List<UserSession> userSessions = new ArrayList();
+      ResultSet rs = st.executeQuery();
+      List<UserSession> userSessions = new ArrayList();
 
-            while (rs.next()) {
-                UserSession userSession = build(rs);
-                userSessions.add(userSession);
-            }
-            return userSessions;
-        });
-    }
+      while (rs.next()) {
+        UserSession userSession = build(rs);
+        userSessions.add(userSession);
+      }
+      return userSessions;
+    });
+  }
 
-    protected UserSession build(ResultSet set) throws SQLException {
-        return UserSession.builder()
-                .id(set.getLong(1))
-                .userId(set.getLong(2))
-                .gameType(set.getString(3))
-                .sessionState(set.getString(4))
-                .ticketId(set.getLong(5))
-                .puzzleItemId(set.getLong(6))
-                .prize(set.getInt(7))
-                .createDate(set.getTimestamp(8))
-                .updateDate(set.getTimestamp(9))
-                .build();
-    }
+  @Override
+  public UserSession findBySessionState(long userId,
+                                        @NonNull String gameType,
+                                        @NonNull String sessionState) {
+    return jdbcTemplate.execute((Connection connection) -> {
+      String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ? and user_id = ? and session_state = ?";
+      PreparedStatement st = connection.prepareStatement(sql);
+      st.setString(1, gameType);
+      st.setLong(2, userId);
+      st.setString(3, sessionState);
+
+      ResultSet rs = st.executeQuery();
+      UserSession userSession = null;
+      while (rs.next()) {
+        userSession = build(rs);
+      }
+      return userSession;
+    });
+  }
+
+  protected UserSession build(ResultSet set) throws SQLException {
+    return UserSession.builder()
+      .id(set.getLong(1))
+      .userId(set.getLong(2))
+      .gameType(set.getString(3))
+      .sessionState(set.getString(4))
+      .ticketId(set.getLong(5))
+      .puzzleItemId(set.getLong(6))
+      .prize(set.getInt(7))
+      .createDate(set.getTimestamp(8))
+      .updateDate(set.getTimestamp(9))
+      .build();
+  }
 }
