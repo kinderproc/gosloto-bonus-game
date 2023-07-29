@@ -83,22 +83,35 @@ public class BonusGameService {
    */
   public BonusGame getBonusGame(@NonNull String gameType,
                                 long userId) {
-    var userSession = usersSessionsRepository.findBySessionState(
+    UserSession userSession = usersSessionsRepository.findBySessionState(
       userId,
       gameType,
       SessionState.START.name().toLowerCase(Locale.ROOT));
-    if (isUserSessionValid(userSession)) {
+
+    if (Objects.isNull(userSession)) {
+      return createSampleBonusGame(gameType, userId);
+    }
+
+    if (isUserSessionExpired(userSession)) {
       return BonusGame.buildBonusGameWithSessionId(userSession.getId());
     }
+    usersSessionsRepository.updateSessionState(
+      userSession.getId(),
+      SessionState.EXPIRED.name().toLowerCase(Locale.ROOT));
+
+    return createSampleBonusGame(gameType, userId);
+  }
+
+  private boolean isUserSessionExpired(@NonNull UserSession userSession) {
+    return LocalDateTime.from(userSession.getCreateDate().toInstant())
+      .plusDays(30)
+      .isBefore(LocalDateTime.now());
+  }
+
+  private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
     var scalePositionsEnrichedPuzzleItem =
       scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
     return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
   }
 
-  private boolean isUserSessionValid(UserSession userSession) {
-    return Objects.nonNull(userSession) &&
-      LocalDateTime.from(userSession.getCreateDate().toInstant())
-        .plusDays(30)
-        .isBefore(LocalDateTime.now());
-  }
 }

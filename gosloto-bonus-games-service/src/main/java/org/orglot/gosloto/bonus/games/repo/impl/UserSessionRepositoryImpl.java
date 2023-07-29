@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
+import org.jetbrains.annotations.NotNull;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -65,6 +66,12 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
       }
       return userSession;
     });
+  }
+
+  @Override
+  public void updateSessionState(long id, @NotNull String sessionState) {
+    String updateQuery = "UPDATE " + DB_NAME + " SET session_state = ? WHERE id = ?";
+    jdbcTemplate.update(updateQuery, sessionState, id);
   }
 
   protected UserSession build(ResultSet set) throws SQLException {

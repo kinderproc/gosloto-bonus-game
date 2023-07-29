@@ -14,4 +14,6 @@ public interface UsersSessionsRepository {
   UserSession findBySessionState(long userId,
                                  @NonNull String gameType,
                                  @NonNull String sessionState);
+
+  void updateSessionState(long id, @NonNull String sessionState);
 }
