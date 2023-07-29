@@ -83,6 +83,10 @@ public class BonusGameService {
    */
   public BonusGame getBonusGame(@NonNull String gameType,
                                 long userId) {
+    /**
+     * SessionState.START.name().toLowerCase(Locale.ROOT) остается пока так. Когда entity поменяется на поле
+     * с enum надо убрать .name().toLowerCase(Locale.ROOT)
+     */
     UserSession userSession = usersSessionsRepository.findBySessionState(
       userId,
       gameType,
