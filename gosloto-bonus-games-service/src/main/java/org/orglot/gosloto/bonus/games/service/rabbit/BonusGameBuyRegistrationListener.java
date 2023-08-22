@@ -1,0 +1,35 @@
+package org.orglot.gosloto.bonus.games.service.rabbit;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.mq.message.MqObjectMessageListener;
+import org.orglot.gosloto.purchase.client.PurchaseClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BonusGameBuyRegistrationListener implements MqObjectMessageListener<BonusGameBuyRegistrationMessage> {
+    private final PurchaseClient purchaseClient;
+    private final BonusGameBuyRegistrationPublisher regPublisher;
+    private final BonusGameBuyPurchasePublisher purchPublisher;
+
+    @Value("${rabbit.bonus.game.buy.registration.delay}")
+    private Integer delay;
+
+    @Override
+    public void onMessage(BonusGameBuyRegistrationMessage message) {
+        var req = purchaseClient.invoiceRegistrationRequestOps().get(message.getRequestId(), message.getMobile());
+        if (req == null) {
+            log.warn("onMessage: req not found for message {}", message);
+        } else {
+            switch (req.getStatus()) {
+                case NEW -> regPublisher.publishWithDelay(message, delay);
+                case ERROR -> log.error("onMessage: req error on message {}", message);
+                case OK -> purchPublisher.publishWithDelay(new BonusGameBuyPurchaseMessage(req.getInvoiceId(), message.getUserId(),
+                        message.getMobile(), message.getSessionId()), delay);
+            }
+        }
+    }
+}

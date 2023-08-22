@@ -1,0 +1,27 @@
+package org.orglot.gosloto.bonus.games.repo.impl.sql;
+
+public final class UserSessionRepositorySql {
+    public static final String CREATE_USER_SESSION = """
+            insert into users_sessions 
+            (user_id, game_type, session_state, puzzle_item_id, create_date, update_date) 
+            values 
+            (:user_id, :game_type, :session_state, :puzzle_item_id, now(), now())
+            """;
+
+    public static final String FIND_BY_USER_ID_AND_GAME_TYPE = """
+            select * from users_sessions where game_type = :game_type and user_id = :user_id
+            """;
+
+
+    public static final String updateSessionState = """
+            update users_sessions SET session_state = :session_state WHERE id = :id
+            """;
+
+    public static final  String findBySessionState = """
+            select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
+            """;
+
+    public static final  String updateSessionTicket = """
+            update users_sessions set ticket_id = :ticket_id where id = :id
+            """;
+}

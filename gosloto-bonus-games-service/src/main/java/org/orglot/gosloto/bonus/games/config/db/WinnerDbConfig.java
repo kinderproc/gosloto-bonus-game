@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.config.cache.db.bonus.games;
+package org.orglot.gosloto.bonus.games.config.db;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
@@ -10,22 +10,23 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import javax.sql.DataSource;
 
 @Configuration
-public class BonusGamesDBConfig {
+public class WinnerDbConfig {
     @Bean
-    @ConfigurationProperties("spring.datasource.bonus-games")
-    public DataSourceProperties bonusGamesSourceProperties() {
+    @ConfigurationProperties("spring.datasource.winners")
+    public DataSourceProperties winnersSourceProperties() {
         return new DataSourceProperties();
     }
 
     @Bean
-    public DataSource bonusGamesDataSource() {
-        return bonusGamesSourceProperties()
+    public DataSource winnersDataSource() {
+        return winnersSourceProperties()
                 .initializeDataSourceBuilder()
                 .build();
     }
 
+    @Qualifier("winners")
     @Bean
-    public JdbcTemplate bonusGamesJdbcTemplate(@Qualifier("bonusGamesDataSource") DataSource dataSource) {
+    public JdbcTemplate winnersJdbcTemplate(@Qualifier("winnersDataSource") DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
 }

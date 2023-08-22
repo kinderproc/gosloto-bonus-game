@@ -2,11 +2,19 @@ package org.orglot.gosloto.bonus.games.config;
 
 import org.orglot.gosloto.app.model.config.DefaultSiteConfigService;
 import org.orglot.gosloto.app.model.config.SiteConfigService;
+import org.orglot.gosloto.app.model.draw.DrawService;
+import org.orglot.gosloto.app.model.draw.future.FutureDrawRepository;
+import org.orglot.gosloto.app.model.draw.future.FutureDrawRepositoryImpl;
 import org.orglot.gosloto.app.model.game.config.DefaultGameConfig;
 import org.orglot.gosloto.app.model.game.model.GameSiteModel;
+import org.orglot.gosloto.app.model.shop.games.winner.WinnerConfiguration;
+import org.orglot.gosloto.app.model.ticket.configuration.TicketConfiguration;
+import org.orglot.gosloto.app.model.utils.DrawFetcher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
+import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
+import org.orglot.gosloto.purchase.client.config.PurchaseClientConfig;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,7 +28,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 //непонятно зачем таскать столько конфигов, чтоб получить конфиги по играм
 //вероятно нужно пересмотреть подход
-@Import(GlobalModelClientConfiguration.class)
+@Import({GlobalModelClientConfiguration.class, PurchaseClientConfig.class, InvoiceRepositoryConfiguration.class,
+        TicketConfiguration.class, WinnerConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

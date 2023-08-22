@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.config.cache.db.main;
+package org.orglot.gosloto.bonus.games.config.db;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
@@ -24,6 +24,7 @@ public class MainDBConfig {
                 .build();
     }
 
+    @Qualifier("main")
     @Bean
     public JdbcTemplate mainJdbcTemplate(@Qualifier("mainDataSource") DataSource dataSource) {
         return new JdbcTemplate(dataSource);

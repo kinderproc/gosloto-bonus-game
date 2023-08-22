@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import lombok.NonNull;
+import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
 
@@ -13,7 +14,12 @@ public interface UsersSessionsRepository {
 
   UserSession findBySessionState(long userId,
                                  @NonNull String gameType,
-                                 @NonNull String sessionState);
+                                 @NonNull SessionState sessionState);
 
-  void updateSessionState(long id, @NonNull String sessionState);
+  void updateSessionState(long id, @NonNull SessionState sessionState);
+
+  public long createUserSession(UserSession userSession);
+
+  public long updateUserSessionTicket(long sessionId, long ticketId);
+
 }
