@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.repo.redis;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.config.cache.redis.properties.RedisProps;
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -37,7 +38,7 @@ public class UserPuzzleItemRedisRepository {
         log.info("init: keyName={}, ttl={}", properties.getKeyPrefix(), properties.getTtl());
     }
 
-    public Flux<PuzzleItem> multiGet(long userId, @NonNull String gameType, long scalePositionId) {
+    public Flux<PuzzleItem> multiGet(long userId, @NonNull Game gameType, long scalePositionId) {
         var keyWith = resolveKey(userId, gameType, scalePositionId);
         var foundKeys = gameStatisticsReactiveRedisTemplate.keys(keyWith + "*");
 
@@ -57,7 +58,7 @@ public class UserPuzzleItemRedisRepository {
      * Группируем найденные элементы пазла пользователя по идентификатору пазла, чтобы удалить из хранилища полностью
      * собранные пазлы
      */
-    public void clearFullyCompletedPuzzles(long userId, @NonNull String gameType, long scalePositionId) {
+    public void clearFullyCompletedPuzzles(long userId, @NonNull Game gameType, long scalePositionId) {
         var keyWith = resolveKey(userId, gameType, scalePositionId);
 
         var puzzles = multiGet(userId, gameType, scalePositionId);
@@ -74,7 +75,7 @@ public class UserPuzzleItemRedisRepository {
                 }).subscribe();
     }
 
-    public Mono<PuzzleItem> save(long userId, @NonNull String gameType, @NonNull PuzzleItem puzzleItem) {
+    public Mono<PuzzleItem> save(long userId, @NonNull Game gameType, @NonNull PuzzleItem puzzleItem) {
         return gameStatisticsReactiveRedisTemplate
                 .opsForValue()
                 .set(
@@ -106,8 +107,8 @@ public class UserPuzzleItemRedisRepository {
                 });
     }
 
-    private String resolveKey(long userId, @NonNull String gameType, long scalePositionId) {
-        return properties.getKeyPrefix() + userId + gameType + scalePositionId;
+    private String resolveKey(long userId, @NonNull Game gameType, long scalePositionId) {
+        return properties.getKeyPrefix() + userId + gameType.name() + scalePositionId;
     }
 
 }

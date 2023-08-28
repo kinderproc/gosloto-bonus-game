@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo;
 
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.springframework.stereotype.Repository;
 
@@ -8,5 +9,5 @@ import java.util.List;
 @Repository
 public interface ScalePositionRepository {
 
-    public List<ScalePosition> findByGameType(String gameType);
+    public List<ScalePosition> findByGameType(Game gameType);
 }

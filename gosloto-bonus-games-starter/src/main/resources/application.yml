@@ -21,7 +21,7 @@ spring:
       driver-class-name: org.postgresql.Driver
       url: jdbc:postgresql://localhost:5432/bonus_games
       username: postgres
-      password: postgres
+      password: 1234
     shop:
       driver-class-name: org.postgresql.Driver
       url: jdbc:postgresql://pg-shop.stoloto.gt/stoloto_shop_data_gt
@@ -70,15 +70,15 @@ rabbit:
     game:
       buy:
         purchase:
-          delay: 200
+          delay: 500
           thread: 5
         registration:
-          delay: 200
+          delay: 500
           thread: 5
   client:
     name: bonus-game
   connections: 5
-  addresses: rabbitmq.stoloto.gt:5672
+  addresses: 127.0.0.1:5672
 
 ticket:
   shards: 10
@@ -132,3 +132,12 @@ hibernate:
   cache-region-factory-class: org.hibernate.cache.ehcache.SingletonEhCacheRegionFactory
   use-query-cache: true
   use-second-level-cache: true
+
+draw:
+  service:
+    address: http://10.229.8.140:30348
+    client:
+      read-timeout: 5000
+      connect-request-timeout: 5000
+      connect-timeout: 5000
+      max-connections: 5

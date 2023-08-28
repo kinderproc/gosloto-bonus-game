@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.exception.NotEnoughPuzzleItemsForGameException;
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -41,8 +42,9 @@ public class ScalePositionService {
      * @return список позиций шкалы с подобранным элементом пазла для конкретной игры
      */
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
-        var scalePositions = scalePositionRepository.findByGameType(gameType);
-        var usersPuzzleItemIds = userSessionService.findByUserIdAndGameType(userId, gameType)
+        Game game = Game.valueOf(gameType);
+        var scalePositions = scalePositionRepository.findByGameType(game);
+        var usersPuzzleItemIds = userSessionService.findByUserIdAndGameType(userId, game)
                 .stream()
                 .map(UserSession::getPuzzleItemId).collect(Collectors.toList());
 
@@ -51,20 +53,20 @@ public class ScalePositionService {
         List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
 
         scalePositions.forEach(scalePosition -> {
-            userPuzzleItemRedisRepository.clearFullyCompletedPuzzles(userId, gameType, scalePosition.getId());
+            userPuzzleItemRedisRepository.clearFullyCompletedPuzzles(userId, game, scalePosition.getId());
 
-            var puzzleForScalePosition = pickUpPuzzleItemForScalePosition(scalePosition, userId, gameType, usersPuzzleItems);
+            var puzzleForScalePosition = pickUpPuzzleItemForScalePosition(scalePosition, userId, game, usersPuzzleItems);
 
             scalePositionWithPuzzleItemList.add(ScalePositionWithPuzzleItem.builder()
                     .price(scalePosition.getPrice())
                     .puzzleItemValue(puzzleForScalePosition.getPuzzleItemValue())
                     .url(puzzleForScalePosition.getUrl())
                     .build());
-            userPuzzleItemRedisRepository.save(userId, gameType, puzzleForScalePosition).block();
+            userPuzzleItemRedisRepository.save(userId, game, puzzleForScalePosition).block();
         });
 
         return ScalePositionsEnrichedPuzzleItem.builder()
-                .gameType(gameType)
+                .gameType(game.name())
                 .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
                 .build();
     }
@@ -80,7 +82,7 @@ public class ScalePositionService {
      * @exception NotEnoughPuzzleItemsForGameException - в случае если не удалось подобрать пазл по условиям
      */
     private PuzzleItem pickUpPuzzleItemForScalePosition(ScalePosition scalePosition, long userId,
-                                                        String gameType, List<PuzzleItem> usersPuzzleItems) {
+                                                        Game gameType, List<PuzzleItem> usersPuzzleItems) {
         var puzzleItemIdsFromTempStorage = userPuzzleItemRedisRepository
                 .multiGet(userId, gameType, scalePosition.getId())
                 .map(PuzzleItem::getId).collectList().block();

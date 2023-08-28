@@ -12,16 +12,15 @@ public final class UserSessionRepositorySql {
             select * from users_sessions where game_type = :game_type and user_id = :user_id
             """;
 
-
     public static final String updateSessionState = """
             update users_sessions SET session_state = :session_state WHERE id = :id
             """;
 
-    public static final  String findBySessionState = """
+    public static final String findBySessionState = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
 
-    public static final  String updateSessionTicket = """
+    public static final String updateSessionTicket = """
             update users_sessions set ticket_id = :ticket_id where id = :id
             """;
 }

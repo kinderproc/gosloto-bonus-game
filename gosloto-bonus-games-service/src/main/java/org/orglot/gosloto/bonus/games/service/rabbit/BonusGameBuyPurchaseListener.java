@@ -18,9 +18,7 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
     private final InvoiceRepository invoiceRepository;
     private final TicketService ticketService;
     private final UsersSessionsRepository sessionsRepository;
-
-    @Value("${rabbit.bonus.game.buy.purchase.delay}")
-    private Integer delay;
+    private final RabbitProperties properties;
 
     @Override
     public void onMessage(BonusGameBuyPurchaseMessage message) {
@@ -30,7 +28,7 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
             return;
         }
         if (!InvoiceStatus.COMPLETE.equals(invoice.getStatus())) {
-            publisher.publishWithDelay(message, delay);
+            publisher.publishWithDelay(message, properties.getPurchaseDelay());
         } else {
             var tickets = ticketService.getByInvoiceId(message.getUserId(), invoice.getId(), invoice.isBonus());
             if (tickets != null && !tickets.isEmpty()) {

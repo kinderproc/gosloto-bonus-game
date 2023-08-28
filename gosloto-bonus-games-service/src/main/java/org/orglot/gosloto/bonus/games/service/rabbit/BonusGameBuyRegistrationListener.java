@@ -14,9 +14,7 @@ public class BonusGameBuyRegistrationListener implements MqObjectMessageListener
     private final PurchaseClient purchaseClient;
     private final BonusGameBuyRegistrationPublisher regPublisher;
     private final BonusGameBuyPurchasePublisher purchPublisher;
-
-    @Value("${rabbit.bonus.game.buy.registration.delay}")
-    private Integer delay;
+    private final RabbitProperties properties;
 
     @Override
     public void onMessage(BonusGameBuyRegistrationMessage message) {
@@ -25,10 +23,11 @@ public class BonusGameBuyRegistrationListener implements MqObjectMessageListener
             log.warn("onMessage: req not found for message {}", message);
         } else {
             switch (req.getStatus()) {
-                case NEW -> regPublisher.publishWithDelay(message, delay);
+                case NEW -> regPublisher.publishWithDelay(message, properties.getRegistrationDelay());
                 case ERROR -> log.error("onMessage: req error on message {}", message);
                 case OK -> purchPublisher.publishWithDelay(new BonusGameBuyPurchaseMessage(req.getInvoiceId(), message.getUserId(),
-                        message.getMobile(), message.getSessionId()), delay);
+                        message.getMobile(), message.getSessionId()), properties.getRegistrationDelay());
+                default -> log.warn("onMessage: unknown status {}", req.getStatus());
             }
         }
     }

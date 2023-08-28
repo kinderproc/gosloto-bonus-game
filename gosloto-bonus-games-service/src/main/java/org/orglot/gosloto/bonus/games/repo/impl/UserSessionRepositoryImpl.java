@@ -2,18 +2,22 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
 import org.jetbrains.annotations.NotNull;
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserSessionRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UserSessionRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
@@ -25,14 +29,14 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType) {
+    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType) {
         return namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_GAME_TYPE,
                 Map.of("game_type", gameType, "user_id", userId), new UserSessionRowMapper());
     }
 
     @Override
     public UserSession findBySessionState(long userId,
-                                          @NonNull String gameType,
+                                          @NonNull Game gameType,
                                           @NonNull SessionState sessionState) {
 
         return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findBySessionState,
@@ -47,13 +51,14 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public long createUserSession(UserSession us) {
+        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
         Map<String, Object> map = new HashMap<>();
         map.put("user_id", us.getUserId());
         map.put("game_type", us.getGameType());
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
-
-        return namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, map);
+        int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, new MapSqlParameterSource(map), keyHolder);
+        return res == 1 ? Objects.requireNonNull(keyHolder.getKey()).longValue() : -1L;
     }
 
     @Override

@@ -19,7 +19,7 @@
     <parent>
         <groupId>org.orglot</groupId>
         <artifactId>gosloto-parent</artifactId>
-        <version>1.0.1.0</version>
+        <version>1.0.3.2</version>
     </parent>
 
     <dependencies>

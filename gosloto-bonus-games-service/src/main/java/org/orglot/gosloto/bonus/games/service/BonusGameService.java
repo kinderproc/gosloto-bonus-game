@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGame;
+import org.orglot.bonus.games.model.response.BonusGameBuyResponse;
 import org.orglot.gosloto.app.model.game.GameVariant;
 import org.orglot.gosloto.app.model.game.config.GameConfig;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
@@ -17,6 +18,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
+import org.orglot.gosloto.bonus.games.service.rabbit.RabbitProperties;
 import org.orglot.gosloto.game.GameType;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.betdata.BetType;
@@ -49,13 +51,14 @@ import java.util.Objects;
 public class BonusGameService {
     private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
 
-    private final GameConfig gameConfig;
     private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
     private final ScalePositionService scalePositionService;
     private final UsersSessionsRepository usersSessionsRepository;
+    private final UserSessionService userSessionService;
     private final Gson gson = new Gson();
     private final BonusGameBuyRegistrationPublisher publisher;
+    private final RabbitProperties properties;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -79,33 +82,24 @@ public class BonusGameService {
      * @return объект BonusGame
      */
     public BonusGame getBonusGame(@NonNull String gameType, long userId) {
-        UserSession userSession = usersSessionsRepository.findBySessionState(userId, gameType, SessionState.START);
+        Game game = Game.valueOf(gameType);
+        UserSession userSession = usersSessionsRepository.findBySessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
-            return createSampleBonusGame(gameType, userId);
+            return createSampleBonusGame(game, userId);
         }
         if (isUserSessionExpired(userSession)) {
             return BonusGame.buildBonusGameWithSessionId(userSession.getId());
         }
         usersSessionsRepository.updateSessionState(userSession.getId(), SessionState.EXPIRED);
-        return createSampleBonusGame(gameType, userId);
+        return createSampleBonusGame(game, userId);
     }
 
-    public Map<String, String> buyGame(BonusGameBuy gameBuy, String data) {
-        var session = usersSessionsRepository.findBySessionState(gameBuy.getUserId(), gameBuy.getGameType(),
-                SessionState.START);
-        if (session == null || SessionState.START.equals(session.getSessionState())) {
-            log.error("buyGame: Session not found session={}", session);
-            return Map.of("status", "error", "error", "session.notfound");
-        }
-
+    public BonusGameBuyResponse buyGame(BonusGameBuy gameBuy) {
         if (siteSettings.isPaymentsDisabled()) {
-            String e = String.format("Payments disabled. Data is %s", data);
-            log.warn(e);
-            return Map.of("status", "error", "error", "payments.disabled");
+            log.warn("Payments disabled. gameBuy = {}", gameBuy);
+            return new BonusGameBuyResponse("error", "payments.disabled");
         }
-        // TODO: переделть бет дату
-        Map<String, Integer> br = Map.of("naperstki_bonus", 1);
-        List<BetData> bets = getBetData(br);
+        List<BetData> bets = getBetData(gameBuy);
         Map<String, Object> extra = Map.of("v2", true);
         BetRequest betRequest = BetRequest
                 .forBets(CurrentDomain.get().getOrigin(), Source.PURCHASE, bets, null, null, extra);
@@ -117,12 +111,11 @@ public class BonusGameService {
             purchaseClient.invoiceRequestPublisherOps()
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
+        var sessionId = userSessionService.createUserSession(gameBuy);
+        publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
+                gameBuy.getMobile(), sessionId), properties.getRegistrationDelay());
 
-        publisher.publish(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(), gameBuy.getMobile(),
-                session.getId()));
-
-        return Map
-                .of("status", "ok", "statusUrl", "/bonus/services/spa/buy/registration-status/" + registrationRequest.getId());
+       return new BonusGameBuyResponse("ok");
     }
 
     private boolean isUserSessionExpired(@NonNull UserSession userSession) {
@@ -131,44 +124,34 @@ public class BonusGameService {
                 .isBefore(LocalDateTime.now());
     }
 
-    private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
+    private BonusGame createSampleBonusGame(@NonNull Game gameType, long userId) {
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
         return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
     }
 
-    private List<BetData> getBetData(Map<String, Integer> br) {
+    // TODO связать betData с ценой
+    private List<BetData> getBetData(BonusGameBuy gameBuy) {
         List<BetData> bets = new ArrayList<>();
-        for (String g : br.keySet()) {
-            GameVariant gameVariant = gameConfig.resolveVariant(g);
-            GameType game = gameVariant.getGameType();
-            BetData betData = null;
-            if (GameType.NAPERSTKI_BONUS.equals(game) || GameType.NAPERSTKI_2CLICK_BONUS.equals(game)) {
-                ThimbleType type = ThimbleType.valueOf(gameVariant.getDesign().toUpperCase());
-                betData = new ThimblesBetData(game, BetType.STANDARD, type, GameType.NAPERSTKI_BONUS.equals(game));
-            } else if (GameType.FIFTY_FIFTY_BONUS.equals(game)) {
-                betData = new SimpleInstantBetData(game, BetType.AUTO);
-            } else if (GameType.TOCHNO_BONUS.equals(game)) {
-                betData = new SimpleInstantBetData(game, BetType.AUTO,
-                        new TochnoExtra(TochnoExtra.SerialType.valueOf(gameVariant.getDesign())));
-            } else if (GameType.POBELOCHKA_BONUS.equals(game)) {
-                betData = new SimpleInstantBetData(game, BetType.AUTO, new PobelochkaExtra(
-                        PobelochkaExtra.SerialType.valueOf(gameVariant.getDesign())));
-            } else if (GameType.MINESWEEPER_BONUS.equals(game)) {
-                MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
-                if (gameVariant.getDesign() != null) {
-                    st = MinesweeperExtra.SerialType.valueOf(gameVariant.getDesign());
-                }
-                betData = new SimpleInstantBetData(game, BetType.AUTO, new MinesweeperExtra(st));
-            }
-            if (betData != null) {
-                for (int i = 0; i < br.get(g); i++) {
-                    bets.add(betData);
-                }
-            }
+        Game game = Game.valueOf(gameBuy.getGameType());
+        BetData betData = null;
+        if (Game.SWEETS_CARNIVAL.equals(game)) {
+            // Карнавал сладостей — TOCHNO_BONUS / tochno_bonus
+            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
+                    new TochnoExtra(TochnoExtra.SerialType.A));
+        } else if (Game.LUCKY_CHARGE.equals(game)) {
+            // Заряд удачи — TOCHNO_BONUS / tochno_bonus
+            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
+                    new TochnoExtra(TochnoExtra.SerialType.A));
+        } else if (Game.TREASURE_ISLAND.equals(game)) {
+            // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
+            MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
+            betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
+        }
+        if (betData != null) {
+            bets.add(betData);
         }
         return bets;
     }
-
 
 }

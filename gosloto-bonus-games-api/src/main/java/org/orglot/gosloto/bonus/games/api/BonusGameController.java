@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
+import org.orglot.bonus.games.model.response.BonusGameBuyResponse;
 import org.orglot.gosloto.bonus.games.api.mapper.BonusGameMapper;
 import org.orglot.gosloto.bonus.games.api.util.NotCacheHelper;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
@@ -35,10 +36,7 @@ public class BonusGameController {
   }
 
   @PostMapping("/buy")
-  public Object buy(@RequestBody BonusGameBuy gameBuy, HttpServletResponse resp, @RequestParam("data") String data) {
-    NotCacheHelper.setHeadersJson(resp);
-    resp.setHeader("Access-Control-Allow-Origin", "*");
-
-    return bonusGameService.buyGame(gameBuy, data);
+  public BonusGameBuyResponse buy(@RequestBody BonusGameBuy gameBuy) {
+    return bonusGameService.buyGame(gameBuy);
   }
 }

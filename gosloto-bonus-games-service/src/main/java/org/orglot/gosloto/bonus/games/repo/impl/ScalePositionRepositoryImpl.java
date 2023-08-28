@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import com.google.common.base.Splitter;
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,11 +30,11 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
     }
 
     @Override
-    public List<ScalePosition> findByGameType(String gameType) {
+    public List<ScalePosition> findByGameType(Game gameType) {
         return jdbcTemplate.execute((Connection connection) -> {
             String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ?";
             PreparedStatement st = connection.prepareStatement(sql);
-            st.setString(1, gameType);
+            st.setString(1, gameType.name());
             ResultSet rs = st.executeQuery();
             List<ScalePosition> scalePositions = new ArrayList();
 

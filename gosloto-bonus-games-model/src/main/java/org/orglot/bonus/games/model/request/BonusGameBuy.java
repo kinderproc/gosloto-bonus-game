@@ -12,4 +12,5 @@ public class BonusGameBuy {
     private String mobile;
     private String gameType;
     private Long puzzleItemId;
+    private Integer price;
 }

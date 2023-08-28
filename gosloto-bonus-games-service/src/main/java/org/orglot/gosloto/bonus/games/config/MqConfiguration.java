@@ -1,11 +1,22 @@
 package org.orglot.gosloto.bonus.games.config;
 
+import org.orglot.gosloto.app.model.monitoring.message.EventMessageCodec;
+import org.orglot.gosloto.app.model.shop.bonus.products.jms.BonusProductsBuyCodec;
+import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayCodec;
+import org.orglot.gosloto.app.model.shop.subscriptions.mq.SubscriptionCodec;
+import org.orglot.gosloto.app.model.shop.transfer.request.mq.TransferCodec;
+import org.orglot.gosloto.app.model.task.TaskMessageCodec;
+import org.orglot.gosloto.app.model.user.registration.monitoring.UserRegistrationCodec;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseListener;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationListener;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
+import org.orglot.gosloto.model.notification.NotificationCodec;
 import org.orglot.gosloto.model.notification.NotificationPublisher;
 import org.orglot.gosloto.model.notification.NotificationPublisherImpl;
+import org.orglot.gosloto.model.notification.bonus.BonusCodec;
+import org.orglot.gosloto.model.notification.entity.EntityChangesCodec;
+import org.orglot.gosloto.mq.message.MessageRegistry;
 import org.orglot.gosloto.mq.rabbit.RabbitConfiguration;
 import org.orglot.gosloto.mq.rabbit.RabbitMessageListenerAdapter;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
@@ -15,11 +26,24 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
+import java.lang.reflect.Type;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
 @Import(RabbitConfiguration.class)
 @Configuration
 public class MqConfiguration {
     @Value("${rabbit.client.name}")
     private String clientName;
+
+    @Bean
+    public List<MessageRegistry> mqCodecs() {
+       return List.of(() ->
+               Map.of(BonusGameBuyPurchaseMessage.TYPE_NAME, BonusGameBuyPurchaseMessage.class,
+                       BonusGameBuyRegistrationMessage.TYPE_NAME, BonusGameBuyRegistrationMessage.class)
+       );
+    }
 
     @Bean(destroyMethod = "stop")
     public RabbitMessageListenerAdapter rabbitRegistrationConsumer(
