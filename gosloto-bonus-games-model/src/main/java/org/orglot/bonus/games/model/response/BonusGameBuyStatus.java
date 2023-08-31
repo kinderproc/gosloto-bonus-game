@@ -7,11 +7,13 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class BonusGameBuyResponse {
-    private String status;
+public class BonusGameBuyStatus {
+    private Status status;
     private String error;
 
-    public BonusGameBuyResponse(String status) {
+    public BonusGameBuyStatus(Status status) {
         this.status = status;
     }
+
+
 }

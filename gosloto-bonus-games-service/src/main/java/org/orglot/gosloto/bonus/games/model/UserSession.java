@@ -31,7 +31,7 @@ public class UserSession {
     /**
      * номер билета
      */
-    private long ticketId;
+    private Long ticketId;
     /**
      * идентификатор элемента пазла
      */

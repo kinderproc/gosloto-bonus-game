@@ -3,11 +3,11 @@ package org.orglot.gosloto.bonus.games.service.rabbit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.app.model.ticket.TicketService;
+import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.model.invoice.InvoiceStatus;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.mq.message.MqObjectMessageListener;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Slf4j

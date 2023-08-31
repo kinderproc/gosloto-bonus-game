@@ -6,32 +6,39 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
-import org.orglot.bonus.games.model.response.BonusGameBuyResponse;
-import org.orglot.gosloto.app.model.game.GameVariant;
-import org.orglot.gosloto.app.model.game.config.GameConfig;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.Status;
+import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
+import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
+import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
+import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
+import org.orglot.gosloto.app.model.ticket.TicketService;
+import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
+import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
-import org.orglot.gosloto.bonus.games.service.rabbit.RabbitProperties;
 import org.orglot.gosloto.game.GameType;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.betdata.BetType;
+import org.orglot.gosloto.game.games.instant.InstantGameBetData;
 import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
 import org.orglot.gosloto.game.games.instant.extra.MinesweeperExtra;
-import org.orglot.gosloto.game.games.instant.extra.PobelochkaExtra;
 import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
-import org.orglot.gosloto.game.games.thimbles.ThimbleType;
-import org.orglot.gosloto.game.games.thimbles.ThimblesBetData;
 import org.orglot.gosloto.model.invoice.CustomerData;
 import org.orglot.gosloto.model.invoice.Source;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
+import org.orglot.gosloto.model.ticket.Ticket;
+import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.orglot.gosloto.web.domain.CurrentDomain;
@@ -41,6 +48,7 @@ import java.lang.reflect.Type;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -59,6 +67,10 @@ public class BonusGameService {
     private final Gson gson = new Gson();
     private final BonusGameBuyRegistrationPublisher publisher;
     private final RabbitProperties properties;
+    private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
+    private final InstantPlayPublisher instantPlayPublisher;
+    private final TicketService ticketService;
+    private final WaitingTicketCountClient waitingTicketCountClient;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -85,19 +97,19 @@ public class BonusGameService {
         Game game = Game.valueOf(gameType);
         UserSession userSession = usersSessionsRepository.findBySessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
-            return createSampleBonusGame(game, userId);
+            return createSampleBonusGame(gameType, userId);
         }
         if (isUserSessionExpired(userSession)) {
             return BonusGame.buildBonusGameWithSessionId(userSession.getId());
         }
         usersSessionsRepository.updateSessionState(userSession.getId(), SessionState.EXPIRED);
-        return createSampleBonusGame(game, userId);
+        return createSampleBonusGame(gameType, userId);
     }
 
-    public BonusGameBuyResponse buyGame(BonusGameBuy gameBuy) {
+    public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
-            return new BonusGameBuyResponse("error", "payments.disabled");
+            return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
         List<BetData> bets = getBetData(gameBuy);
         Map<String, Object> extra = Map.of("v2", true);
@@ -115,7 +127,73 @@ public class BonusGameService {
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionId), properties.getRegistrationDelay());
 
-       return new BonusGameBuyResponse("ok");
+       return new BonusGameBuyStatus(Status.OK);
+    }
+
+    public BonusGameBuyStatus buyStatus(Long sessionId, Long userId) {
+        UserSession session = usersSessionsRepository.findById(sessionId);
+        if (!session.getUserId().equals(userId)) {
+            return new BonusGameBuyStatus(Status.ERROR, "user");
+        }
+        if (session.getTicketId() != null) {
+            return new BonusGameBuyStatus(Status.OK, null);
+        } else {
+            return new BonusGameBuyStatus(Status.PENDING, null);
+        }
+    }
+
+    public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
+        UserSession session = usersSessionsRepository.findById(gamePlay.getSessionId());
+        if (session.getTicketId() == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        // TODO какая позиция должна быть
+        int position = 0;
+        InstantPlayRequest request = new InstantPlayRequest();
+        request.setTicketId(session.getTicketId());
+        request.setStop(false);
+        request.setStatus(InstantPlayRequest.Status.PENDING);
+        request.setDate(Calendar.getInstance().getTime());
+        request.addData(new InstantPlayData(session.getTicketId(), position));
+        request.setBonus(true);
+        instantPlayRequestRepoitory.save(request);
+        instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), CurrentDomain.get().getOrigin());
+        return new BonusGamePlayStatus(Status.OK);
+    }
+
+    public BonusGamePlayStatus playStatus(@NonNull Long sessionId, @NonNull Long userId) {
+        UserSession session = usersSessionsRepository.findById(sessionId);
+        if (!session.getUserId().equals(userId)) {
+            return new BonusGamePlayStatus(Status.ERROR, "user");
+        }
+        if (session.getTicketId() == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
+        if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
+            waitingTicketCountClient.invalidate(session.getUserId(), true);
+            return new BonusGamePlayStatus(Status.ERROR, "error");
+        }
+        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        if (ticket == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "error");
+        }
+
+        if (InstantPlayRequest.Status.PENDING.equals(request.getStatus())) {
+            if (request.isStale()) {
+                instantPlayRequestRepoitory.delete(request);
+                return new BonusGamePlayStatus(Status.ERROR, "error");
+            }
+            return new BonusGamePlayStatus(Status.PENDING, null);
+        }
+        instantPlayRequestRepoitory.delete(request);
+        return new BonusGamePlayStatus(Status.OK, null, getTicketPrize(ticket));
+    }
+
+    private Integer getTicketPrize(Ticket ticket) {
+        InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
+        waitingTicketCountClient.invalidate(ticket.getUserId(), true);
+        return betData.getPrize();
     }
 
     private boolean isUserSessionExpired(@NonNull UserSession userSession) {
@@ -124,7 +202,7 @@ public class BonusGameService {
                 .isBefore(LocalDateTime.now());
     }
 
-    private BonusGame createSampleBonusGame(@NonNull Game gameType, long userId) {
+    private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
         return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());

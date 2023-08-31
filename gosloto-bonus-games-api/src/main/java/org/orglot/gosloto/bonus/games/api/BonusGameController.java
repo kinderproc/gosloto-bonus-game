@@ -2,11 +2,12 @@ package org.orglot.gosloto.bonus.games.api;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
-import org.orglot.bonus.games.model.response.BonusGameBuyResponse;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.gosloto.bonus.games.api.mapper.BonusGameMapper;
-import org.orglot.gosloto.bonus.games.api.util.NotCacheHelper;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import javax.servlet.http.HttpServletResponse;
 
 @RestController
 @RequiredArgsConstructor
@@ -36,7 +35,22 @@ public class BonusGameController {
   }
 
   @PostMapping("/buy")
-  public BonusGameBuyResponse buy(@RequestBody BonusGameBuy gameBuy) {
+  public BonusGameBuyStatus buy(@RequestBody BonusGameBuy gameBuy) {
     return bonusGameService.buyGame(gameBuy);
+  }
+
+  @PostMapping("/buy/status")
+  public BonusGameBuyStatus buyStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId) {
+    return bonusGameService.buyStatus(sessionId, userId);
+  }
+
+  @PostMapping("/play")
+  public BonusGamePlayStatus play(@RequestBody BonusGamePlay gamePlay) {
+    return bonusGameService.play(gamePlay);
+  }
+
+  @GetMapping("/play/status")
+  public BonusGamePlayStatus playStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId) {
+    return bonusGameService.playStatus(sessionId, userId);
   }
 }

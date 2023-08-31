@@ -64,6 +64,7 @@
             <artifactId>gosloto-ticket-client</artifactId>
             <version>1.0.21.0</version>
         </dependency>
+<!--        TODO не могу апнуть версию библиотеки, не работает-->
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-draw-client</artifactId>

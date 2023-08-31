@@ -19,9 +19,10 @@ spring:
       password: xhr6sX62hrWxpMSb
     bonus-games:
       driver-class-name: org.postgresql.Driver
-      url: jdbc:postgresql://localhost:5432/bonus_games
-      username: postgres
-      password: 1234
+      url: jdbc:postgresql://pg-site.stoloto.gt/gosloto_site
+      username: inch_user_db1_gt
+      password: xhr6sX62hrWxpMSb
+      schema: bonus-games
     shop:
       driver-class-name: org.postgresql.Driver
       url: jdbc:postgresql://pg-shop.stoloto.gt/stoloto_shop_data_gt
@@ -141,3 +142,27 @@ draw:
       connect-request-timeout: 5000
       connect-timeout: 5000
       max-connections: 5
+
+shop:
+  db:
+    maxPoolSize: 15
+    minPoolSize: 5
+    connectionTimeout: 10000
+    validationTimeout: 10000
+    url: pg-shop.stoloto.gt
+    name: stoloto_shop_data_gt
+    port: 5432
+    username: finch_store_user
+    password: KXVaUu7uQS6SREp4
+
+watingtickets:
+  cache:
+    storage: redis
+  redis:
+    ttl: 3600000
+    read:
+      host: keydb.keydb.svc.stoloto-v2.gt
+      port: 6379
+    write:
+      host: keydb.keydb.svc.stoloto-v2.gt
+      port: 6379

@@ -30,7 +30,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType) {
-        return namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_GAME_TYPE,
+        return namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndGameType,
                 Map.of("game_type", gameType, "user_id", userId), new UserSessionRowMapper());
     }
 
@@ -57,7 +57,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         map.put("game_type", us.getGameType());
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
-        int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, new MapSqlParameterSource(map), keyHolder);
+        int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, new MapSqlParameterSource(map), keyHolder);
         return res == 1 ? Objects.requireNonNull(keyHolder.getKey()).longValue() : -1L;
     }
 
@@ -65,5 +65,10 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     public long updateUserSessionTicket(long sessionId, long ticketId) {
         return namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionTicket,
                 Map.of("id", sessionId, "ticket_id", ticketId));
+    }
+
+    @Override
+    public UserSession findById(long sessionId) {
+        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("id", sessionId), new UserSessionRowMapper());
     }
 }

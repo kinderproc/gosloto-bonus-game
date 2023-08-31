@@ -2,12 +2,15 @@ package org.orglot.gosloto.bonus.games.client;
 
 import lombok.NonNull;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
-import org.orglot.bonus.games.model.response.BonusGameBuyResponse;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -26,5 +29,15 @@ public interface BonusGamesClient {
                          @RequestParam("gameType") String gameType);
 
   @GetMapping("/api/v1/bonus-games/buy")
-  BonusGameBuyResponse getBonusGame(@RequestBody BonusGameBuy gameBuy);
+  BonusGameBuyStatus getBonusBuyGame(@RequestBody BonusGameBuy gameBuy);
+
+  @GetMapping("/api/v1/bonus-games/buy/status")
+  BonusGameBuyStatus getBonusGameBuyStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId);
+
+  @PostMapping("/api/v1/bonus-games/play")
+  BonusGamePlayStatus getBonusGamePlay(@RequestBody BonusGamePlay gamePlay);
+
+  @GetMapping("/api/v1/bonus-games/play/status")
+  BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId);
+
 }

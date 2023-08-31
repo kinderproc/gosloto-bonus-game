@@ -23,4 +23,6 @@ public interface UsersSessionsRepository {
 
   public long updateUserSessionTicket(long sessionId, long ticketId);
 
+  UserSession findById(long sessionId);
+
 }
