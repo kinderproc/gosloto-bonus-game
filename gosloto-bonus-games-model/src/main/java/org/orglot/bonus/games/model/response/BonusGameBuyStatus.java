@@ -15,5 +15,4 @@ public class BonusGameBuyStatus {
         this.status = status;
     }
 
-
 }
