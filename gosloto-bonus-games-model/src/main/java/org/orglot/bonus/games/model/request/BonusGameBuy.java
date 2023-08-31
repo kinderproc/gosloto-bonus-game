@@ -13,4 +13,5 @@ public class BonusGameBuy {
     private String gameType;
     private Long puzzleItemId;
     private Integer price;
+    private String origin;
 }

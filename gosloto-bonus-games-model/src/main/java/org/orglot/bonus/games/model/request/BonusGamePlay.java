@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 public class BonusGamePlay {
     private Long userId;
     private Long sessionId;
+    private String origin;
 }

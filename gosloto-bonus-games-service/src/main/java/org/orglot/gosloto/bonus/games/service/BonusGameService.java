@@ -26,6 +26,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
+import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.game.GameType;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.betdata.BetType;
@@ -114,7 +115,7 @@ public class BonusGameService {
         List<BetData> bets = getBetData(gameBuy);
         Map<String, Object> extra = Map.of("v2", true);
         BetRequest betRequest = BetRequest
-                .forBets(CurrentDomain.get().getOrigin(), Source.PURCHASE, bets, null, null, extra);
+                .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
         var registrationRequest = purchaseClient.invoiceRegistrationRequestOps()
                 .create(betRequest.getGameId(), gson.toJson(betRequest),
                         CustomerData.idAndMobile(gameBuy.getUserId(), gameBuy.getMobile()),
@@ -157,7 +158,7 @@ public class BonusGameService {
         request.addData(new InstantPlayData(session.getTicketId(), position));
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
-        instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), CurrentDomain.get().getOrigin());
+        instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
         return new BonusGamePlayStatus(Status.OK);
     }
 
