@@ -31,7 +31,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     @Override
     public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType) {
         return namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndGameType,
-                Map.of("game_type", gameType, "user_id", userId), new UserSessionRowMapper());
+                Map.of("game_type", gameType.name(), "user_id", userId), new UserSessionRowMapper());
     }
 
     @Override
@@ -39,14 +39,15 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
                                           @NonNull Game gameType,
                                           @NonNull SessionState sessionState) {
 
-        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findBySessionState,
-                Map.of("user_id", userId, "game_type", gameType, "session_state", sessionState.name()),
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionState,
+                Map.of("user_id", userId, "game_type", gameType.name(), "session_state", sessionState.name()),
                 new UserSessionRowMapper());
+        return list.size() == 1 ? list.get(0) : null;
     }
 
     @Override
     public void updateSessionState(long id, @NotNull SessionState sessionState) {
-        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("id", id, "session_state", sessionState));
+        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("id", id, "session_state", sessionState.name()));
     }
 
     @Override

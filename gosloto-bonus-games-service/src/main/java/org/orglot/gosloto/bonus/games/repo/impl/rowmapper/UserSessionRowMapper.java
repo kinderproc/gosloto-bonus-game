@@ -23,7 +23,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         if (!rs.wasNull()) {
             us.setPrize(prize);
         }
-        long ticketId = rs.getLong("ticket_id");
+        Long ticketId = rs.getLong("ticket_id");
         if (!rs.wasNull()) {
             us.setTicketId(ticketId);
         }

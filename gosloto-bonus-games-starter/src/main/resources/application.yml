@@ -1,6 +1,6 @@
 server:
   max-http-request-header-size: 65536
-  port: 8088
+  port: 8080
   jetty:
     connection-idle-timeout: 2000
     max-http-form-post-size: 140000000
@@ -19,10 +19,9 @@ spring:
       password: xhr6sX62hrWxpMSb
     bonus-games:
       driver-class-name: org.postgresql.Driver
-      url: jdbc:postgresql://pg-site.stoloto.gt/gosloto_site
-      username: inch_user_db1_gt
+      url: jdbc:postgresql://pg-site.stoloto.gt/gosloto_site?currentSchema=bonus-games
+      username: finch_user_db1_gt
       password: xhr6sX62hrWxpMSb
-      schema: bonus-games
     shop:
       driver-class-name: org.postgresql.Driver
       url: jdbc:postgresql://pg-shop.stoloto.gt/stoloto_shop_data_gt
@@ -79,7 +78,7 @@ rabbit:
   client:
     name: bonus-game
   connections: 5
-  addresses: 127.0.0.1:5672
+  addresses: rabbitmq.stoloto.gt:5672
 
 ticket:
   shards: 10
