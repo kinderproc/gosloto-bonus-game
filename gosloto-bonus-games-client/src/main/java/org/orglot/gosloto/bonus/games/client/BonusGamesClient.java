@@ -25,7 +25,7 @@ public interface BonusGamesClient {
                                                                        @RequestParam("userId") long userId);
 
   @GetMapping("/api/v1/bonus-games")
-  BonusGame getBonusGames(@RequestParam("userId") long userId,
+  BonusGame getBonusGame(@RequestParam("userId") long userId,
                          @RequestParam("gameType") String gameType);
 
   @PostMapping("/api/v1/bonus-games/buy")
