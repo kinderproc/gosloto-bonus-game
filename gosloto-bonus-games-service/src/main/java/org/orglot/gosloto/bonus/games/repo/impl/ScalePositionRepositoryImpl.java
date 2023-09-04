@@ -46,6 +46,11 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
         });
     }
 
+    @Override
+    public ScalePosition findById(Long id) {
+        return null;
+    }
+
     protected ScalePosition build(ResultSet set) throws SQLException {
         return ScalePosition.builder()
                 .id(set.getLong(1))

@@ -70,6 +70,17 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         });
     }
 
+    @Override
+    public PuzzleItem findById(Long id) {
+        return jdbcTemplate.execute((Connection connection) -> {
+            String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id= ?";
+            PreparedStatement st = connection.prepareStatement(sql);
+            st.setLong(1, id);
+            ResultSet rs = st.executeQuery();
+            return build(rs);
+        });
+    }
+
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
                 .id(set.getLong(1))

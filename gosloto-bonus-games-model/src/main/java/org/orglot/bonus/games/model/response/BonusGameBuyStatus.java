@@ -10,9 +10,15 @@ import lombok.NoArgsConstructor;
 public class BonusGameBuyStatus {
     private Status status;
     private String error;
+    private Long sessionId;
 
-    public BonusGameBuyStatus(Status status) {
+    public BonusGameBuyStatus(Status status, String error) {
         this.status = status;
+        this.error = error;
     }
 
+    public BonusGameBuyStatus(Status status, Long sessionId) {
+        this.status = status;
+        this.sessionId = sessionId;
+    }
 }

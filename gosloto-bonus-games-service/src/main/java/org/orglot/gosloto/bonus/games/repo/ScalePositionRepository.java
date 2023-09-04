@@ -9,5 +9,7 @@ import java.util.List;
 @Repository
 public interface ScalePositionRepository {
 
-    public List<ScalePosition> findByGameType(Game gameType);
+    List<ScalePosition> findByGameType(Game gameType);
+
+    ScalePosition findById(Long id);
 }

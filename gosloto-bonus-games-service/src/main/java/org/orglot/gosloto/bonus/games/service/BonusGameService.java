@@ -112,7 +112,9 @@ public class BonusGameService {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
-        List<BetData> bets = getBetData(gameBuy);
+        Integer price = scalePositionService.getPrice(gameBuy.getPuzzleItemId());
+
+        List<BetData> bets = getBetData(gameBuy, price);
         Map<String, Object> extra = Map.of("v2", true);
         BetRequest betRequest = BetRequest
                 .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
@@ -128,7 +130,7 @@ public class BonusGameService {
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionId), properties.getRegistrationDelay());
 
-       return new BonusGameBuyStatus(Status.OK);
+       return new BonusGameBuyStatus(Status.PENDING, sessionId);
     }
 
     public BonusGameBuyStatus buyStatus(Long sessionId, Long userId) {
@@ -137,9 +139,9 @@ public class BonusGameService {
             return new BonusGameBuyStatus(Status.ERROR, "user");
         }
         if (session.getTicketId() != null) {
-            return new BonusGameBuyStatus(Status.OK, null);
+            return new BonusGameBuyStatus(Status.OK, sessionId);
         } else {
-            return new BonusGameBuyStatus(Status.PENDING, null);
+            return new BonusGameBuyStatus(Status.PENDING, sessionId);
         }
     }
 
@@ -210,7 +212,7 @@ public class BonusGameService {
     }
 
     // TODO связать betData с ценой
-    private List<BetData> getBetData(BonusGameBuy gameBuy) {
+    private List<BetData> getBetData(BonusGameBuy gameBuy, Integer price) {
         List<BetData> bets = new ArrayList<>();
         Game game = Game.valueOf(gameBuy.getGameType());
         BetData betData = null;

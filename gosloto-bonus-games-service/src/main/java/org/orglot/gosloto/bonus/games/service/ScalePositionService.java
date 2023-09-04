@@ -120,4 +120,10 @@ public class ScalePositionService {
                 .findAny()
                 .orElseThrow(NotEnoughPuzzleItemsForGameException::new);
     }
+
+    public Integer getPrice(Long puzzleItemId) {
+        PuzzleItem puzzleItem = puzzleItemService.findById(puzzleItemId);
+        ScalePosition scalePosition = scalePositionRepository.findById(puzzleItem.getScalePositionId());
+        return scalePosition.getPrice();
+    }
 }
