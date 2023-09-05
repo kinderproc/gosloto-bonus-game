@@ -39,7 +39,7 @@ public class BonusGameController {
     return bonusGameService.buyGame(gameBuy);
   }
 
-  @PostMapping("/buy/status")
+  @GetMapping("/buy/status")
   public BonusGameBuyStatus buyStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId) {
     return bonusGameService.buyStatus(sessionId, userId);
   }
