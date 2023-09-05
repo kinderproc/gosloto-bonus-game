@@ -160,7 +160,7 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        return new BonusGamePlayStatus(Status.OK);
+        return new BonusGamePlayStatus(Status.PENDING, session.getId());
     }
 
     public BonusGamePlayStatus playStatus(@NonNull Long sessionId, @NonNull Long userId) {
@@ -186,10 +186,10 @@ public class BonusGameService {
                 instantPlayRequestRepoitory.delete(request);
                 return new BonusGamePlayStatus(Status.ERROR, "error");
             }
-            return new BonusGamePlayStatus(Status.PENDING, null);
+            return new BonusGamePlayStatus(Status.PENDING, sessionId);
         }
         instantPlayRequestRepoitory.delete(request);
-        return new BonusGamePlayStatus(Status.OK, null, getTicketPrize(ticket));
+        return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionId);
     }
 
     private Integer getTicketPrize(Ticket ticket) {
