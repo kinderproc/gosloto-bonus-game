@@ -48,7 +48,8 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
 
     @Override
     public ScalePosition findById(Long id) {
-        return null;
+        String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id= ?";
+        return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
     }
 
     protected ScalePosition build(ResultSet set) throws SQLException {
