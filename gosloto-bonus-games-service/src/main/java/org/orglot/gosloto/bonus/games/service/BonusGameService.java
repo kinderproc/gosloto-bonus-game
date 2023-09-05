@@ -42,7 +42,6 @@ import org.orglot.gosloto.model.ticket.Ticket;
 import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
-import org.orglot.gosloto.web.domain.CurrentDomain;
 import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Type;
