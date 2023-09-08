@@ -14,12 +14,12 @@
 
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.0.2.0</version>
+    <version>STLT-10122-SNAPSHOT</version>
 
     <parent>
         <groupId>org.orglot</groupId>
         <artifactId>gosloto-parent</artifactId>
-        <version>1.0.1.0</version>
+        <version>STLT-10122-SNAPSHOT</version>
     </parent>
 
     <dependencies>
