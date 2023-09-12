@@ -81,7 +81,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
       .gameType(set.getString(3))
       .sessionState(set.getString(4))
       .ticketId(set.getLong(5))
-      .puzzleItemId(set.getLong(6))
+      .puzzleItemId(set.getString(6))
       .prize(set.getInt(7))
       .createDate(set.getTimestamp(8))
       .updateDate(set.getTimestamp(9))

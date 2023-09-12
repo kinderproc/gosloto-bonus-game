@@ -8,7 +8,7 @@ import java.util.List;
 @Repository
 public interface PuzzleItemRepository {
 
-    List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<Long> puzzleItemIds);
+    List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<String> puzzleItemIds);
 
-    List<PuzzleItem> findByIds(List<Long> ids);
+    List<PuzzleItem> findByIds(List<String> ids);
 }
