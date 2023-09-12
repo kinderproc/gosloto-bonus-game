@@ -46,10 +46,6 @@
                     <groupId>com.google.errorprone</groupId>
                 </exclusion>
                 <exclusion>
-                    <groupId>io.projectreactor.netty</groupId>
-                    <artifactId>reactor-netty</artifactId>
-                </exclusion>
-                <exclusion>
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-payout-models</artifactId>
                 </exclusion>
@@ -63,6 +59,24 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-ticket-client</artifactId>
             <version>1.0.21.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>net.devh</groupId>
+                    <artifactId>grpc-server-spring-boot-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>net.devh</groupId>
+                    <artifactId>grpc-client-spring-boot-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-tracing-starter</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 <!--        TODO не могу апнуть версию библиотеки, не работает-->
         <dependency>
