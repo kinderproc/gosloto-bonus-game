@@ -68,7 +68,7 @@ public class UserPuzzleItemRedisRepository {
 
                     puzSets.forEach((key, value) -> {
                         if (value.size() == PUZZLE_ITEM_COUNT_FOR_COMPLETED) {
-                            value.forEach(puzzle -> remove(keyWith + puzzle.getPuzzleItemValue()));
+                            value.forEach(puzzle -> remove(keyWith + puzzle.getPuzzleItemId()));
                         }
                     });
                     return puzSets;
@@ -79,7 +79,7 @@ public class UserPuzzleItemRedisRepository {
         return gameStatisticsReactiveRedisTemplate
                 .opsForValue()
                 .set(
-                        resolveKey(userId, gameType, puzzleItem.getScalePositionId()) + puzzleItem.getPuzzleItemValue(),
+                        resolveKey(userId, gameType, puzzleItem.getScalePositionId()) + puzzleItem.getPuzzleItemId(),
                         puzzleItem,
                         properties.getTtl()
                 )

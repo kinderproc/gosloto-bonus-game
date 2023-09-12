@@ -11,6 +11,6 @@ public class BonusGameBuy {
     private Long userId;
     private String mobile;
     private String gameType;
-    private Long puzzleItemId;
+    private String puzzleItemId;
     private String origin;
 }

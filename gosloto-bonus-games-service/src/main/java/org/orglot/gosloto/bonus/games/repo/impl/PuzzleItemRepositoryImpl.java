@@ -18,7 +18,7 @@ import java.util.List;
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     public static final String DB_NAME = "puzzle_items";
-    public static final String FIELDS_ORDER = "id, game_type, scale_position_id, puzzle_item_value, puzzle_id, url";
+    public static final String FIELDS_ORDER = "game_type, scale_position_id, puzzle_item_id, puzzle_id, url";
 
     @Qualifier("bonusGamesJdbcTemplate")
     private final JdbcTemplate jdbcTemplate;
@@ -28,14 +28,14 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     }
 
     @Override
-    public List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePositionId, List<Long> puzzleItemIds) {
+    public List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePositionId, List<String> puzzleItemIds) {
         return jdbcTemplate.execute((Connection connection) -> {
             String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where scale_position_id = ? and " +
-                    "not (id = ANY (?))";
+                    "not (puzzle_item_id = ANY (?))";
             var ps = connection.prepareStatement(sql);
             ps.setLong(1, scalePositionId);
 
-            Array array = connection.createArrayOf("bigint", puzzleItemIds.toArray());
+            Array array = connection.createArrayOf("varchar", puzzleItemIds.toArray());
 
             ps.setArray(2, array);
 
@@ -51,12 +51,12 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     }
 
     @Override
-    public List<PuzzleItem> findByIds(List<Long> ids) {
+    public List<PuzzleItem> findByIds(List<String> ids) {
         return jdbcTemplate.execute((Connection connection) -> {
-            String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id = ANY (?)";
+            String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where puzzle_item_id = ANY (?)";
             PreparedStatement st = connection.prepareStatement(sql);
 
-            Array array = connection.createArrayOf("bigint", ids.toArray());
+            Array array = connection.createArrayOf("varchar", ids.toArray());
 
             st.setArray(1, array);
             ResultSet rs = st.executeQuery();
@@ -71,19 +71,18 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     }
 
     @Override
-    public PuzzleItem findById(Long id) {
+    public PuzzleItem findById(String id) {
         String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id= ?";
         return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
     }
 
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
-                .id(set.getLong(1))
-                .gameType(set.getString(2))
-                .scalePositionId(set.getLong(3))
-                .puzzleItemValue(set.getString(4))
-                .puzzleId(set.getInt(5))
-                .url(set.getString(6))
+                .gameType(set.getString(1))
+                .scalePositionId(set.getLong(2))
+                .puzzleItemId(set.getString(3))
+                .puzzleId(set.getInt(4))
+                .url(set.getString(5))
                 .build();
     }
 }

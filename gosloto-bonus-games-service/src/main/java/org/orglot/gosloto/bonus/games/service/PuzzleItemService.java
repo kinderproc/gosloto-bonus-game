@@ -15,15 +15,15 @@ public class PuzzleItemService {
 
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public List<PuzzleItem> findByIds(List<Long> ids) {
+    public List<PuzzleItem> findByIds(List<String> ids) {
         return puzzleItemRepository.findByIds(ids);
     }
 
-    public List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<Long> puzzleItemIds) {
+    public List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<String> puzzleItemIds) {
         return puzzleItemRepository.findByScalePositionIdAndExcludePuzzleItemIds(scalePosition, puzzleItemIds);
     }
 
-    public PuzzleItem findById(Long id) {
+    public PuzzleItem findById(String id) {
         return puzzleItemRepository.findById(id);
     }
 }

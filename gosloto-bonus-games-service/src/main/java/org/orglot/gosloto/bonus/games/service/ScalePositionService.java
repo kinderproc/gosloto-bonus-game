@@ -59,7 +59,7 @@ public class ScalePositionService {
 
             scalePositionWithPuzzleItemList.add(ScalePositionWithPuzzleItem.builder()
                     .price(scalePosition.getPrice())
-                    .puzzleItemValue(puzzleForScalePosition.getPuzzleItemValue())
+                    .puzzleItemId(puzzleForScalePosition.getPuzzleItemId())
                     .url(puzzleForScalePosition.getUrl())
                     .build());
             userPuzzleItemRedisRepository.save(userId, game, puzzleForScalePosition).block();
@@ -85,14 +85,14 @@ public class ScalePositionService {
                                                         Game gameType, List<PuzzleItem> usersPuzzleItems) {
         var puzzleItemIdsFromTempStorage = userPuzzleItemRedisRepository
                 .multiGet(userId, gameType, scalePosition.getId())
-                .map(PuzzleItem::getId).collectList().block();
+                .map(PuzzleItem::getPuzzleItemId).collectList().block();
 
         var puzzleItemFromDB = usersPuzzleItems.stream()
                 .filter(puzzle -> puzzle.getScalePositionId() == scalePosition.getId())
                 .collect(Collectors.toList());
 
         var puzzleItemIdsFromDB = puzzleItemFromDB.stream()
-                .map(PuzzleItem::getId)
+                .map(PuzzleItem::getPuzzleItemId)
                 .collect(Collectors.toList());
 
         var idsForExclude = Stream.of(puzzleItemIdsFromTempStorage, puzzleItemIdsFromDB)
@@ -121,7 +121,7 @@ public class ScalePositionService {
                 .orElseThrow(NotEnoughPuzzleItemsForGameException::new);
     }
 
-    public Integer getPrice(Long puzzleItemId) {
+    public Integer getPrice(String puzzleItemId) {
         PuzzleItem puzzleItem = puzzleItemService.findById(puzzleItemId);
         ScalePosition scalePosition = scalePositionRepository.findById(puzzleItem.getScalePositionId());
         return scalePosition.getPrice();
