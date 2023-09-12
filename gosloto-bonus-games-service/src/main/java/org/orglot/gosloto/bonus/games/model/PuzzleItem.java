@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PuzzleItem {
-    private Long id;
     /**
      * тип бонусной игры
      */
@@ -25,7 +24,7 @@ public class PuzzleItem {
     /**
      * координата элемента пазла
      */
-    private String puzzleItemValue;
+    private String puzzleItemId;
     /**
      * идентификатор пазла
      */
