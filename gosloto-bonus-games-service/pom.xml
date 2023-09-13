@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>STLT-8373-SNAPSHOT</version>
+        <version>1.0.5.0</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -76,6 +76,10 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-tracing-starter</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>io.swagger</groupId>
+                    <artifactId>swagger-annotations</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
 <!--        TODO не могу апнуть версию библиотеки, не работает-->
@@ -92,7 +96,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
-            <version>STLT-8373-SNAPSHOT</version>
+            <version>1.0.5.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
