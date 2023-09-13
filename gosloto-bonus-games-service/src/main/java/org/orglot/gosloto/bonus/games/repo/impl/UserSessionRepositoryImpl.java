@@ -9,15 +9,13 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserSessionRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UserSessionRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.UUID;
 
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
@@ -46,30 +44,33 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public void updateSessionState(long id, @NotNull SessionState sessionState) {
-        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("id", id, "session_state", sessionState.name()));
+    public void updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
+        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("uuid", uuid.toString(),
+                "session_state", sessionState.name()));
     }
 
     @Override
-    public long createUserSession(UserSession us) {
-        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
+    public UUID createUserSession(UserSession us) {
+        UUID uuid = UUID.randomUUID();
         Map<String, Object> map = new HashMap<>();
+        map.put("uuid", uuid.toString());
         map.put("user_id", us.getUserId());
         map.put("game_type", us.getGameType());
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
-        int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, new MapSqlParameterSource(map), keyHolder);
-        return res == 1 ? Objects.requireNonNull(keyHolder.getKey()).longValue() : -1L;
+        int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);
+        return res == 1 ? uuid : null;
     }
 
     @Override
-    public long updateUserSessionTicket(long sessionId, long ticketId) {
+    public long updateUserSessionTicket(UUID sessionUUID, long ticketId) {
         return namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionTicket,
-                Map.of("id", sessionId, "ticket_id", ticketId));
+                Map.of("uuid", sessionUUID.toString(), "ticket_id", ticketId));
     }
 
     @Override
-    public UserSession findById(long sessionId) {
-        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("id", sessionId), new UserSessionRowMapper());
+    public UserSession findByUUID(UUID sessionUUID) {
+        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID.toString()),
+                new UserSessionRowMapper());
     }
 }

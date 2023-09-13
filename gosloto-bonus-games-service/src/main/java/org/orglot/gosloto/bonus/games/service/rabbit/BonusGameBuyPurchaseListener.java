@@ -32,7 +32,7 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
         } else {
             var tickets = ticketService.getByInvoiceId(message.getUserId(), invoice.getId(), invoice.isBonus());
             if (tickets != null && !tickets.isEmpty()) {
-                sessionsRepository.updateUserSessionTicket(message.getSessionId(), tickets.get(0).getId());
+                sessionsRepository.updateUserSessionTicket(message.getSessionUUID(), tickets.get(0).getId());
             } else {
                 log.error("onMessage: tickets not found, message={}", message);
             }

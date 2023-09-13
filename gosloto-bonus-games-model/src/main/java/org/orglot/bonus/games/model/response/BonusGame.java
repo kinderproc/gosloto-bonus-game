@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 @Data
 @AllArgsConstructor
@@ -14,18 +15,18 @@ import java.util.List;
 public class BonusGame {
 
   /**
-   * SessionId
+   * SessionUUID
    */
-  private Long id;
+  private UUID sessionUUID;
 
   /**
    * список позиций шкалы игры с подобранным элементом пазла
    */
   private List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList;
 
-  public static BonusGame buildBonusGameWithSessionId(long sessionId) {
+  public static BonusGame buildBonusGameWithSessionUUID(UUID sessionUUID) {
     return BonusGame.builder()
-      .id(sessionId)
+      .sessionUUID(sessionUUID)
       .build();
   }
 

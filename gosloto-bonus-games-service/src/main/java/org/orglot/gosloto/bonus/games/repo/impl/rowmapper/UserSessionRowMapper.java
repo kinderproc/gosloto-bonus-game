@@ -6,12 +6,13 @@ import org.springframework.jdbc.core.RowMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.UUID;
 
 public class UserSessionRowMapper implements RowMapper<UserSession> {
     @Override
     public UserSession mapRow(ResultSet rs, int rowNum) throws SQLException {
         UserSession us = new UserSession();
-        us.setId(rs.getLong("id"));
+        us.setUuid(UUID.fromString(rs.getString("uuid")));
         us.setUserId(rs.getLong("user_id"));
         us.setGameType(rs.getString("game_type"));
         us.setSessionState(SessionState.valueOf(rs.getString("session_state")));

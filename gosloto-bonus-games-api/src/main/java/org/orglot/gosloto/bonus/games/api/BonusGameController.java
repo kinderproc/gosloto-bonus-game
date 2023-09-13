@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/bonus-games")
@@ -40,8 +42,8 @@ public class BonusGameController {
   }
 
   @GetMapping("/buy/status")
-  public BonusGameBuyStatus buyStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId) {
-    return bonusGameService.buyStatus(sessionId, userId);
+  public BonusGameBuyStatus buyStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId) {
+    return bonusGameService.buyStatus(sessionUUID, userId);
   }
 
   @PostMapping("/play")
@@ -50,7 +52,7 @@ public class BonusGameController {
   }
 
   @GetMapping("/play/status")
-  public BonusGamePlayStatus playStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId) {
-    return bonusGameService.playStatus(sessionId, userId);
+  public BonusGamePlayStatus playStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId) {
+    return bonusGameService.playStatus(sessionUUID, userId);
   }
 }

@@ -10,6 +10,7 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -21,7 +22,7 @@ public class UserSessionService {
         return usersSessionsRepository.findByUserIdAndGameType(userId, gameType);
     }
 
-    public long createUserSession(BonusGameBuy gameBuy) {
+    public UUID createUserSession(BonusGameBuy gameBuy) {
         return usersSessionsRepository.createUserSession(toUserSession(gameBuy));
     }
 

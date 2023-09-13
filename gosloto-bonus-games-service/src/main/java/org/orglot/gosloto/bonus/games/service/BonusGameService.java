@@ -52,6 +52,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -100,9 +101,9 @@ public class BonusGameService {
             return createSampleBonusGame(gameType, userId);
         }
         if (isUserSessionExpired(userSession)) {
-            return BonusGame.buildBonusGameWithSessionId(userSession.getId());
+            return BonusGame.buildBonusGameWithSessionUUID(userSession.getUuid());
         }
-        usersSessionsRepository.updateSessionState(userSession.getId(), SessionState.EXPIRED);
+        usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
         return createSampleBonusGame(gameType, userId);
     }
 
@@ -125,27 +126,27 @@ public class BonusGameService {
             purchaseClient.invoiceRequestPublisherOps()
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
-        var sessionId = userSessionService.createUserSession(gameBuy);
+        var sessionUUID = userSessionService.createUserSession(gameBuy);
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
-                gameBuy.getMobile(), sessionId), properties.getRegistrationDelay());
+                gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
 
-       return new BonusGameBuyStatus(Status.PENDING, sessionId);
+       return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
     }
 
-    public BonusGameBuyStatus buyStatus(Long sessionId, Long userId) {
-        UserSession session = usersSessionsRepository.findById(sessionId);
+    public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
+        UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
         if (!session.getUserId().equals(userId)) {
             return new BonusGameBuyStatus(Status.ERROR, "user");
         }
         if (session.getTicketId() != null) {
-            return new BonusGameBuyStatus(Status.OK, sessionId);
+            return new BonusGameBuyStatus(Status.OK, sessionUUID);
         } else {
-            return new BonusGameBuyStatus(Status.PENDING, sessionId);
+            return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
         }
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
-        UserSession session = usersSessionsRepository.findById(gamePlay.getSessionId());
+        UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
         }
@@ -160,11 +161,11 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        return new BonusGamePlayStatus(Status.PENDING, session.getId());
+        return new BonusGamePlayStatus(Status.PENDING, session.getUuid());
     }
 
-    public BonusGamePlayStatus playStatus(@NonNull Long sessionId, @NonNull Long userId) {
-        UserSession session = usersSessionsRepository.findById(sessionId);
+    public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
+        UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
         if (!session.getUserId().equals(userId)) {
             return new BonusGamePlayStatus(Status.ERROR, "user");
         }
@@ -186,10 +187,10 @@ public class BonusGameService {
                 instantPlayRequestRepoitory.delete(request);
                 return new BonusGamePlayStatus(Status.ERROR, "error");
             }
-            return new BonusGamePlayStatus(Status.PENDING, sessionId);
+            return new BonusGamePlayStatus(Status.PENDING, sessionUUID);
         }
         instantPlayRequestRepoitory.delete(request);
-        return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionId);
+        return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionUUID);
     }
 
     private Integer getTicketPrize(Ticket ticket) {
