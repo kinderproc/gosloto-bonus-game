@@ -26,7 +26,7 @@ public class BonusGameBuyRegistrationListener implements MqObjectMessageListener
                 case NEW -> regPublisher.publishWithDelay(message, properties.getRegistrationDelay());
                 case ERROR -> log.error("onMessage: req error on message {}", message);
                 case OK -> purchPublisher.publishWithDelay(new BonusGameBuyPurchaseMessage(req.getInvoiceId(), message.getUserId(),
-                        message.getMobile(), message.getSessionId()), properties.getRegistrationDelay());
+                        message.getMobile(), message.getSessionUUID()), properties.getRegistrationDelay());
                 default -> log.warn("onMessage: unknown status {}", req.getStatus());
             }
         }

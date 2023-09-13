@@ -7,6 +7,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Repository
 public interface UsersSessionsRepository {
@@ -17,12 +18,12 @@ public interface UsersSessionsRepository {
                                  @NonNull Game gameType,
                                  @NonNull SessionState sessionState);
 
-  void updateSessionState(long id, @NonNull SessionState sessionState);
+  void updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
-  public long createUserSession(UserSession userSession);
+  public UUID createUserSession(UserSession userSession);
 
-  public long updateUserSessionTicket(long sessionId, long ticketId);
+  public long updateUserSessionTicket(UUID uuid, long ticketId);
 
-  UserSession findById(long sessionId);
+  UserSession findByUUID(UUID uuid);
 
 }

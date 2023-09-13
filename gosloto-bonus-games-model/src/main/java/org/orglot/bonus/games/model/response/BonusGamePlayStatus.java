@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -11,21 +13,21 @@ public class BonusGamePlayStatus {
     private Status status;
     private String error;
     private Integer prize;
-    private Long sessionId;
+    private UUID sessionUUID;
 
     public BonusGamePlayStatus(Status status, String error) {
         this.status = status;
         this.error = error;
     }
 
-    public BonusGamePlayStatus(Status status, Long sessionId) {
+    public BonusGamePlayStatus(Status status, UUID sessionUUID) {
         this.status = status;
-        this.sessionId = sessionId;
+        this.sessionUUID = sessionUUID;
     }
 
-    public BonusGamePlayStatus(Status status, Integer prize, Long sessionId) {
+    public BonusGamePlayStatus(Status status, Integer prize, UUID sessionUUID) {
         this.status = status;
         this.prize = prize;
-        this.sessionId = sessionId;
+        this.sessionUUID = sessionUUID;
     }
 }

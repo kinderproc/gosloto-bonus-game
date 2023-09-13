@@ -32,12 +32,12 @@ public interface BonusGamesClient {
   BonusGameBuyStatus bonusGameBuy(@RequestBody BonusGameBuy gameBuy);
 
   @GetMapping("/api/v1/bonus-games/buy/status")
-  BonusGameBuyStatus getBonusGameBuyStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId);
+  BonusGameBuyStatus getBonusGameBuyStatus(@RequestParam("sessionUUID") Long sessionUUID, @RequestParam("userId") Long userId);
 
   @PostMapping(value = "/api/v1/bonus-games/play", consumes = "application/json")
   BonusGamePlayStatus bonusGamePlay(@RequestBody BonusGamePlay gamePlay);
 
   @GetMapping("/api/v1/bonus-games/play/status")
-  BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionId") Long sessionId, @RequestParam("userId") Long userId);
+  BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionUUID") Long sessionUUID, @RequestParam("userId") Long userId);
 
 }
