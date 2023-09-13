@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.3.0</version>
+        <version>1.0.4.0</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -57,6 +57,10 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-payout-models</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>io.swagger</groupId>
+                    <artifactId>swagger-annotations</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
@@ -67,7 +71,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
-            <version>1.0.3.0</version>
+            <version>1.0.4.0</version>
             <scope>compile</scope>
         </dependency>
     </dependencies>
