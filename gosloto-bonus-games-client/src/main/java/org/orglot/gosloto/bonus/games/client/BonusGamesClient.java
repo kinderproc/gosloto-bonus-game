@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "bonus-games", url = "${app.services.bonus-games.url}")
+@FeignClient(name = "bonus-games", url = "${app.services.bonus-game.url}")
 public interface BonusGamesClient {
 
   @GetMapping("/api/v1/bonus-games/available")
