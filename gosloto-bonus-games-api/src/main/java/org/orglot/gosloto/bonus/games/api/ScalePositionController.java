@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.api;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +28,11 @@ public class ScalePositionController {
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(@RequestParam(value = "gameType") @NonNull String gameType,
                                                                                 @RequestParam("userId") long userId) {
         return scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
+    }
+
+    @GetMapping("/all-enriched-puzzle-item")
+    public AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(@RequestParam("userId") long userId) {
+        return scalePositionService.getAllScalePositionsEnrichedPuzzleItem(userId);
     }
 
 }

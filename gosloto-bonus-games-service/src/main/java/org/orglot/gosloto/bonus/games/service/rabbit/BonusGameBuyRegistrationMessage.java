@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -12,5 +14,5 @@ public class BonusGameBuyRegistrationMessage {
     private String requestId;
     private Long userId;
     private String mobile;
-    private Long sessionId;
+    private UUID sessionUUID;
 }

@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.exception.NotEnoughPuzzleItemsForGameException;
@@ -19,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -48,27 +50,34 @@ public class ScalePositionService {
                 .stream()
                 .map(UserSession::getPuzzleItemId).collect(Collectors.toList());
 
-        var usersPuzzleItems = puzzleItemService.findByIds(usersPuzzleItemIds);
-
         List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
 
         scalePositions.forEach(scalePosition -> {
-            userPuzzleItemRedisRepository.clearFullyCompletedPuzzles(userId, game, scalePosition.getId());
+            ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
+            item.setPrice(scalePosition.getPrice());
+            scalePositionWithPuzzleItemList.add(item);
 
-            var puzzleForScalePosition = pickUpPuzzleItemForScalePosition(scalePosition, userId, game, usersPuzzleItems);
-
-            scalePositionWithPuzzleItemList.add(ScalePositionWithPuzzleItem.builder()
-                    .price(scalePosition.getPrice())
-                    .puzzleItemId(puzzleForScalePosition.getPuzzleItemId())
-                    .url(puzzleForScalePosition.getUrl())
-                    .build());
-            userPuzzleItemRedisRepository.save(userId, game, puzzleForScalePosition).block();
+            var notUsedPuzzleItems = puzzleItemService.findByScalePositionIdAndExcludePuzzleItemIds(scalePosition.getId(),
+                    usersPuzzleItemIds);
+            if (notUsedPuzzleItems.size() > 0) {
+                var puzzleItem = notUsedPuzzleItems.get(new Random().nextInt(notUsedPuzzleItems.size()));
+                item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
+                item.setUrl(puzzleItem.getUrl());
+            }
         });
 
         return ScalePositionsEnrichedPuzzleItem.builder()
                 .gameType(game.name())
                 .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
                 .build();
+    }
+
+    public AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(long userId) {
+        AllScalePositionsEnrichedPuzzleItem list = new AllScalePositionsEnrichedPuzzleItem(new ArrayList<>());
+        for (Game game: Game.values()) {
+            list.getItems().add(this.getScalePositionsEnrichedPuzzleItem(game.name(), userId));
+        }
+        return list;
     }
 
     /**
