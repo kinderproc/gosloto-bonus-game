@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.client;
 import lombok.NonNull;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -23,6 +24,9 @@ public interface BonusGamesClient {
   @GetMapping("/api/v1/scale-positions/enriched-puzzle-item")
   ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(@RequestParam(value = "gameType") @NonNull String gameType,
                                                                        @RequestParam("userId") long userId);
+
+  @GetMapping("/api/v1/scale-positions/all-enriched-puzzle-item")
+  AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(@RequestParam("userId") long userId);
 
   @GetMapping("/api/v1/bonus-games")
   BonusGame getBonusGame(@RequestParam("userId") long userId,
