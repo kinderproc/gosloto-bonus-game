@@ -30,7 +30,7 @@ public class ScalePositionController {
         return scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
     }
 
-    @GetMapping("/api/v1/scale-positions/all-enriched-puzzle-item")
+    @GetMapping("/all-enriched-puzzle-item")
     public AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(@RequestParam("userId") long userId) {
         return scalePositionService.getAllScalePositionsEnrichedPuzzleItem(userId);
     }
