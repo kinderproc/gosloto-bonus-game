@@ -10,5 +10,7 @@ public interface PuzzleItemRepository {
 
     List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<String> puzzleItemIds);
 
+    PuzzleItem findById(String id);
+
     List<PuzzleItem> findByIds(List<String> ids);
 }

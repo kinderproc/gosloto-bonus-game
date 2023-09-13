@@ -27,11 +27,11 @@ public class UserSession {
     /**
      * статус
      */
-    private String sessionState;
+    private SessionState sessionState;
     /**
      * номер билета
      */
-    private long ticketId;
+    private Long ticketId;
     /**
      * идентификатор элемента пазла
      */

@@ -2,89 +2,74 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
 import org.jetbrains.annotations.NotNull;
+import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserSessionRowMapper;
+import org.orglot.gosloto.bonus.games.repo.impl.sql.UserSessionRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
-  public static final String FIELDS_ORDER = "id, user_id, game_type, session_state, ticket_id, puzzle_item_id, prize, " +
-    "create_date, update_date";
-  public static final String DB_NAME = "users_sessions";
+    private final NamedParameterJdbcTemplate namedJdbcTemplate;
 
-  @Qualifier("bonusGamesJdbcTemplate")
-  private final JdbcTemplate jdbcTemplate;
+    public UserSessionRepositoryImpl(@Qualifier("bonusGamesNamedParameterJdbcTemplate") NamedParameterJdbcTemplate namedJdbcTemplate) {
+        this.namedJdbcTemplate = namedJdbcTemplate;
+    }
 
-  public UserSessionRepositoryImpl(JdbcTemplate bonusGamesJdbcTemplate) {
-    this.jdbcTemplate = bonusGamesJdbcTemplate;
-  }
+    @Override
+    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType) {
+        return namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndGameType,
+                Map.of("game_type", gameType.name(), "user_id", userId), new UserSessionRowMapper());
+    }
 
-  @Override
-  public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull String gameType) {
-    return jdbcTemplate.execute((Connection connection) -> {
-      String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ? and user_id = ?";
-      PreparedStatement st = connection.prepareStatement(sql);
-      st.setString(1, gameType);
-      st.setLong(2, userId);
+    @Override
+    public UserSession findBySessionState(long userId,
+                                          @NonNull Game gameType,
+                                          @NonNull SessionState sessionState) {
 
-      ResultSet rs = st.executeQuery();
-      List<UserSession> userSessions = new ArrayList();
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionState,
+                Map.of("user_id", userId, "game_type", gameType.name(), "session_state", sessionState.name()),
+                new UserSessionRowMapper());
+        return list.size() == 1 ? list.get(0) : null;
+    }
 
-      while (rs.next()) {
-        UserSession userSession = build(rs);
-        userSessions.add(userSession);
-      }
-      return userSessions;
-    });
-  }
+    @Override
+    public void updateSessionState(long id, @NotNull SessionState sessionState) {
+        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("id", id, "session_state", sessionState.name()));
+    }
 
-  @Override
-  public UserSession findBySessionState(long userId,
-                                        @NonNull String gameType,
-                                        @NonNull String sessionState) {
-    return jdbcTemplate.execute((Connection connection) -> {
-      String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where game_type = ? and user_id = ? and session_state = ?";
-      PreparedStatement st = connection.prepareStatement(sql);
-      st.setString(1, gameType);
-      st.setLong(2, userId);
-      st.setString(3, sessionState);
+    @Override
+    public long createUserSession(UserSession us) {
+        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
+        Map<String, Object> map = new HashMap<>();
+        map.put("user_id", us.getUserId());
+        map.put("game_type", us.getGameType());
+        map.put("session_state", SessionState.START.name());
+        map.put("puzzle_item_id", us.getPuzzleItemId());
+        int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, new MapSqlParameterSource(map), keyHolder);
+        return res == 1 ? Objects.requireNonNull(keyHolder.getKey()).longValue() : -1L;
+    }
 
-      ResultSet rs = st.executeQuery();
-      UserSession userSession = null;
-      while (rs.next()) {
-        userSession = build(rs);
-      }
-      return userSession;
-    });
-  }
+    @Override
+    public long updateUserSessionTicket(long sessionId, long ticketId) {
+        return namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionTicket,
+                Map.of("id", sessionId, "ticket_id", ticketId));
+    }
 
-  @Override
-  public void updateSessionState(long id, @NotNull String sessionState) {
-    String updateQuery = "UPDATE " + DB_NAME + " SET session_state = ? WHERE id = ?";
-    jdbcTemplate.update(updateQuery, sessionState, id);
-  }
-
-  protected UserSession build(ResultSet set) throws SQLException {
-    return UserSession.builder()
-      .id(set.getLong(1))
-      .userId(set.getLong(2))
-      .gameType(set.getString(3))
-      .sessionState(set.getString(4))
-      .ticketId(set.getLong(5))
-      .puzzleItemId(set.getString(6))
-      .prize(set.getInt(7))
-      .createDate(set.getTimestamp(8))
-      .updateDate(set.getTimestamp(9))
-      .build();
-  }
+    @Override
+    public UserSession findById(long sessionId) {
+        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("id", sessionId), new UserSessionRowMapper());
+    }
 }

@@ -70,6 +70,12 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         });
     }
 
+    @Override
+    public PuzzleItem findById(String id) {
+        String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id= ?";
+        return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
+    }
+
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
                 .gameType(set.getString(1))

@@ -1,121 +1,237 @@
 package org.orglot.gosloto.bonus.games.service;
 
+import com.google.common.reflect.TypeToken;
+import com.google.gson.Gson;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
-import org.orglot.gosloto.app.model.game.config.GameSettings;
-import org.orglot.gosloto.app.model.game.model.GameSiteModel;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.Status;
+import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
+import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
+import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
+import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
+import org.orglot.gosloto.app.model.ticket.TicketService;
+import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
+import org.orglot.gosloto.app.model.utils.SiteSettings;
+import org.orglot.gosloto.app.model.web.bet.BetRequest;
+import org.orglot.gosloto.bonus.games.config.RabbitProperties;
+import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
-import org.orglot.gosloto.commons.legacy.json.Dynamic;
+import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
+import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
+import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.game.GameType;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.orglot.gosloto.game.betdata.BetData;
+import org.orglot.gosloto.game.betdata.BetType;
+import org.orglot.gosloto.game.games.instant.InstantGameBetData;
+import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
+import org.orglot.gosloto.game.games.instant.extra.MinesweeperExtra;
+import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
+import org.orglot.gosloto.model.invoice.CustomerData;
+import org.orglot.gosloto.model.invoice.Source;
+import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
+import org.orglot.gosloto.model.purchase.PurchaseServiceType;
+import org.orglot.gosloto.model.ticket.Ticket;
+import org.orglot.gosloto.model.ticket.TicketId;
+import org.orglot.gosloto.purchase.client.PurchaseClient;
+import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Type;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BonusGameService {
+    private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
 
-  @Autowired
-  private GameSiteModel gameSiteModel;
-  private final ScalePositionService scalePositionService;
-  private final UsersSessionsRepository usersSessionsRepository;
+    private final PurchaseClient purchaseClient;
+    private final SiteSettings siteSettings;
+    private final ScalePositionService scalePositionService;
+    private final UsersSessionsRepository usersSessionsRepository;
+    private final UserSessionService userSessionService;
+    private final Gson gson = new Gson();
+    private final BonusGameBuyRegistrationPublisher publisher;
+    private final RabbitProperties properties;
+    private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
+    private final InstantPlayPublisher instantPlayPublisher;
+    private final TicketService ticketService;
+    private final WaitingTicketCountClient waitingTicketCountClient;
 
-  public List<String> getAvailableBonusGames() {
-    List<String> availableBonusGames = new ArrayList<>();
-    GameSettings settings = gameSiteModel.get(GameType.TOCHNO_BONUS).getSettings();
-    if (settings.isActive()) {
-      Dynamic extra = settings.getExtra();
-      if (extra != null && extra.get("enabledDesigns") != null) {
-        for (Dynamic d : extra.get("enabledDesigns")) {
-          availableBonusGames.add("tochno_bonus" + d.toString());
-        }
-      } else {
-        availableBonusGames.add("tochno_bonusd");
-      }
-    }
-    settings = gameSiteModel.get(GameType.NAPERSTKI_BONUS).getSettings();
-    if (settings.isActive()) {
-      Dynamic extra = settings.getExtra();
-      if (extra != null && extra.get("enabledDesigns") != null) {
-        for (Dynamic d : extra.get("enabledDesigns")) {
-          availableBonusGames.add("naperstki_bonus" + d.toString());
-        }
-      } else {
-        availableBonusGames.add("naperstki_bonusk");
-        availableBonusGames.add("naperstki_bonusl");
-        availableBonusGames.add("naperstki_bonusm");
-        availableBonusGames.add("naperstki_bonusn");
-      }
-    }
-    if (gameSiteModel.get(GameType.MINESWEEPER_BONUS).getSettings().isActive()) {
-      availableBonusGames.add("sapper_bonus_s2");
-    }
-    if (gameSiteModel.get(GameType.POBELOCHKA_BONUS).getSettings().isActive()) {
-      availableBonusGames.add("pobelochka_bonus_samovolochka_s2");
-    }
-    if (gameSiteModel.get(GameType.FIFTY_FIFTY_BONUS).getSettings().isActive()) {
-      availableBonusGames.add("game50x50_bonus");
-    }
-    return availableBonusGames;
-  }
+    @SuppressWarnings("serial")
+    private final Type buyType = new TypeToken<Map<String, Integer>>() {
+    }.getType();
 
-  /**
-   * Метод для получения информации о бонусной игре для указанного типа игры и идентификатора пользователя.
-   * Если существует активная сессия пользователя для указанного типа игры и идентификатора пользователя,
-   * и сессия была создана до текущей даты и времени, возвращает объект BonusGame с идентификатором сессии.
-   * Если не найдена активная сессия пользователя или сессия была создана после текущей даты и времени,
-   * получает позиции шкалы и элементы пазла, связанные с указанным типом игры и идентификатором пользователя,
-   * и возвращает объект BonusGame с полученными позициями шкалы и элементами пазла.
-   *
-   * @param gameType тип игры
-   * @param userId   идентификатор пользователя
-   * @return объект BonusGame
-   */
-  public BonusGame getBonusGame(@NonNull String gameType,
-                                long userId) {
+    public List<String> getAvailableBonusGames() {
+        return GAMES;
+    }
+
     /**
-     * SessionState.START.name().toLowerCase(Locale.ROOT) остается пока так. Когда entity поменяется на поле
-     * с enum, надо будет убрать -> .name().toLowerCase(Locale.ROOT)
+     * Метод для получения информации о бонусной игре для указанного типа игры и идентификатора пользователя.
+     * Если существует активная сессия пользователя для указанного типа игры и идентификатора пользователя,
+     * и сессия была создана до текущей даты и времени, возвращает объект BonusGame с идентификатором сессии.
+     *
+     * Если не найдена активная сессия пользователя или сессия была создана после текущей даты и времени,
+     * получает позиции шкалы и элементы пазла, связанные с указанным типом игры и идентификатором пользователя,
+     * и возвращает объект BonusGame с полученными позициями шкалы и элементами пазла.
+     *
+     * @param gameType тип игры
+     * @param userId   идентификатор пользователя
+     * @return объект BonusGame
      */
-    UserSession userSession = usersSessionsRepository.findBySessionState(
-      userId,
-      gameType,
-      SessionState.START.name().toLowerCase(Locale.ROOT));
-
-    if (Objects.isNull(userSession)) {
-      return createSampleBonusGame(gameType, userId);
+    public BonusGame getBonusGame(@NonNull String gameType, long userId) {
+        Game game = Game.valueOf(gameType);
+        UserSession userSession = usersSessionsRepository.findBySessionState(userId, game, SessionState.START);
+        if (Objects.isNull(userSession)) {
+            return createSampleBonusGame(gameType, userId);
+        }
+        if (isUserSessionExpired(userSession)) {
+            return BonusGame.buildBonusGameWithSessionId(userSession.getId());
+        }
+        usersSessionsRepository.updateSessionState(userSession.getId(), SessionState.EXPIRED);
+        return createSampleBonusGame(gameType, userId);
     }
 
-    if (isUserSessionExpired(userSession)) {
-      return BonusGame.buildBonusGameWithSessionId(userSession.getId());
+    public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
+        if (siteSettings.isPaymentsDisabled()) {
+            log.warn("Payments disabled. gameBuy = {}", gameBuy);
+            return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
+        }
+        Integer price = scalePositionService.getPrice(gameBuy.getPuzzleItemId());
+
+        List<BetData> bets = getBetData(gameBuy, price);
+        Map<String, Object> extra = Map.of("v2", true);
+        BetRequest betRequest = BetRequest
+                .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
+        var registrationRequest = purchaseClient.invoiceRegistrationRequestOps()
+                .create(betRequest.getGameId(), gson.toJson(betRequest),
+                        CustomerData.idAndMobile(gameBuy.getUserId(), gameBuy.getMobile()),
+                        PaymentServiceAndCategory.valueOf(PurchaseServiceType.BONUS), extra);
+        if (!registrationRequest.isExisting()) {
+            purchaseClient.invoiceRequestPublisherOps()
+                    .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
+        }
+        var sessionId = userSessionService.createUserSession(gameBuy);
+        publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
+                gameBuy.getMobile(), sessionId), properties.getRegistrationDelay());
+
+       return new BonusGameBuyStatus(Status.PENDING, sessionId);
     }
-    usersSessionsRepository.updateSessionState(
-      userSession.getId(),
-      SessionState.EXPIRED.name().toLowerCase(Locale.ROOT));
 
-    return createSampleBonusGame(gameType, userId);
-  }
+    public BonusGameBuyStatus buyStatus(Long sessionId, Long userId) {
+        UserSession session = usersSessionsRepository.findById(sessionId);
+        if (!session.getUserId().equals(userId)) {
+            return new BonusGameBuyStatus(Status.ERROR, "user");
+        }
+        if (session.getTicketId() != null) {
+            return new BonusGameBuyStatus(Status.OK, sessionId);
+        } else {
+            return new BonusGameBuyStatus(Status.PENDING, sessionId);
+        }
+    }
 
-  private boolean isUserSessionExpired(@NonNull UserSession userSession) {
-    return LocalDateTime.from(userSession.getCreateDate().toInstant())
-      .plusDays(30)
-      .isBefore(LocalDateTime.now());
-  }
+    public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
+        UserSession session = usersSessionsRepository.findById(gamePlay.getSessionId());
+        if (session.getTicketId() == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        // TODO какая позиция должна быть
+        int position = 0;
+        InstantPlayRequest request = new InstantPlayRequest();
+        request.setTicketId(session.getTicketId());
+        request.setStop(false);
+        request.setStatus(InstantPlayRequest.Status.PENDING);
+        request.setDate(Calendar.getInstance().getTime());
+        request.addData(new InstantPlayData(session.getTicketId(), position));
+        request.setBonus(true);
+        instantPlayRequestRepoitory.save(request);
+        instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
+        return new BonusGamePlayStatus(Status.PENDING, session.getId());
+    }
 
-  private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
-    var scalePositionsEnrichedPuzzleItem =
-      scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
-    return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
-  }
+    public BonusGamePlayStatus playStatus(@NonNull Long sessionId, @NonNull Long userId) {
+        UserSession session = usersSessionsRepository.findById(sessionId);
+        if (!session.getUserId().equals(userId)) {
+            return new BonusGamePlayStatus(Status.ERROR, "user");
+        }
+        if (session.getTicketId() == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
+        if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
+            waitingTicketCountClient.invalidate(session.getUserId(), true);
+            return new BonusGamePlayStatus(Status.ERROR, "error");
+        }
+        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        if (ticket == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "error");
+        }
+
+        if (InstantPlayRequest.Status.PENDING.equals(request.getStatus())) {
+            if (request.isStale()) {
+                instantPlayRequestRepoitory.delete(request);
+                return new BonusGamePlayStatus(Status.ERROR, "error");
+            }
+            return new BonusGamePlayStatus(Status.PENDING, sessionId);
+        }
+        instantPlayRequestRepoitory.delete(request);
+        return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionId);
+    }
+
+    private Integer getTicketPrize(Ticket ticket) {
+        InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
+        waitingTicketCountClient.invalidate(ticket.getUserId(), true);
+        return betData.getPrize();
+    }
+
+    private boolean isUserSessionExpired(@NonNull UserSession userSession) {
+        return LocalDateTime.from(userSession.getCreateDate().toInstant())
+                .plusDays(30)
+                .isBefore(LocalDateTime.now());
+    }
+
+    private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
+        var scalePositionsEnrichedPuzzleItem =
+                scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
+        return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
+    }
+
+    // TODO связать betData с ценой
+    private List<BetData> getBetData(BonusGameBuy gameBuy, Integer price) {
+        List<BetData> bets = new ArrayList<>();
+        Game game = Game.valueOf(gameBuy.getGameType());
+        BetData betData = null;
+        if (Game.SWEETS_CARNIVAL.equals(game)) {
+            // Карнавал сладостей — TOCHNO_BONUS / tochno_bonus
+            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
+                    new TochnoExtra(TochnoExtra.SerialType.A));
+        } else if (Game.LUCKY_CHARGE.equals(game)) {
+            // Заряд удачи — TOCHNO_BONUS / tochno_bonus
+            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
+                    new TochnoExtra(TochnoExtra.SerialType.A));
+        } else if (Game.TREASURE_ISLAND.equals(game)) {
+            // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
+            MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
+            betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
+        }
+        if (betData != null) {
+            bets.add(betData);
+        }
+        return bets;
+    }
 
 }

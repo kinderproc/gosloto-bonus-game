@@ -22,4 +22,8 @@ public class PuzzleItemService {
     public List<PuzzleItem> findByScalePositionIdAndExcludePuzzleItemIds(Long scalePosition, List<String> puzzleItemIds) {
         return puzzleItemRepository.findByScalePositionIdAndExcludePuzzleItemIds(scalePosition, puzzleItemIds);
     }
+
+    public PuzzleItem findById(String id) {
+        return puzzleItemRepository.findById(id);
+    }
 }

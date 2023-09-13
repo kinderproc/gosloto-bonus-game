@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.4.0</version>
+        <version>1.0.5.0</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-starter</artifactId>
@@ -31,6 +31,12 @@
             <artifactId>gosloto-bonus-games-api</artifactId>
             <version>${project.parent.version}</version>
         </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-resolver-dns-native-macos</artifactId>
+            <version>4.1.75.Final</version>
+            <classifier>osx-aarch_64</classifier>
+        </dependency>
     </dependencies>
 
     <build>
@@ -44,7 +50,7 @@
                             <goal>repackage</goal>
                         </goals>
                         <configuration>
-                            <mainClass>org.orglot.gosloto.invoice.GoslotoBonusGamesStarterApplication</mainClass>
+                            <mainClass>org.orglot.gosloto.bonus.games.GoslotoBonusGamesStarterApplication</mainClass>
                         </configuration>
                     </execution>
                 </executions>
