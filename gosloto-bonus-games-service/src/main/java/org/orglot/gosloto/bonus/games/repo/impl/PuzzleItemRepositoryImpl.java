@@ -72,7 +72,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     @Override
     public PuzzleItem findById(String id) {
-        String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where id= ?";
+        String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where puzzle_item_id= ?";
         return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
     }
 
