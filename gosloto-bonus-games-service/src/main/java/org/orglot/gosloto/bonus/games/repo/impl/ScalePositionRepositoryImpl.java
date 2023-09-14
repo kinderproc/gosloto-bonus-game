@@ -52,6 +52,13 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
         return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
     }
 
+    @Override
+    public ScalePosition findByPuzzleItemId(String puzzleItemId) {
+        String sql = "select " + FIELDS_ORDER + " from " + DB_NAME +
+                " where id = (select scale_position_id from puzzle_items where puzzle_item_id = ?)";
+        return jdbcTemplate.queryForObject(sql, new Object[]{puzzleItemId}, (rs, rowNum) -> build(rs));
+    }
+
     protected ScalePosition build(ResultSet set) throws SQLException {
         return ScalePosition.builder()
                 .id(set.getLong(1))
