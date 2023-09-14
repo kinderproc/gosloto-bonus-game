@@ -43,6 +43,7 @@ import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Type;
 import java.time.LocalDateTime;
@@ -108,6 +109,10 @@ public class BonusGameService {
     }
 
     public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
+        var oldSession = usersSessionsRepository.findByUserIdAndPuzzleItemId(gameBuy.getUserId(), gameBuy.getPuzzleItemId());
+        if (oldSession != null) {
+            return new BonusGameBuyStatus(Status.PENDING, oldSession.getUuid());
+        }
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
@@ -130,7 +135,7 @@ public class BonusGameService {
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
 
-       return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
+        return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
@@ -149,6 +154,9 @@ public class BonusGameService {
         UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return new BonusGamePlayStatus(Status.PENDING, session.getUuid());
         }
         // TODO какая позиция должна быть
         int position = 0;
@@ -171,6 +179,9 @@ public class BonusGameService {
         }
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return new BonusGamePlayStatus(Status.OK, session.getPrize(), sessionUUID);
         }
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {

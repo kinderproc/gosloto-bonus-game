@@ -73,4 +73,12 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID),
                 new UserSessionRowMapper());
     }
+
+    @Override
+    public UserSession findByUserIdAndPuzzleItemId(long userId, String puzzleItemId) {
+        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndPuzzleItemId,
+                Map.of("user_id", userId, "puzzle_item_id", puzzleItemId),
+                new UserSessionRowMapper());
+        return sessions.size() > 0 ? sessions.get(0) : null;
+    }
 }

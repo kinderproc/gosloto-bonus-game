@@ -25,4 +25,6 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String findById = "select * from users_sessions where uuid = :uuid";
+
+    public static final String findByUserIdAndPuzzleItemId = "select * from users_sessions where uuid = :uuid";
 }
