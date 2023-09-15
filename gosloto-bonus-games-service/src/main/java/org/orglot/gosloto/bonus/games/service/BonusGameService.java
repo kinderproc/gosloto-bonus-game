@@ -139,7 +139,7 @@ public class BonusGameService {
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
 
-        return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
+        return new BonusGameBuyStatus(Status.OK, sessionUUID);
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
@@ -177,7 +177,7 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        return new BonusGamePlayStatus(Status.PENDING, session.getUuid());
+        return new BonusGamePlayStatus(Status.OK, session.getUuid());
     }
 
     public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
