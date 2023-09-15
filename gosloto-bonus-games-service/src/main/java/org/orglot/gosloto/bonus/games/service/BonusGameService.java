@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
@@ -43,7 +44,6 @@ import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Type;
 import java.time.LocalDateTime;
@@ -109,6 +109,10 @@ public class BonusGameService {
     }
 
     public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
+        var validate = validateGameBuy(gameBuy);
+        if (StringUtils.isNotBlank(validate)) {
+            return new BonusGameBuyStatus(Status.ERROR, validate);
+        }
         var oldSession = usersSessionsRepository.findByUserIdAndPuzzleItemId(gameBuy.getUserId(), gameBuy.getPuzzleItemId());
         if (oldSession != null) {
             return new BonusGameBuyStatus(Status.PENDING, oldSession.getUuid());
@@ -141,7 +145,7 @@ public class BonusGameService {
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
         UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
         if (!session.getUserId().equals(userId)) {
-            return new BonusGameBuyStatus(Status.ERROR, "user");
+            return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
         if (session.getTicketId() != null) {
             return new BonusGameBuyStatus(Status.OK, sessionUUID);
@@ -151,6 +155,10 @@ public class BonusGameService {
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
+        var validate = validateGamePlay(gamePlay);
+        if (StringUtils.isNotBlank(validate)) {
+            return new BonusGamePlayStatus(Status.ERROR, validate);
+        }
         UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
@@ -202,6 +210,38 @@ public class BonusGameService {
         }
         instantPlayRequestRepoitory.delete(request);
         return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionUUID);
+    }
+
+    private String validateGameBuy(BonusGameBuy gameBuy) {
+        if (gameBuy.getGameType() == null) {
+            return "game type required";
+        }
+        if (gameBuy.getMobile() == null) {
+            return "mobile required";
+        }
+        if (gameBuy.getOrigin() == null) {
+            return "origin required";
+        }
+        if (gameBuy.getPuzzleItemId() == null) {
+            return "puzzle item id required";
+        }
+        if (gameBuy.getUserId() == null) {
+            return "user required";
+        }
+        return null;
+    }
+
+    private String validateGamePlay(BonusGamePlay gamePlay) {
+        if (gamePlay.getOrigin() == null) {
+            return "origin required";
+        }
+        if (gamePlay.getUserId() == null) {
+            return "user required";
+        }
+        if (gamePlay.getSessionUUID() == null) {
+            return "session required";
+        }
+        return null;
     }
 
     private Integer getTicketPrize(Ticket ticket) {
