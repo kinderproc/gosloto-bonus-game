@@ -46,6 +46,7 @@ import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Type;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -200,7 +201,7 @@ public class BonusGameService {
     }
 
     private boolean isUserSessionExpired(@NonNull UserSession userSession) {
-        return LocalDateTime.from(userSession.getCreateDate().toInstant())
+        return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
                 .plusDays(30)
                 .isBefore(LocalDateTime.now());
     }
