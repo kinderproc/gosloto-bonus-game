@@ -115,7 +115,7 @@ public class BonusGameService {
         }
         var oldSession = usersSessionsRepository.findByUserIdAndPuzzleItemId(gameBuy.getUserId(), gameBuy.getPuzzleItemId());
         if (oldSession != null) {
-            return new BonusGameBuyStatus(Status.PENDING, oldSession.getUuid());
+            return new BonusGameBuyStatus(Status.OK, oldSession.getUuid());
         }
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
@@ -164,7 +164,7 @@ public class BonusGameService {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
         }
         if (session.getSessionState() == SessionState.COMPLETED) {
-            return new BonusGamePlayStatus(Status.PENDING, session.getUuid());
+            return new BonusGamePlayStatus(Status.OK, session.getUuid());
         }
         // TODO какая позиция должна быть
         int position = 0;
