@@ -3,6 +3,8 @@ package org.orglot.gosloto.bonus.games.config;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisherImpl;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisherImpl;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseListener;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationListener;
@@ -73,5 +75,10 @@ public class MqConfiguration {
     @Bean(name = "notificationPublisher")
     public NotificationPublisher notificationPublisher() {
         return new NotificationPublisherImpl();
+    }
+
+    @Bean
+    public TransferBonusGamePrizePublisher transferBonusGamePrizePublisher() {
+        return new TransferBonusGamePrizePublisherImpl();
     }
 }
