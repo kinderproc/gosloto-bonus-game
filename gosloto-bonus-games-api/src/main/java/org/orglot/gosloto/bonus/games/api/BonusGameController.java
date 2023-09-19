@@ -58,7 +58,7 @@ public class BonusGameController {
   }
 
   @PostMapping("/end")
-  boolean bonusGameEnd(BonusGameEnd bonusGameEnd) {
+  boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd) {
     return bonusGameService.endBonusGame(bonusGameEnd);
   }
 }
