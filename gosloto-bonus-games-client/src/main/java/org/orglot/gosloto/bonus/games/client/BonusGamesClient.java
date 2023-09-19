@@ -47,7 +47,7 @@ public interface BonusGamesClient {
   @GetMapping("/api/v1/bonus-games/play/status")
   BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId);
 
-  @PostMapping("/api/v1/bonus-games/end")
+  @PostMapping(value = "/api/v1/bonus-games/end", consumes = "application/json")
   boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd);
 
 }
