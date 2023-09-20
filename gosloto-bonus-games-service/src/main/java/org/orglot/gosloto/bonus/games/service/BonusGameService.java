@@ -200,8 +200,15 @@ public class BonusGameService {
     public boolean endBonusGame(BonusGameEnd bonusGameEnd) {
         log.info("endBonusGame: bonusGameEnd={}", bonusGameEnd);
         UserSession session = usersSessionsRepository.findByUUID(bonusGameEnd.getSessionUUID());
-        transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
-                Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        if (ticket != null) {
+            Integer prize = getTicketPrize(ticket);
+            usersSessionsRepository.endUserSession(session.getUuid(), prize);
+            if (prize > 0) {
+                transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
+                        Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+            }
+        }
         return true;
     }
 
