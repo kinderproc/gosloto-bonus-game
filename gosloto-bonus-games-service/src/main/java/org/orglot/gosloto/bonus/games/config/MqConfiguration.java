@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.config;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisherImpl;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisherImpl;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseListener;
@@ -35,7 +36,8 @@ public class MqConfiguration {
        return List.of(() ->
                Map.of(BonusGameBuyPurchaseMessage.TYPE_NAME, BonusGameBuyPurchaseMessage.class,
                        BonusGameBuyRegistrationMessage.TYPE_NAME, BonusGameBuyRegistrationMessage.class,
-                       InstantPlayMessage.TYPE_NAME, InstantPlayMessage.class)
+                       InstantPlayMessage.TYPE_NAME, InstantPlayMessage.class,
+                       TransferBonusGamePrizeMessage.TYPE_NAME, TransferBonusGamePrizeMessage.class)
        );
     }
 
