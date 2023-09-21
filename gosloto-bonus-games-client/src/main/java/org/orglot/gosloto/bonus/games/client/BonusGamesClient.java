@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.UUID;
+
 @FeignClient(name = "bonus-games", url = "${app.services.bonus-game.url}")
 public interface BonusGamesClient {
 
@@ -36,12 +38,12 @@ public interface BonusGamesClient {
   BonusGameBuyStatus bonusGameBuy(@RequestBody BonusGameBuy gameBuy);
 
   @GetMapping("/api/v1/bonus-games/buy/status")
-  BonusGameBuyStatus getBonusGameBuyStatus(@RequestParam("sessionUUID") Long sessionUUID, @RequestParam("userId") Long userId);
+  BonusGameBuyStatus getBonusGameBuyStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId);
 
   @PostMapping(value = "/api/v1/bonus-games/play", consumes = "application/json")
   BonusGamePlayStatus bonusGamePlay(@RequestBody BonusGamePlay gamePlay);
 
   @GetMapping("/api/v1/bonus-games/play/status")
-  BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionUUID") Long sessionUUID, @RequestParam("userId") Long userId);
+  BonusGamePlayStatus getBonusGamePlayStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId);
 
 }
