@@ -16,7 +16,7 @@ public final class UserSessionRepositorySql {
             update users_sessions SET session_state = :session_state WHERE id = :id
             """;
 
-    public static final String findBySessionState = """
+    public static final String findBySessionStateAndGameType = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
 
@@ -25,4 +25,8 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String findById = "select * from users_sessions where id = :id";
+
+    public static final String findBySessionState = """
+            select * from users_sessions where user_id = :user_id and session_state = :session_state order by create_date asc
+            """;
 }

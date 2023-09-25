@@ -1,9 +1,15 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
+import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemRawMapper;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemWithSessionCreateDateRowMapper;
+import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.sql.Array;
@@ -13,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
@@ -20,11 +27,13 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     public static final String DB_NAME = "puzzle_items";
     public static final String FIELDS_ORDER = "game_type, scale_position_id, puzzle_item_id, puzzle_id, url";
 
-    @Qualifier("bonusGamesJdbcTemplate")
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
-    public PuzzleItemRepositoryImpl(JdbcTemplate bonusGamesJdbcTemplate) {
+    public PuzzleItemRepositoryImpl(@Qualifier("bonusGamesJdbcTemplate") JdbcTemplate bonusGamesJdbcTemplate,
+                                    @Qualifier("bonusGamesNamedParameterJdbcTemplate") NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         this.jdbcTemplate = bonusGamesJdbcTemplate;
+        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
     }
 
     @Override
@@ -68,6 +77,13 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
             }
             return puzzleItems;
         });
+    }
+
+    @Override
+    public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
+        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
+                Map.of("user_id", userId, "session_state", SessionState.COMPLETED.name()),
+                new PuzzleItemWithSessionCreateDateRowMapper());
     }
 
     @Override

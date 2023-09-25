@@ -9,6 +9,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.Status;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
@@ -21,8 +22,11 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.PuzzleItem;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
@@ -50,10 +54,13 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -73,6 +80,7 @@ public class BonusGameService {
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketService ticketService;
     private final WaitingTicketCountClient waitingTicketCountClient;
+    private final PuzzleItemRepository puzzleItemRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -97,7 +105,7 @@ public class BonusGameService {
      */
     public BonusGame getBonusGame(@NonNull String gameType, long userId) {
         Game game = Game.valueOf(gameType);
-        UserSession userSession = usersSessionsRepository.findBySessionState(userId, game, SessionState.START);
+        UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
             return createSampleBonusGame(gameType, userId);
         }
@@ -236,4 +244,8 @@ public class BonusGameService {
         return bets;
     }
 
+    public List<BonusGameCollection> getUserCollection(Long userId) {
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
+        return puzzleItems.stream().map()
+    }
 }
