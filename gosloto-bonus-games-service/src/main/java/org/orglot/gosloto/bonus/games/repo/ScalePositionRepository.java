@@ -14,4 +14,6 @@ public interface ScalePositionRepository {
     ScalePosition findById(Long id);
 
     int save(ScalePosition scalePosition);
+
+    ScalePosition findByPuzzleItemId(String puzzleItemId);
 }

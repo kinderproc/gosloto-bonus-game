@@ -85,4 +85,8 @@ public class ScalePositionService {
     public int save(ScalePosition scalePosition) {
         return scalePositionRepository.save(scalePosition);
     }
+
+    public ScalePosition findByPuzzleItemId(String puzzleItemId) {
+        return scalePositionRepository.findByPuzzleItemId(puzzleItemId);
+    }
 }
