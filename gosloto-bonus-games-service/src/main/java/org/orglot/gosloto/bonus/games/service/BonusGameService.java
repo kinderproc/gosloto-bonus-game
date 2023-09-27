@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
@@ -24,6 +25,7 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -49,6 +51,7 @@ import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Type;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -112,6 +115,14 @@ public class BonusGameService {
     }
 
     public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
+        var validate = validateGameBuy(gameBuy);
+        if (StringUtils.isNotBlank(validate)) {
+            return new BonusGameBuyStatus(Status.ERROR, validate);
+        }
+        var oldSession = usersSessionsRepository.findByUserIdAndPuzzleItemId(gameBuy.getUserId(), gameBuy.getPuzzleItemId());
+        if (oldSession != null) {
+            return new BonusGameBuyStatus(Status.OK, oldSession.getUuid());
+        }
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
@@ -134,13 +145,13 @@ public class BonusGameService {
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
 
-       return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
+        return new BonusGameBuyStatus(Status.OK, sessionUUID);
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
         UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
         if (!session.getUserId().equals(userId)) {
-            return new BonusGameBuyStatus(Status.ERROR, "user");
+            return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
         if (session.getTicketId() != null) {
             return new BonusGameBuyStatus(Status.OK, sessionUUID);
@@ -150,9 +161,16 @@ public class BonusGameService {
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
+        var validate = validateGamePlay(gamePlay);
+        if (StringUtils.isNotBlank(validate)) {
+            return new BonusGamePlayStatus(Status.ERROR, validate);
+        }
         UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return new BonusGamePlayStatus(Status.OK, session.getUuid());
         }
         // TODO какая позиция должна быть
         int position = 0;
@@ -165,7 +183,8 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        return new BonusGamePlayStatus(Status.PENDING, session.getUuid());
+        ScalePosition scalePosition = scalePositionService.findByPuzzleItemId(session.getPuzzleItemId());
+        return new BonusGamePlayStatus(Status.OK, session.getUuid(), scalePosition.getScale());
     }
 
     public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
@@ -175,6 +194,9 @@ public class BonusGameService {
         }
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
+        }
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return new BonusGamePlayStatus(Status.OK, session.getPrize(), sessionUUID);
         }
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
@@ -212,6 +234,38 @@ public class BonusGameService {
         return true;
     }
 
+    private String validateGameBuy(BonusGameBuy gameBuy) {
+        if (gameBuy.getGameType() == null) {
+            return "game type required";
+        }
+        if (gameBuy.getMobile() == null) {
+            return "mobile required";
+        }
+        if (gameBuy.getOrigin() == null) {
+            return "origin required";
+        }
+        if (gameBuy.getPuzzleItemId() == null) {
+            return "puzzle item id required";
+        }
+        if (gameBuy.getUserId() == null) {
+            return "user required";
+        }
+        return null;
+    }
+
+    private String validateGamePlay(BonusGamePlay gamePlay) {
+        if (gamePlay.getOrigin() == null) {
+            return "origin required";
+        }
+        if (gamePlay.getUserId() == null) {
+            return "user required";
+        }
+        if (gamePlay.getSessionUUID() == null) {
+            return "session required";
+        }
+        return null;
+    }
+
     private Integer getTicketPrize(Ticket ticket) {
         InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
         waitingTicketCountClient.invalidate(ticket.getUserId(), true);
@@ -219,7 +273,7 @@ public class BonusGameService {
     }
 
     private boolean isUserSessionExpired(@NonNull UserSession userSession) {
-        return LocalDateTime.from(userSession.getCreateDate().toInstant())
+        return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
                 .plusDays(30)
                 .isBefore(LocalDateTime.now());
     }
