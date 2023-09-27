@@ -3,9 +3,9 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 public final class UserSessionRepositorySql {
     public static final String createUserSession = """
             insert into users_sessions 
-            (user_id, game_type, session_state, puzzle_item_id, create_date, update_date) 
+            (uuid, user_id, game_type, session_state, puzzle_item_id, create_date, update_date) 
             values 
-            (:user_id, :game_type, :session_state, :puzzle_item_id, now(), now())
+            (:uuid, :user_id, :game_type, :session_state, :puzzle_item_id, now(), now())
             """;
 
     public static final String findByUserIdAndGameType = """
@@ -13,7 +13,7 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String updateSessionState = """
-            update users_sessions SET session_state = :session_state WHERE id = :id
+            update users_sessions SET session_state = :session_state WHERE uuid = :uuid
             """;
 
     public static final String findBySessionState = """
@@ -21,8 +21,12 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String updateSessionTicket = """
-            update users_sessions set ticket_id = :ticket_id where id = :id
+            update users_sessions set ticket_id = :ticket_id where uuid = :uuid
             """;
 
-    public static final String findById = "select * from users_sessions where id = :id";
+    public static final String findById = "select * from users_sessions where uuid = :uuid";
+
+    public static final String findByUserIdAndPuzzleItemId = """
+            select * from users_sessions where user_id = :user_id and puzzle_item_id = :puzzle_item_id
+            """;
 }
