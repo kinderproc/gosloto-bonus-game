@@ -94,10 +94,10 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
-                .scalePositionId(set.getLong(2))
-                .puzzleItemId(set.getString(3))
-                .puzzleId(set.getInt(4))
-                .url(set.getString(5))
+                .scalePositionId(set.getLong(1))
+                .puzzleItemId(set.getString(2))
+                .puzzleId(set.getInt(3))
+                .url(set.getString(4))
                 .build();
     }
 }
