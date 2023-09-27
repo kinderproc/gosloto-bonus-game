@@ -135,4 +135,8 @@ public class ScalePositionService {
         ScalePosition scalePosition = scalePositionRepository.findById(puzzleItem.getScalePositionId());
         return scalePosition.getPrice();
     }
+
+    public ScalePosition findByPuzzleItemId(String puzzleItemId) {
+        return scalePositionRepository.findByPuzzleItemId(puzzleItemId);
+    }
 }

@@ -22,6 +22,7 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -178,7 +179,8 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        return new BonusGamePlayStatus(Status.OK, session.getUuid());
+        ScalePosition scalePosition = scalePositionService.findByPuzzleItemId(session.getPuzzleItemId());
+        return new BonusGamePlayStatus(Status.OK, session.getUuid(), scalePosition.getScale());
     }
 
     public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {

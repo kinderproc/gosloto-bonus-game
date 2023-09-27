@@ -1,6 +1,6 @@
 server:
   max-http-request-header-size: 65536
-  port: 8080
+  port: 8081
   jetty:
     connection-idle-timeout: 2000
     max-http-form-post-size: 140000000
