@@ -1,6 +1,6 @@
 server:
   max-http-request-header-size: 65536
-  port: 8080
+  port: 8081
   jetty:
     connection-idle-timeout: 2000
     max-http-form-post-size: 140000000
@@ -46,8 +46,8 @@ app:
   services:
     global-model:
       url: http://10.229.8.140:30342
-    purchaseBackendUrl: http://gosloto-purchase-backend:8080
-    purchaseFrontendUrl: http://gosloto-purchase-frontend:8080
+    purchaseBackendUrl: http://10.229.8.140:30352
+    purchaseFrontendUrl: http://10.229.8.140:30385
 
 purchase:
   os:
