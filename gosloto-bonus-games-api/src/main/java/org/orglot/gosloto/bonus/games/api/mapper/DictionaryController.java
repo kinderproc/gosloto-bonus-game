@@ -36,12 +36,12 @@ public class DictionaryController {
     public ResponseEntity<Void> upload(@RequestParam("puzzleID") Long puzzleId,
                                  @RequestPart(value = "pictures") List<MultipartFile> pictures) {
         dictionaryService.uploadPuzzleItems(puzzleId, pictures);
-        return  ResponseEntity.ok().build();
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping(value = "/dictionary/nominal-scale")
     public ResponseEntity<Void> upload(@RequestBody NominalScale nominalScale) {
         dictionaryService.uploadNominalScale(nominalScale);
-        return  ResponseEntity.ok().build();
+        return ResponseEntity.ok().build();
     }
 }
