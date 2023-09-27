@@ -2,8 +2,10 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.sql.Array;
@@ -13,18 +15,22 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     public static final String DB_NAME = "puzzle_items";
-    public static final String FIELDS_ORDER = "game_type, scale_position_id, puzzle_item_id, puzzle_id, url";
+    public static final String FIELDS_ORDER = "scale_position_id, puzzle_item_id, puzzle_id, url";
 
-    @Qualifier("bonusGamesJdbcTemplate")
     private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
-    public PuzzleItemRepositoryImpl(JdbcTemplate bonusGamesJdbcTemplate) {
-        this.jdbcTemplate = bonusGamesJdbcTemplate;
+    public PuzzleItemRepositoryImpl(@Qualifier("bonusGamesJdbcTemplate") JdbcTemplate jdbcTemplate,
+                                    @Qualifier("bonusGamesNamedParameterJdbcTemplate")
+                                            NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
     }
 
     @Override
@@ -71,6 +77,16 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     }
 
     @Override
+    public void save(PuzzleItem puzzleItem) {
+        namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.save,
+                Map.of("scale_position_id", puzzleItem.getScalePositionId(),
+                        "puzzle_item_id", puzzleItem.getPuzzleItemId(),
+                        "puzzle_id", puzzleItem.getPuzzleId(),
+                        "url", puzzleItem.getUrl()
+                ));
+    }
+
+    @Override
     public PuzzleItem findById(String id) {
         String sql = "select " + FIELDS_ORDER + " from " + DB_NAME + " where puzzle_item_id= ?";
         return jdbcTemplate.queryForObject(sql, new Object[]{id}, (rs, rowNum) -> build(rs));
@@ -78,7 +94,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
-                .gameType(set.getString(1))
                 .scalePositionId(set.getLong(2))
                 .puzzleItemId(set.getString(3))
                 .puzzleId(set.getInt(4))

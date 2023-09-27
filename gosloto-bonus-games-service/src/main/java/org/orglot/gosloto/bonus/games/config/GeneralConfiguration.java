@@ -11,6 +11,7 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
 import org.orglot.gosloto.draw.client.config.DrawClientConfig;
+import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
 import org.orglot.gosloto.purchase.client.config.PurchaseClientConfig;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
@@ -18,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -32,6 +34,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties
+@EnableFeignClients(clients = FilesFeignClient.class)
 public class GeneralConfiguration {
 
     @Bean

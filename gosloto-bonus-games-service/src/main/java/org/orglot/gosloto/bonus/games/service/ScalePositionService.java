@@ -80,59 +80,17 @@ public class ScalePositionService {
         return list;
     }
 
-    /**
-     * Подбор пазла для конкретной позиции шкалы определенной игры, учитывая покупки и просмотры пазлов пользователя
-     *
-     * @param scalePosition - позиция шкалы
-     * @param userId - идентификатор пользователя
-     * @param gameType - тип игры
-     * @param usersPuzzleItems пазлы, приобретенные пользователем
-     * @return подобранный пазл для конкретной позиции шкалы
-     * @exception NotEnoughPuzzleItemsForGameException - в случае если не удалось подобрать пазл по условиям
-     */
-    private PuzzleItem pickUpPuzzleItemForScalePosition(ScalePosition scalePosition, long userId,
-                                                        Game gameType, List<PuzzleItem> usersPuzzleItems) {
-        var puzzleItemIdsFromTempStorage = userPuzzleItemRedisRepository
-                .multiGet(userId, gameType, scalePosition.getId())
-                .map(PuzzleItem::getPuzzleItemId).collectList().block();
-
-        var puzzleItemFromDB = usersPuzzleItems.stream()
-                .filter(puzzle -> puzzle.getScalePositionId() == scalePosition.getId())
-                .collect(Collectors.toList());
-
-        var puzzleItemIdsFromDB = puzzleItemFromDB.stream()
-                .map(PuzzleItem::getPuzzleItemId)
-                .collect(Collectors.toList());
-
-        var idsForExclude = Stream.of(puzzleItemIdsFromTempStorage, puzzleItemIdsFromDB)
-                .filter(Objects::nonNull)
-                .flatMap(Collection::stream)
-                .distinct()
-                .collect(Collectors.toList());
-
-        var notUsedPuzzleItems = puzzleItemService.findByScalePositionIdAndExcludePuzzleItemIds(scalePosition.getId(),
-                idsForExclude);
-
-        var puzzleIdToPuzzleItemCount = notUsedPuzzleItems
-                .stream()
-                .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId, counting()));
-
-        var puzzleIdOfLeastPuzzleItemCount = puzzleIdToPuzzleItemCount
-                .entrySet()
-                .stream()
-                .min(Map.Entry.comparingByValue(Comparator.reverseOrder()))
-                .orElseThrow(NotEnoughPuzzleItemsForGameException::new)
-                .getKey();
-
-        return notUsedPuzzleItems.stream()
-                .filter(puzzleItem -> puzzleItem.getPuzzleId() == puzzleIdOfLeastPuzzleItemCount)
-                .findAny()
-                .orElseThrow(NotEnoughPuzzleItemsForGameException::new);
-    }
-
     public Integer getPrice(String puzzleItemId) {
         PuzzleItem puzzleItem = puzzleItemService.findById(puzzleItemId);
         ScalePosition scalePosition = scalePositionRepository.findById(puzzleItem.getScalePositionId());
         return scalePosition.getPrice();
+    }
+
+    public List<ScalePosition> findByGameType(Game game) {
+        return scalePositionRepository.findByGameType(game);
+    }
+
+    public int save(ScalePosition scalePosition) {
+        return scalePositionRepository.save(scalePosition);
     }
 }

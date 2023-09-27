@@ -1,0 +1,14 @@
+package org.orglot.gosloto.bonus.games.repo.impl.sql;
+
+public class PuzzleRepositorySql {
+    public static final String save = """
+            insert into puzzle 
+            (game_type, url)
+            values
+            (:game_type, :url)
+            """;
+
+    public static final String findById = """
+            select * from puzzle where id = :id 
+            """;
+}
