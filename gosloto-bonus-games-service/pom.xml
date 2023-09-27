@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>STLT-10543-SNAPSHOT</version>
+        <version>1.0.10.0</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -39,7 +39,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-app-model</artifactId>
-            <version>1.1.34.0</version>
+            <version>1.1.38.0</version>
             <exclusions>
                 <exclusion>
                     <artifactId>error_prone_annotations</artifactId>

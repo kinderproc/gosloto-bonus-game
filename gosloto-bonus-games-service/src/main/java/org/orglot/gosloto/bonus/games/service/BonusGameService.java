@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -16,6 +17,8 @@ import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.ticket.TicketService;
 import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
@@ -75,6 +78,7 @@ public class BonusGameService {
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketService ticketService;
     private final WaitingTicketCountClient waitingTicketCountClient;
+    private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -213,6 +217,21 @@ public class BonusGameService {
         }
         instantPlayRequestRepoitory.delete(request);
         return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionUUID);
+    }
+
+    public boolean endBonusGame(BonusGameEnd bonusGameEnd) {
+        log.info("endBonusGame: bonusGameEnd={}", bonusGameEnd);
+        UserSession session = usersSessionsRepository.findByUUID(bonusGameEnd.getSessionUUID());
+        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        if (ticket != null) {
+            Integer prize = getTicketPrize(ticket);
+            usersSessionsRepository.endUserSession(session.getUuid(), prize);
+            if (prize > 0) {
+                transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
+                        Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+            }
+        }
+        return true;
     }
 
     private String validateGameBuy(BonusGameBuy gameBuy) {
