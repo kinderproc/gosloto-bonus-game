@@ -44,6 +44,8 @@ app:
     ttl: 5m
     keyPrefix: bonus-game-
   services:
+    files:
+      url: http://localhost:65211
     global-model:
       url: http://10.229.8.140:30342
     purchaseBackendUrl: http://10.229.8.140:30352

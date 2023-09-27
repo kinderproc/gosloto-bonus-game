@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.9.0</version>
+        <version>1.0.10.0</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -103,6 +103,16 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-purchase-client</artifactId>
             <version>1.0.15.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-files-client</artifactId>
+            <version>1.0.3.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-files-model</artifactId>
+            <version>1.0.3.0</version>
         </dependency>
     </dependencies>
 </project>

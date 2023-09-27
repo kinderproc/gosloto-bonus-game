@@ -25,15 +25,13 @@ public class ScalePosition {
      */
     private int price;
     /**
-     * Величина приза в данной категории
-     */
-    private int prize;
-    /**
      * Выигрышные позиции
      */
     private Map<String, String> scale;
-    /**
-     * Позиция на шкале
-     */
-    private int mark;
+
+    public ScalePosition(String gameType, int price, Map<String, String> scale) {
+        this.gameType = gameType;
+        this.price = price;
+        this.scale = scale;
+    }
 }

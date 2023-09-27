@@ -14,10 +14,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PuzzleItem {
     /**
-     * тип бонусной игры
-     */
-    private String gameType;
-    /**
      * идентификатор позиции шкалы
      */
     private long scalePositionId;

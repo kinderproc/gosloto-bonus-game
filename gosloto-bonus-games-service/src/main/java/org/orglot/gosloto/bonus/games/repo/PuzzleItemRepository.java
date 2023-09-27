@@ -13,4 +13,6 @@ public interface PuzzleItemRepository {
     PuzzleItem findById(String id);
 
     List<PuzzleItem> findByIds(List<String> ids);
+
+    void save(PuzzleItem puzzleItem);
 }
