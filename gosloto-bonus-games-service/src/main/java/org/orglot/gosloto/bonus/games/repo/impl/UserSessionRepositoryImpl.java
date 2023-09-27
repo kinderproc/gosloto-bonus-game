@@ -81,4 +81,11 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
                 new UserSessionRowMapper());
         return sessions.size() > 0 ? sessions.get(0) : null;
     }
+
+    @Override
+    public void endUserSession(UUID uuid, Integer prize) {
+        namedJdbcTemplate.update(UserSessionRepositorySql.endUserSession,
+                Map.of("session_state", SessionState.COMPLETED.name(), "prize", prize, "uuid", uuid));
+    }
+
 }

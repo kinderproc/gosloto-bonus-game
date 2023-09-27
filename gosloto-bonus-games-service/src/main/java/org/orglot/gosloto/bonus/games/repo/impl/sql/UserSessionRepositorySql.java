@@ -29,4 +29,9 @@ public final class UserSessionRepositorySql {
     public static final String findByUserIdAndPuzzleItemId = """
             select * from users_sessions where user_id = :user_id and puzzle_item_id = :puzzle_item_id
             """;
+
+    public static final String endUserSession = """
+            update users_sessions set session_state = :session_state, prize = :prize where uuid = :uuid
+            """;
+
 }
