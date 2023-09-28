@@ -8,6 +8,7 @@ import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.UUID;
 
 @FeignClient(name = "bonus-games", url = "${app.services.bonus-game.url}")
@@ -49,5 +51,8 @@ public interface BonusGamesClient {
 
   @PostMapping(value = "/api/v1/bonus-games/end", consumes = "application/json")
   boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd);
+
+  @GetMapping("/collection")
+  List<BonusGameCollection> getUserCollection(@RequestParam("userId") Long userId);
 
 }
