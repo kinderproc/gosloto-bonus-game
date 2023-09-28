@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -14,6 +15,7 @@ public class BonusGamePlayStatus {
     private String error;
     private Integer prize;
     private UUID sessionUUID;
+    private Map<String, String> scale;
 
     public BonusGamePlayStatus(Status status, String error) {
         this.status = status;
@@ -23,6 +25,12 @@ public class BonusGamePlayStatus {
     public BonusGamePlayStatus(Status status, UUID sessionUUID) {
         this.status = status;
         this.sessionUUID = sessionUUID;
+    }
+
+    public BonusGamePlayStatus(Status status, UUID sessionUUID, Map<String, String> scale) {
+        this.status = status;
+        this.sessionUUID = sessionUUID;
+        this.scale = scale;
     }
 
     public BonusGamePlayStatus(Status status, Integer prize, UUID sessionUUID) {

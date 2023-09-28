@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.api;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
@@ -61,5 +62,10 @@ public class BonusGameController {
   @GetMapping("/collection")
   public List<BonusGameCollection> getUserCollection(@RequestParam("userId") Long userId) {
     return bonusGameService.getUserCollection(userId);
+  }
+
+  @PostMapping("/end")
+  boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd) {
+    return bonusGameService.endBonusGame(bonusGameEnd);
   }
 }

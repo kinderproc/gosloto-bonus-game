@@ -4,7 +4,6 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
-import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemRawMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemWithSessionCreateDateRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -25,14 +24,15 @@ import java.util.Map;
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     public static final String DB_NAME = "puzzle_items";
-    public static final String FIELDS_ORDER = "game_type, scale_position_id, puzzle_item_id, puzzle_id, url";
+    public static final String FIELDS_ORDER = "scale_position_id, puzzle_item_id, puzzle_id, url";
 
     private final JdbcTemplate jdbcTemplate;
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
-    public PuzzleItemRepositoryImpl(@Qualifier("bonusGamesJdbcTemplate") JdbcTemplate bonusGamesJdbcTemplate,
-                                    @Qualifier("bonusGamesNamedParameterJdbcTemplate") NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
-        this.jdbcTemplate = bonusGamesJdbcTemplate;
+    public PuzzleItemRepositoryImpl(@Qualifier("bonusGamesJdbcTemplate") JdbcTemplate jdbcTemplate,
+                                    @Qualifier("bonusGamesNamedParameterJdbcTemplate")
+                                            NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
     }
 
@@ -81,9 +81,19 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     @Override
     public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
-        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
-                Map.of("user_id", userId, "session_state", SessionState.COMPLETED.name()),
-                new PuzzleItemWithSessionCreateDateRowMapper());
+            return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
+                    Map.of("user_id", userId, "session_state", SessionState.COMPLETED.name()),
+                    new PuzzleItemWithSessionCreateDateRowMapper());
+    }
+
+    @Override
+    public void save(PuzzleItem puzzleItem) {
+        namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.save,
+                Map.of("scale_position_id", puzzleItem.getScalePositionId(),
+                        "puzzle_item_id", puzzleItem.getPuzzleItemId(),
+                        "puzzle_id", puzzleItem.getPuzzleId(),
+                        "url", puzzleItem.getUrl()
+                ));
     }
 
     @Override
@@ -94,11 +104,10 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     protected PuzzleItem build(ResultSet set) throws SQLException {
         return PuzzleItem.builder()
-                .gameType(set.getString(1))
-                .scalePositionId(set.getLong(2))
-                .puzzleItemId(set.getString(3))
-                .puzzleId(set.getInt(4))
-                .url(set.getString(5))
+                .scalePositionId(set.getLong(1))
+                .puzzleItemId(set.getString(2))
+                .puzzleId(set.getInt(3))
+                .url(set.getString(4))
                 .build();
     }
 }

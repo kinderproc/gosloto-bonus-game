@@ -16,4 +16,6 @@ public interface PuzzleItemRepository {
     List<PuzzleItem> findByIds(List<String> ids);
 
     List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId);
+
+    void save(PuzzleItem puzzleItem);
 }

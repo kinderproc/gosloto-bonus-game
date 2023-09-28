@@ -12,4 +12,8 @@ public interface ScalePositionRepository {
     List<ScalePosition> findByGameType(Game gameType);
 
     ScalePosition findById(Long id);
+
+    int save(ScalePosition scalePosition);
+
+    ScalePosition findByPuzzleItemId(String puzzleItemId);
 }

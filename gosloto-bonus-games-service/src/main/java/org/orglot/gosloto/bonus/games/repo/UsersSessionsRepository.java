@@ -28,4 +28,8 @@ public interface UsersSessionsRepository {
 
   List<UserSession> findBySessionState(Long userId, SessionState sessionState);
 
+  UserSession findByUserIdAndPuzzleItemId(long userId, String puzzleItemId);
+
+  void endUserSession(UUID uuid, Integer prize);
+
 }
