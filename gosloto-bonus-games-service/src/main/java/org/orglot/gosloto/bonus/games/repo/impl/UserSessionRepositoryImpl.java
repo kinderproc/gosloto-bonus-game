@@ -33,11 +33,11 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public UserSession findBySessionState(long userId,
-                                          @NonNull Game gameType,
-                                          @NonNull SessionState sessionState) {
+    public UserSession findByGameTypeAndSessionState(long userId,
+                                                     @NonNull Game gameType,
+                                                     @NonNull SessionState sessionState) {
 
-        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionState,
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionStateAndGameType,
                 Map.of("user_id", userId, "game_type", gameType.name(), "session_state", sessionState.name()),
                 new UserSessionRowMapper());
         return list.size() == 1 ? list.get(0) : null;
@@ -72,6 +72,12 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     public UserSession findByUUID(UUID sessionUUID) {
         return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID),
                 new UserSessionRowMapper());
+    }
+
+    @Override
+    public List<UserSession> findBySessionState(Long userId, SessionState sessionState) {
+        return namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionState, Map.of("user_id", userId,
+                "session_state", sessionState.name()), new UserSessionRowMapper());
     }
 
     @Override

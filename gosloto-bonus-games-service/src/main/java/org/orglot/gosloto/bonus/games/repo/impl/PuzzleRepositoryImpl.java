@@ -9,7 +9,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class PuzzleRepositoryImpl implements PuzzleRepository {
@@ -32,5 +34,10 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     @Override
     public Puzzle findById(Long id) {
         return namedParameterJdbcTemplate.queryForObject(PuzzleRepositorySql.findById, Map.of("id", id), new PuzzleRowMapper());
+    }
+
+    @Override
+    public List<Puzzle> findByIds(Set<Long> ids) {
+        return namedParameterJdbcTemplate.query(PuzzleRepositorySql.findByIds, Map.of("ids", ids), new PuzzleRowMapper());
     }
 }

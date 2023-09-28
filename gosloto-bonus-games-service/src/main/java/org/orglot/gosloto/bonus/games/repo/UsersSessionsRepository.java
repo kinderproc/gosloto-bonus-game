@@ -14,9 +14,9 @@ public interface UsersSessionsRepository {
 
   List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType);
 
-  UserSession findBySessionState(long userId,
-                                 @NonNull Game gameType,
-                                 @NonNull SessionState sessionState);
+  UserSession findByGameTypeAndSessionState(long userId,
+                                            @NonNull Game gameType,
+                                            @NonNull SessionState sessionState);
 
   void updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
@@ -25,6 +25,8 @@ public interface UsersSessionsRepository {
   public long updateUserSessionTicket(UUID uuid, long ticketId);
 
   UserSession findByUUID(UUID uuid);
+
+  List<UserSession> findBySessionState(Long userId, SessionState sessionState);
 
   UserSession findByUserIdAndPuzzleItemId(long userId, String puzzleItemId);
 

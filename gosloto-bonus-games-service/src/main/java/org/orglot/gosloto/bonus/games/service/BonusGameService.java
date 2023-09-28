@@ -11,6 +11,8 @@ import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameCollection;
+import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.Status;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
@@ -25,9 +27,12 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
@@ -55,16 +60,21 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BonusGameService {
     private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
+    private static final Integer ITEMS_SIZE = 25;
 
     private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
@@ -78,7 +88,9 @@ public class BonusGameService {
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketService ticketService;
     private final WaitingTicketCountClient waitingTicketCountClient;
+    private final PuzzleItemRepository puzzleItemRepository;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
+    private final PuzzleRepository puzzleRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -103,7 +115,7 @@ public class BonusGameService {
      */
     public BonusGame getBonusGame(@NonNull String gameType, long userId) {
         Game game = Game.valueOf(gameType);
-        UserSession userSession = usersSessionsRepository.findBySessionState(userId, game, SessionState.START);
+        UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
             return createSampleBonusGame(gameType, userId);
         }
@@ -308,4 +320,39 @@ public class BonusGameService {
         return bets;
     }
 
+    public List<BonusGameCollection> getUserCollection(Long userId) {
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
+        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream().collect(Collectors.groupingBy(s -> s.getPuzzleId()));
+
+        Map<Long, BonusGameCollection> puzzlesToAddUrl = new HashMap<>();
+
+        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
+            BonusGameCollection collection = new BonusGameCollection();
+            collection.setCreateDate(getCreationDate(entry.getValue()));
+            if (entry.getValue().size() < ITEMS_SIZE) {
+                collection.setPuzzleItems(
+                        entry.getValue().stream()
+                                .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                                .collect(Collectors.toList()));
+            } else {
+                collection.setPuzzleID(entry.getKey());
+                puzzlesToAddUrl.put(entry.getKey(), collection);
+            }
+            return collection;
+        }).collect(Collectors.toList());
+
+        if (puzzlesToAddUrl.size() > 0) {
+            var dbPuzzles = puzzleRepository.findByIds(puzzlesToAddUrl.keySet());
+            Map<Long, String> dbPuzzlesMapUrl = dbPuzzles.stream().collect(Collectors.toMap(db -> db.getId(), db -> db.getUrl()));
+            puzzlesToAddUrl.values().forEach(v -> v.setPuzzleURL(dbPuzzlesMapUrl.get(v.getPuzzleID())));
+        }
+
+        return list;
+    }
+
+    private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
+        return puzzles.stream().sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
+                .map(PuzzleItemWithSessionCreateDate::getSessionCreateDate)
+                .findFirst().orElse(null);
+    }
 }

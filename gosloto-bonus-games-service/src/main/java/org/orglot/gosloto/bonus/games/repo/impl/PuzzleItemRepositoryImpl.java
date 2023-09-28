@@ -1,7 +1,10 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
+import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemWithSessionCreateDateRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -74,6 +77,13 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
             }
             return puzzleItems;
         });
+    }
+
+    @Override
+    public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
+            return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
+                    Map.of("user_id", userId, "session_state", SessionState.COMPLETED.name()),
+                    new PuzzleItemWithSessionCreateDateRowMapper());
     }
 
     @Override

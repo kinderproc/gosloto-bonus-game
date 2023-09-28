@@ -7,6 +7,7 @@ import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.gosloto.bonus.games.api.mapper.BonusGameMapper;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -55,6 +57,11 @@ public class BonusGameController {
   @GetMapping("/play/status")
   public BonusGamePlayStatus playStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId) {
     return bonusGameService.playStatus(sessionUUID, userId);
+  }
+
+  @GetMapping("/collection")
+  public List<BonusGameCollection> getUserCollection(@RequestParam("userId") Long userId) {
+    return bonusGameService.getUserCollection(userId);
   }
 
   @PostMapping("/end")
