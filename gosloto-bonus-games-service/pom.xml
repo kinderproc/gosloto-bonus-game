@@ -91,7 +91,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-cache-starter</artifactId>
-            <version>1.0.1.2</version>
+            <version>1.0.1.4</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>

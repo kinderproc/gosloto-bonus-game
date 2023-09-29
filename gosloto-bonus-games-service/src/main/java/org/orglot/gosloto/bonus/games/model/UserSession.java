@@ -41,6 +41,8 @@ public class UserSession {
      * Выигрыш
      */
     private Integer prize;
+
+    private Long scalePositionId;
     /**
      * дата создания
      */

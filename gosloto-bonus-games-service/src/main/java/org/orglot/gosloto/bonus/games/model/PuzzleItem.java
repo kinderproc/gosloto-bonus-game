@@ -14,17 +14,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PuzzleItem {
     /**
-     * идентификатор позиции шкалы
-     */
-    private long scalePositionId;
-    /**
      * координата элемента пазла
      */
     private String puzzleItemId;
     /**
      * идентификатор пазла
      */
-    private int puzzleId;
+    private Long puzzleId;
     /**
      * ссылка на картинку элемента пазла
      */

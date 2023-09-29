@@ -42,11 +42,4 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
                 ScalePositionRowMapper.toSqlParameterSource(scalePosition));
     }
 
-    @Override
-    public ScalePosition findByPuzzleItemId(String puzzleItemId) {
-        return namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.findByPuzzleItemId,
-                Map.of("puzzle_item_id", puzzleItemId),
-                new ScalePositionRowMapper());
-    }
-
 }

@@ -8,7 +8,6 @@ import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
-import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -29,7 +27,6 @@ public class ScalePositionService {
     private final PuzzleItemService puzzleItemService;
 
     /**
-     *
      * Подбор пазла для всех имеющихся позиций шкалы
      * @param gameType тип игры
      * @param userId идентификатор пользователя
@@ -38,25 +35,17 @@ public class ScalePositionService {
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
         Game game = Game.valueOf(gameType);
         var scalePositions = scalePositionRepository.findByGameType(game);
-        var usersPuzzleItemIds = userSessionService.findByUserIdAndGameType(userId, game)
-                .stream()
-                .map(UserSession::getPuzzleItemId).collect(Collectors.toList());
+        List<PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game, scalePositions.size());
 
         List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
+        for (int i = 0; i < scalePositions.size(); i++) {
+            ScalePosition scalePosition = scalePositions.get(i);
 
-        scalePositions.forEach(scalePosition -> {
-            ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
-            item.setPrice(scalePosition.getPrice());
-            scalePositionWithPuzzleItemList.add(item);
+            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
+            scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
+        }
 
-            var notUsedPuzzleItems = puzzleItemService.findByScalePositionIdAndExcludePuzzleItemIds(scalePosition.getId(),
-                    usersPuzzleItemIds);
-            if (notUsedPuzzleItems.size() > 0) {
-                var puzzleItem = notUsedPuzzleItems.get(new Random().nextInt(notUsedPuzzleItems.size()));
-                item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
-                item.setUrl(puzzleItem.getUrl());
-            }
-        });
+        userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
         return ScalePositionsEnrichedPuzzleItem.builder()
                 .gameType(game.name())
@@ -72,12 +61,6 @@ public class ScalePositionService {
         return list;
     }
 
-    public Integer getPrice(String puzzleItemId) {
-        PuzzleItem puzzleItem = puzzleItemService.findById(puzzleItemId);
-        ScalePosition scalePosition = scalePositionRepository.findById(puzzleItem.getScalePositionId());
-        return scalePosition.getPrice();
-    }
-
     public List<ScalePosition> findByGameType(Game game) {
         return scalePositionRepository.findByGameType(game);
     }
@@ -86,7 +69,22 @@ public class ScalePositionService {
         return scalePositionRepository.save(scalePosition);
     }
 
-    public ScalePosition findByPuzzleItemId(String puzzleItemId) {
-        return scalePositionRepository.findByPuzzleItemId(puzzleItemId);
+    public ScalePosition findById(Long scalePositionId) {
+        return scalePositionRepository.findById(scalePositionId);
+    }
+
+    private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, List<PuzzleItem> possibleItems) {
+        ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
+        item.setPrice(scalePosition.getPrice());
+        item.setNominalID(scalePosition.getId());
+
+        if (possibleItems != null && possibleItems.size() > 0) {
+            var puzzleItem = possibleItems.get(new Random().nextInt(possibleItems.size()));
+            item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
+            item.setUrl(puzzleItem.getUrl());
+            possibleItems.remove(puzzleItem);
+        }
+
+        return item;
     }
 }

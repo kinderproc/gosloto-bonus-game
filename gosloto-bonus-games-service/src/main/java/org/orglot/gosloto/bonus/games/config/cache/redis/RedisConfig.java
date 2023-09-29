@@ -1,8 +1,9 @@
 package org.orglot.gosloto.bonus.games.config.cache.redis;
 
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.orglot.gosloto.starter.cache.CacheRegistry;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.gosloto.starter.cache.CacheType;
+import org.orglot.gosloto.starter.cache.RegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisOperationsRegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisProperties;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,16 +25,16 @@ public class RedisConfig {
    * @return настроенный экземпляр CacheRegistry
    */
   @Bean
-  public CacheRegistry cacheRegistry(@Autowired RedisProperties redisProperties) {
-    return new CacheRegistry(List.of(
-            new RedisOperationsRegistryBuilder.Builder()
-                    .redisSerializer(new Jackson2JsonRedisSerializer<>(PuzzleItem.class))
+  public List<RegistryBuilder> cacheRegistry(@Autowired RedisProperties redisProperties, ObjectMapper objectMapper) {
+    return List.of(new RedisOperationsRegistryBuilder.Builder()
+                    .redisSerializer(new Jackson2JsonRedisSerializer<>(objectMapper
+                            .getTypeFactory()
+                            .constructCollectionType(List.class, ScalePositionWithPuzzleItem.class)))
                     .redisProperties(redisProperties)
                     .isHashOperations(false)
                     .name("shownPuzzleToUser")
                     .cacheType(CacheType.REDIS)
-                    .build()
-    ));
+                    .build());
   }
 
   @Bean

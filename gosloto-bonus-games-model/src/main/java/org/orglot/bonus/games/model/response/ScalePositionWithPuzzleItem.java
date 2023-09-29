@@ -25,4 +25,6 @@ public class ScalePositionWithPuzzleItem {
      * ссылка на картинку элемента пазла
      */
     private String url;
+
+    private Long nominalID;
 }
