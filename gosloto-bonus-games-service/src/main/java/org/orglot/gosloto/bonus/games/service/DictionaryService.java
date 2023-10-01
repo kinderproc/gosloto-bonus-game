@@ -38,7 +38,6 @@ public class DictionaryService {
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
         Puzzle puzzle = puzzleRepository.findById(puzzleId);
-        List<ScalePosition> scalePositions = scalePositionService.findByGameType(puzzle.getGameType());
         UploadResponse response = filesFeignClient.upload(files);
         var nameToUuidMap = response.getUuidMap();
         log.info("files size = {}", files.size());
