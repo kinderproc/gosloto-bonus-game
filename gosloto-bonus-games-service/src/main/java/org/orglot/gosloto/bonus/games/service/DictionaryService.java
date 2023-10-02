@@ -17,7 +17,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -39,7 +38,6 @@ public class DictionaryService {
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
         Puzzle puzzle = puzzleRepository.findById(puzzleId);
-        List<ScalePosition> scalePositions = scalePositionService.findByGameType(puzzle.getGameType());
         UploadResponse response = filesFeignClient.upload(files);
         var nameToUuidMap = response.getUuidMap();
         log.info("files size = {}", files.size());
@@ -49,9 +47,8 @@ public class DictionaryService {
             String puzzleItemId = puzzleId.toString().concat("_").concat(fileName.split("\\.")[0]);
 
             PuzzleItem item = new PuzzleItem();
-            item.setPuzzleId(puzzleId.intValue());
+            item.setPuzzleId(puzzleId);
             item.setPuzzleItemId(puzzleItemId);
-            item.setScalePositionId(scalePositions.get(new Random().nextInt(scalePositions.size())).getId());
             item.setUrl(pictureUrl + nameToUuidMap.get(fileName).toString());
 
             puzzleItemRepository.save(item);

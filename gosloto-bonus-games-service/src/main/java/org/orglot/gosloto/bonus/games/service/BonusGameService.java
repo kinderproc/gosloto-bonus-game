@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.Status;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
@@ -34,6 +35,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
 import org.orglot.gosloto.commons.Origin;
@@ -69,13 +71,13 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.ITEMS_SIZE;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BonusGameService {
     private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
-    private static final Integer ITEMS_SIZE = 25;
-
     private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
     private final ScalePositionService scalePositionService;
@@ -91,6 +93,7 @@ public class BonusGameService {
     private final PuzzleItemRepository puzzleItemRepository;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
     private final PuzzleRepository puzzleRepository;
+    private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -131,17 +134,23 @@ public class BonusGameService {
         if (StringUtils.isNotBlank(validate)) {
             return new BonusGameBuyStatus(Status.ERROR, validate);
         }
-        var oldSession = usersSessionsRepository.findByUserIdAndPuzzleItemId(gameBuy.getUserId(), gameBuy.getPuzzleItemId());
+        var scaleWithItem = getScaleWithItem(gameBuy);
+        if (scaleWithItem == null) {
+            return new BonusGameBuyStatus(Status.ERROR, "nominal not found");
+        }
+
+        var oldSession =
+                usersSessionsRepository.findByUserIdAndPuzzleId(gameBuy.getUserId(), scaleWithItem.getPuzzleItemId());
         if (oldSession != null) {
             return new BonusGameBuyStatus(Status.OK, oldSession.getUuid());
         }
+
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
-        Integer price = scalePositionService.getPrice(gameBuy.getPuzzleItemId());
 
-        List<BetData> bets = getBetData(gameBuy, price);
+        List<BetData> bets = getBetData(gameBuy, scaleWithItem.getPrice());
         Map<String, Object> extra = Map.of("v2", true);
         BetRequest betRequest = BetRequest
                 .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
@@ -153,11 +162,24 @@ public class BonusGameService {
             purchaseClient.invoiceRequestPublisherOps()
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
-        var sessionUUID = userSessionService.createUserSession(gameBuy);
+        var sessionUUID = userSessionService.createUserSession(gameBuy, scaleWithItem.getPuzzleItemId(),
+                scaleWithItem.getNominalID());
+
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
                 gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
 
         return new BonusGameBuyStatus(Status.OK, sessionUUID);
+    }
+
+    private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
+        var cachedNominal =
+                userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
+        if (cachedNominal != null) {
+            return cachedNominal.stream()
+                    .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
+                    .findFirst().orElse(null);
+        }
+        return null;
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
@@ -195,7 +217,7 @@ public class BonusGameService {
         request.setBonus(true);
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
-        ScalePosition scalePosition = scalePositionService.findByPuzzleItemId(session.getPuzzleItemId());
+        ScalePosition scalePosition = scalePositionService.findById(session.getScalePositionId());
         return new BonusGamePlayStatus(Status.OK, session.getUuid(), scalePosition.getScale());
     }
 
@@ -256,8 +278,8 @@ public class BonusGameService {
         if (gameBuy.getOrigin() == null) {
             return "origin required";
         }
-        if (gameBuy.getPuzzleItemId() == null) {
-            return "puzzle item id required";
+        if (gameBuy.getNominalID() == null) {
+            return "nominal id required";
         }
         if (gameBuy.getUserId() == null) {
             return "user required";
@@ -291,6 +313,10 @@ public class BonusGameService {
     }
 
     private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
+        var cached = userPuzzleItemRedisRepository.get(userId, Game.valueOf(gameType));
+        if (cached != null) {
+            return BonusGame.buildBonusGameWithScalePositions(cached);
+        }
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
         return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());

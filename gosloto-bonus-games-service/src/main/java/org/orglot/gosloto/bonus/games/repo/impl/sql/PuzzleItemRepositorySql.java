@@ -10,7 +10,26 @@ public final class PuzzleItemRepositorySql {
             """;
 
     public static final String save = """
-            insert into puzzle_items (scale_position_id, puzzle_item_id, puzzle_id, url) values 
-            (:scale_position_id, :puzzle_item_id, :puzzle_id, :url)
+            insert into puzzle_items (puzzle_item_id, puzzle_id, url) values 
+            (:puzzle_item_id, :puzzle_id, :url)
+            """;
+
+    public static final String findAllByUserNotCompleted = """
+            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
+            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
+            where p.game_type = :game_type and not exists(
+                    select se.*
+                    from users_sessions se
+                    where pi.puzzle_item_id = se.puzzle_item_id
+                      and se.user_id = :user_id)
+            order by item_count asc limit :limit
+            """;
+
+    public static final String findById = """
+            select * from puzzle_items where puzzle_item_id = :puzzle_item_id
+            """;
+
+    public static final String findByIdIn = """
+            select * from puzzle_items where where puzzle_item_id in (:ids)
             """;
 }

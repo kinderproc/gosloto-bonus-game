@@ -27,12 +27,6 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public List<UserSession> findByUserIdAndGameType(@NonNull Long userId, @NonNull Game gameType) {
-        return namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndGameType,
-                Map.of("game_type", gameType.name(), "user_id", userId), new UserSessionRowMapper());
-    }
-
-    @Override
     public UserSession findByGameTypeAndSessionState(long userId,
                                                      @NonNull Game gameType,
                                                      @NonNull SessionState sessionState) {
@@ -58,6 +52,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         map.put("game_type", us.getGameType());
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
+        map.put("scale_position_id", us.getScalePositionId());
         int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);
         return res == 1 ? uuid : null;
     }
@@ -75,13 +70,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public List<UserSession> findBySessionState(Long userId, SessionState sessionState) {
-        return namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionState, Map.of("user_id", userId,
-                "session_state", sessionState.name()), new UserSessionRowMapper());
-    }
-
-    @Override
-    public UserSession findByUserIdAndPuzzleItemId(long userId, String puzzleItemId) {
+    public UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId) {
         List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndPuzzleItemId,
                 Map.of("user_id", userId, "puzzle_item_id", puzzleItemId),
                 new UserSessionRowMapper());

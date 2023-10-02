@@ -52,7 +52,7 @@ public interface BonusGamesClient {
   @PostMapping(value = "/api/v1/bonus-games/end", consumes = "application/json")
   boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd);
 
-  @GetMapping("/collection")
+  @GetMapping("/api/v1/bonus-games/collection")
   List<BonusGameCollection> getUserCollection(@RequestParam("userId") Long userId);
 
 }
