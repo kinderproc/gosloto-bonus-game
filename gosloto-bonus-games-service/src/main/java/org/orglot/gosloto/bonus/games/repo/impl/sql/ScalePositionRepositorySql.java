@@ -16,7 +16,4 @@ public final class ScalePositionRepositorySql {
             (:game_type, :price, :scale)
             """;
 
-    public static final String findByPuzzleItemId = """
-            select * from scale_positions where id = (select scale_position_id from puzzle_items where puzzle_item_id = :puzzle_item_id)
-            """;
 }

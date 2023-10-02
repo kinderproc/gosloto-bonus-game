@@ -19,6 +19,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setPuzzleItemId(rs.getString("puzzle_item_id"));
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
+        us.setScalePositionId(rs.getLong("scale_position_id"));
 
         int prize = rs.getInt("prize");
         if (!rs.wasNull()) {
