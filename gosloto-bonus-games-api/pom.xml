@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>STLT-10632-SNAPSHOT</version>
+        <version>1.0.11.2</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-api</artifactId>
