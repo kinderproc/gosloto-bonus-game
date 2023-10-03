@@ -51,7 +51,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     @Override
     public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
             return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
-                    Map.of("user_id", userId, "session_state", SessionState.COMPLETED.name()),
+                    Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
                     new PuzzleItemWithSessionCreateDateRowMapper());
     }
 

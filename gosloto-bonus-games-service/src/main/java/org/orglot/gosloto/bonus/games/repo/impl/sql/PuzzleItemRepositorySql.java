@@ -6,7 +6,7 @@ public final class PuzzleItemRepositorySql {
             from users_sessions us
                      left join puzzle_items pi on us.puzzle_item_id = pi.puzzle_item_id
             where us.user_id = :user_id
-              and us.session_state = :session_state
+              and us.session_state in (:session_state)
             """;
 
     public static final String save = """
