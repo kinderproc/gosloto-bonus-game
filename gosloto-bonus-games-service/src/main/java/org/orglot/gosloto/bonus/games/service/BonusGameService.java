@@ -122,7 +122,7 @@ public class BonusGameService {
         if (Objects.isNull(userSession)) {
             return createSampleBonusGame(gameType, userId);
         }
-        if (isUserSessionExpired(userSession)) {
+        if (!isUserSessionExpired(userSession)) {
             return BonusGame.buildBonusGameWithSessionUUID(userSession.getUuid());
         }
         usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
