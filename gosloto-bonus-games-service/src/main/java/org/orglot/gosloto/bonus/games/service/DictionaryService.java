@@ -12,13 +12,11 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.files.dto.files.UploadResponse;
 import org.orglot.gosloto.files.model.VirtualFileInfo;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
