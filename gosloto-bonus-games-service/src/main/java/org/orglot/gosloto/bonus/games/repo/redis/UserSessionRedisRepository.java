@@ -48,7 +48,7 @@ public class UserSessionRedisRepository {
         }
         if (forUpdate != null) {
             var redisSession = this.get(sessionUUID);
-            if (redisSession.getInvoiceStatus().ordinal() < forUpdate.ordinal()) {
+            if (redisSession != null && redisSession.getInvoiceStatus().ordinal() < forUpdate.ordinal()) {
                 redisSession.setInvoiceStatus(forUpdate);
                 this.save(sessionUUID, redisSession);
             }
