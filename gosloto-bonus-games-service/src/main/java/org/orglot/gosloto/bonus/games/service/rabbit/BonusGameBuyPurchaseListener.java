@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.app.model.ticket.TicketService;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
-import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
+import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.model.invoice.InvoiceStatus;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.mq.message.MqObjectMessageListener;
@@ -17,8 +19,9 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
     private final BonusGameBuyPurchasePublisher publisher;
     private final InvoiceRepository invoiceRepository;
     private final TicketService ticketService;
-    private final UsersSessionsRepository sessionsRepository;
+    private final UserSessionService userSessionService;
     private final RabbitProperties properties;
+    private final UserSessionRedisRepository userSessionRedisRepository;
 
     @Override
     public void onMessage(BonusGameBuyPurchaseMessage message) {
@@ -27,15 +30,22 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
             log.error("onMessage: invoice is null, message={}", message);
             return;
         }
-        if (!InvoiceStatus.COMPLETE.equals(invoice.getStatus())) {
+        if (!InvoiceStatus.COMPLETE.equals(invoice.getStatus()) &&
+                !InvoiceStatus.ERROR.equals(invoice.getStatus())) {
             publisher.publishWithDelay(message, properties.getPurchaseDelay());
         } else {
             var tickets = ticketService.getByInvoiceId(message.getUserId(), invoice.getId(), invoice.isBonus());
             if (tickets != null && !tickets.isEmpty()) {
-                sessionsRepository.updateUserSessionTicket(message.getSessionUUID(), tickets.get(0).getId());
+                UserSessionRedis userSessionRedis = userSessionRedisRepository.get(message.getSessionUUID());
+                if (userSessionRedis != null) {
+                    userSessionService.createUserSession(userSessionRedis, tickets.get(0).getId());
+                } else {
+                    log.error("onMessage: Empty userSessionRedis, message={}", message);
+                }
             } else {
                 log.error("onMessage: tickets not found, message={}", message);
             }
         }
+        userSessionRedisRepository.updateInvoiceStatus(message.getSessionUUID(), invoice.getStatus());
     }
 }

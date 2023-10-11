@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.config.cache.redis;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
+import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.starter.cache.CacheType;
 import org.orglot.gosloto.starter.cache.RegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisOperationsRegistryBuilder;
@@ -33,6 +34,13 @@ public class RedisConfig {
                     .redisProperties(redisProperties)
                     .isHashOperations(false)
                     .name("shownPuzzleToUser")
+                    .cacheType(CacheType.REDIS)
+                    .build(),
+            new RedisOperationsRegistryBuilder.Builder()
+                    .redisSerializer(new Jackson2JsonRedisSerializer<>(UserSessionRedis.class))
+                    .redisProperties(redisProperties)
+                    .isHashOperations(false)
+                    .name("userSessionCache")
                     .cacheType(CacheType.REDIS)
                     .build());
   }

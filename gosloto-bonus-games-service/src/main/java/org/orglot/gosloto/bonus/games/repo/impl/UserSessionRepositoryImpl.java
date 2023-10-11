@@ -45,16 +45,16 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public UUID createUserSession(UserSession us) {
-        UUID uuid = UUID.randomUUID();
         Map<String, Object> map = new HashMap<>();
-        map.put("uuid", uuid);
+        map.put("uuid", us.getUuid());
         map.put("user_id", us.getUserId());
         map.put("game_type", us.getGameType());
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
         map.put("scale_position_id", us.getScalePositionId());
+        map.put("ticket_id", us.getTicketId());
         int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);
-        return res == 1 ? uuid : null;
+        return res == 1 ? us.getUuid() : null;
     }
 
     @Override

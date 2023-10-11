@@ -32,10 +32,12 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
+import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
 import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
 import org.orglot.gosloto.commons.Origin;
@@ -94,6 +96,7 @@ public class BonusGameService {
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
     private final PuzzleRepository puzzleRepository;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
+    private final UserSessionRedisRepository userSessionRedisRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -162,36 +165,27 @@ public class BonusGameService {
             purchaseClient.invoiceRequestPublisherOps()
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
-        var sessionUUID = userSessionService.createUserSession(gameBuy, scaleWithItem.getPuzzleItemId(),
+
+        UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
                 scaleWithItem.getNominalID());
+        userSessionRedisRepository.save(userSession.getUuid(), userSession);
 
         publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
-                gameBuy.getMobile(), sessionUUID), properties.getRegistrationDelay());
+                gameBuy.getMobile(), userSession.getUuid()), properties.getRegistrationDelay());
 
-        return new BonusGameBuyStatus(Status.OK, sessionUUID);
-    }
-
-    private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
-        var cachedNominal =
-                userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
-        if (cachedNominal != null) {
-            return cachedNominal.stream()
-                    .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
-                    .findFirst().orElse(null);
-        }
-        return null;
+        return new BonusGameBuyStatus(Status.OK, userSession.getUuid());
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
-        UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
+        UserSessionRedis session = userSessionRedisRepository.get(sessionUUID);
         if (!session.getUserId().equals(userId)) {
             return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
-        if (session.getTicketId() != null) {
-            return new BonusGameBuyStatus(Status.OK, sessionUUID);
-        } else {
-            return new BonusGameBuyStatus(Status.PENDING, sessionUUID);
-        }
+        return switch (session.getInvoiceStatus()) {
+            case NEW, REGISTERED, PENDING -> new BonusGameBuyStatus(Status.PENDING, sessionUUID);
+            case COMPLETE -> new BonusGameBuyStatus(Status.OK, sessionUUID);
+            default -> new BonusGameBuyStatus(Status.ERROR, sessionUUID);
+        };
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
@@ -266,6 +260,17 @@ public class BonusGameService {
             }
         }
         return true;
+    }
+
+    private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
+        var cachedNominal =
+                userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
+        if (cachedNominal != null) {
+            return cachedNominal.stream()
+                    .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
+                    .findFirst().orElse(null);
+        }
+        return null;
     }
 
     private String validateGameBuy(BonusGameBuy gameBuy) {
