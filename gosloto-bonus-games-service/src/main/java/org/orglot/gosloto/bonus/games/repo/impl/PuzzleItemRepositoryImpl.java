@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.ITEMS_SIZE;
+import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.PUZZLE_SIZE;
 
 @Component
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
@@ -37,14 +38,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserNotCompleted,
                 Map.of("user_id", userId,
                         "game_type", game.name(),
-                        "limit", ITEMS_SIZE * 2 + 1),
-                new PuzzleItemRowMapper());
-    }
-
-    @Override
-    public List<PuzzleItem> findByIdIn(List<String> ids) {
-        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findByIdIn,
-                Map.of("ids", ids),
+                        "limit", ITEMS_SIZE * (PUZZLE_SIZE - 1) + 1),
                 new PuzzleItemRowMapper());
     }
 

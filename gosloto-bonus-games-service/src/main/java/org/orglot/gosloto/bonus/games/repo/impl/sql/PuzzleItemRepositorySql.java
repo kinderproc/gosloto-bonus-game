@@ -28,8 +28,4 @@ public final class PuzzleItemRepositorySql {
     public static final String findById = """
             select * from puzzle_items where puzzle_item_id = :puzzle_item_id
             """;
-
-    public static final String findByIdIn = """
-            select * from puzzle_items where where puzzle_item_id in (:ids)
-            """;
 }

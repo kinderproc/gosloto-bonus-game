@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Collectors;
@@ -23,10 +22,6 @@ public class PuzzleItemService {
 
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public List<PuzzleItem> findByIds(List<String> ids) {
-        return puzzleItemRepository.findByIdIn(ids);
-    }
-
     public PuzzleItem findById(String id) {
         return puzzleItemRepository.findById(id);
     }
@@ -37,30 +32,35 @@ public class PuzzleItemService {
         List<List<PuzzleItem>> possibleItems = possiblePuzzleItems.stream()
                 .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId)).values()
                 .stream()
-                .sorted(Comparator.comparing(List::size))
-                .limit(PUZZLE_SIZE)
                 .toList();
 
-        List<PuzzleItem> itemsForScale = new ArrayList<>();
-        List<PuzzleItem> notUsed = null;
-        if (possibleItems.size() > 0) {
-            for (int i = 0; i < size; i++) {
-                if (possibleItems.size() > i) {
-                    PuzzleItem item = possibleItems.get(i).get(new Random().nextInt(possibleItems.get(i).size()));
-                    possibleItems.get(i).remove(item);
-                    itemsForScale.add(item);
+        List<PuzzleItem> limitItems = possibleItems.stream().limit(PUZZLE_SIZE).flatMap(Collection::stream).collect(Collectors.toList());
+        List<PuzzleItem> otherItems = possibleItems.stream().skip(PUZZLE_SIZE).flatMap(Collection::stream).collect(Collectors.toList());
+
+        // Выбираем или из 3 пазлов если хватает айтемов или из большего кол-ва
+        List<PuzzleItem> puzzleItems = new ArrayList<>();
+        List<PuzzleItem> notUsed = new ArrayList<>();
+        int j = 1;
+        for (int i = 0; i < size; i++) {
+            if (possibleItems.size() > i && PUZZLE_SIZE > i) {
+                PuzzleItem item = possibleItems.get(i).get(new Random().nextInt(possibleItems.get(i).size()));
+                puzzleItems.add(item);
+                possibleItems.get(i).remove(item);
+                notUsed.addAll(possibleItems.get(i));
+            } else {
+                if (notUsed.size() > 0) {
+                    PuzzleItem item = notUsed.get(new Random().nextInt(notUsed.size()));
+                    puzzleItems.add(item);
+                    notUsed.remove(item);
                 } else {
-                    if (notUsed == null) {
-                        notUsed = possibleItems.stream().flatMap(Collection::stream).collect(Collectors.toList());
-                    }
-                    if (notUsed.size() > 0) {
-                        PuzzleItem item = notUsed.get(new Random().nextInt(notUsed.size()));
-                        notUsed.remove(item);
-                        itemsForScale.add(item);
+                    if (otherItems.size() > 0) {
+                        PuzzleItem item = otherItems.get(new Random().nextInt(otherItems.size()));
+                        puzzleItems.add(item);
+                        otherItems.remove(item);
                     }
                 }
             }
         }
-        return itemsForScale;
+        return puzzleItems;
     }
 }
