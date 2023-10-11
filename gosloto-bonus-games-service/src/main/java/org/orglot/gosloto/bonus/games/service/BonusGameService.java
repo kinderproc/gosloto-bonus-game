@@ -194,6 +194,9 @@ public class BonusGameService {
             return new BonusGamePlayStatus(Status.ERROR, validate);
         }
         UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
+        if (session == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "session not found");
+        }
         if (session.getTicketId() == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
         }
@@ -217,6 +220,9 @@ public class BonusGameService {
 
     public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
         UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
+        if (session == null) {
+            return new BonusGamePlayStatus(Status.ERROR, "session not found");
+        }
         if (!session.getUserId().equals(userId)) {
             return new BonusGamePlayStatus(Status.ERROR, "user");
         }
@@ -250,6 +256,9 @@ public class BonusGameService {
     public boolean endBonusGame(BonusGameEnd bonusGameEnd) {
         log.info("endBonusGame: bonusGameEnd={}", bonusGameEnd);
         UserSession session = usersSessionsRepository.findByUUID(bonusGameEnd.getSessionUUID());
+        if (session == null) {
+            return false;
+        }
         Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
         if (ticket != null) {
             Integer prize = getTicketPrize(ticket);

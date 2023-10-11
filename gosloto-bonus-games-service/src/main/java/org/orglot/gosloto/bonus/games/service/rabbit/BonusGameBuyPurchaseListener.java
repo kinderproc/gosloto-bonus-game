@@ -38,7 +38,9 @@ public class BonusGameBuyPurchaseListener implements MqObjectMessageListener<Bon
             if (tickets != null && !tickets.isEmpty()) {
                 UserSessionRedis userSessionRedis = userSessionRedisRepository.get(message.getSessionUUID());
                 if (userSessionRedis != null) {
-                    userSessionService.createUserSession(userSessionRedis, tickets.get(0).getId());
+                    if (userSessionService.findByUUID(message.getSessionUUID()) == null) {
+                        userSessionService.createUserSession(userSessionRedis, tickets.get(0).getId());
+                    }
                 } else {
                     log.error("onMessage: Empty userSessionRedis, message={}", message);
                 }

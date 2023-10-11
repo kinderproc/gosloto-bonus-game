@@ -16,6 +16,10 @@ import java.util.UUID;
 public class UserSessionService {
     private final UsersSessionsRepository usersSessionsRepository;
 
+    public UserSession findByUUID(UUID uuid) {
+        return usersSessionsRepository.findByUUID(uuid);
+    }
+
     public UserSessionRedis fillRedisSession(BonusGameBuy gameBuy, String puzzleItemId, Long nominalID) {
         UserSessionRedis userSession = new UserSessionRedis();
         userSession.setUuid(UUID.randomUUID());

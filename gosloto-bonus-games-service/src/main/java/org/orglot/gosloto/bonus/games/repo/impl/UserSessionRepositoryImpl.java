@@ -65,8 +65,9 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public UserSession findByUUID(UUID sessionUUID) {
-        return namedJdbcTemplate.queryForObject(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID),
+        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID),
                 new UserSessionRowMapper());
+        return list.size() > 0 ? list.get(0) : null;
     }
 
     @Override
