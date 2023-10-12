@@ -27,10 +27,6 @@ public class UserSessionRedisRepository {
         return userSessionCache.get(resolveKey(sessionUUID));
     }
 
-    private String resolveKey(UUID uuid) {
-        return "bonus-game-user-session-" + uuid.toString();
-    }
-
     public void updateInvoiceStatus(UUID sessionUUID, InvoiceStatus status) {
         UserSessionRedis.InvoiceStatus forUpdate = null;
         if (status != null) {
@@ -53,5 +49,13 @@ public class UserSessionRedisRepository {
                 this.save(sessionUUID, redisSession);
             }
         }
+    }
+
+    public void remove(UUID sessionUUID) {
+        userSessionCache.remove(resolveKey(sessionUUID));
+    }
+
+    private String resolveKey(UUID uuid) {
+        return "bonus-game-user-session-" + uuid.toString();
     }
 }

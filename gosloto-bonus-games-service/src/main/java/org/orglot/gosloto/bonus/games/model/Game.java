@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 public enum Game {
     SWEETS_CARNIVAL("Карнавал сладостей"),
     LUCKY_CHARGE("Заряд удачи"),
-    TREASURE_ISLAND("Остров сокровищ");
+    // TREASURE_ISLAND("Остров сокровищ");
 
     private String name;
 }
