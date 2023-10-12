@@ -46,7 +46,6 @@ import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.betdata.BetType;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
 import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
-import org.orglot.gosloto.game.games.instant.extra.MinesweeperExtra;
 import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
 import org.orglot.gosloto.model.invoice.CustomerData;
 import org.orglot.gosloto.model.invoice.Source;
@@ -349,11 +348,12 @@ public class BonusGameService {
             // Заряд удачи — TOCHNO_BONUS / tochno_bonus
             betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
                     new TochnoExtra(TochnoExtra.SerialType.A));
-        } else if (Game.TREASURE_ISLAND.equals(game)) {
-            // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
-            MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
-            betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
         }
+        // else if (Game.TREASURE_ISLAND.equals(game)) {
+        //     // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
+        //     MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
+        //     betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
+        // }
         if (betData != null) {
             bets.add(betData);
         }
