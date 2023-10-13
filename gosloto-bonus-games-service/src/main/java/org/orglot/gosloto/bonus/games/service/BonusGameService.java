@@ -177,6 +177,9 @@ public class BonusGameService {
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
         UserSessionRedis session = userSessionRedisRepository.get(sessionUUID);
+        if (session == null) {
+            return new BonusGameBuyStatus(Status.ERROR, "session not found");
+        }
         if (!session.getUserId().equals(userId)) {
             return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
