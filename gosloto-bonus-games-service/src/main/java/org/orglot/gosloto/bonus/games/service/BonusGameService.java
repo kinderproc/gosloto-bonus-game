@@ -73,8 +73,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.ITEMS_SIZE;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
