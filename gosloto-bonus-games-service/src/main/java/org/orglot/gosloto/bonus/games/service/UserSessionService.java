@@ -27,7 +27,7 @@ public class UserSessionService {
         userSession.setUserId(gameBuy.getUserId());
         userSession.setPuzzleItemId(puzzleItemId);
         userSession.setScalePositionId(nominalID);
-        userSession.setInvoiceStatus(UserSessionRedis.InvoiceStatus.NEW);
+        userSession.setMobile(gameBuy.getMobile());
         return userSession;
     }
 

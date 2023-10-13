@@ -68,15 +68,6 @@ purchase:
           socket: 100
 
 rabbit:
-  bonus:
-    game:
-      buy:
-        purchase:
-          delay: 500
-          thread: 5
-        registration:
-          delay: 500
-          thread: 5
   client:
     name: bonus-game
   connections: 5
