@@ -28,6 +28,7 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -363,29 +364,23 @@ public class BonusGameService {
     public List<BonusGameCollection> getUserCollection(Long userId) {
         List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
         Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream().collect(Collectors.groupingBy(s -> s.getPuzzleId()));
-
-        Map<Long, BonusGameCollection> puzzlesToAddUrl = new HashMap<>();
+        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
+        if (map.keySet().size() > 0) {
+            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        }
 
         List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
-            BonusGameCollection collection = new BonusGameCollection();
-            collection.setCreateDate(getCreationDate(entry.getValue()));
-            if (entry.getValue().size() < ITEMS_SIZE) {
-                collection.setPuzzleItems(
-                        entry.getValue().stream()
-                                .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
-                                .collect(Collectors.toList()));
-            } else {
-                collection.setPuzzleID(entry.getKey());
-                puzzlesToAddUrl.put(entry.getKey(), collection);
-            }
-            return collection;
-        }).collect(Collectors.toList());
-
-        if (puzzlesToAddUrl.size() > 0) {
-            var dbPuzzles = puzzleRepository.findByIds(puzzlesToAddUrl.keySet());
-            Map<Long, String> dbPuzzlesMapUrl = dbPuzzles.stream().collect(Collectors.toMap(db -> db.getId(), db -> db.getUrl()));
-            puzzlesToAddUrl.values().forEach(v -> v.setPuzzleURL(dbPuzzlesMapUrl.get(v.getPuzzleID())));
-        }
+                    BonusGameCollection collection = new BonusGameCollection();
+                    collection.setCreateDate(getCreationDate(entry.getValue()));
+                    collection.setPuzzleItems(entry.getValue().stream()
+                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
+                            .collect(Collectors.toList()));
+                    collection.setPuzzleID(entry.getKey());
+                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
+                    return collection;
+                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
 
         return list;
     }
