@@ -32,7 +32,7 @@ public class UserPuzzleItemRedisRepository {
     }
 
     public void save(Long userId, Game game, List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList) {
-        scalePositionCache.opsForValue().set(resolveKey(userId, game), scalePositionWithPuzzleItemList, Duration.ofDays(30));
+        scalePositionCache.opsForValue().set(resolveKey(userId, game), scalePositionWithPuzzleItemList, Duration.ofDays(30)).subscribe();
     }
 
     public List<ScalePositionWithPuzzleItem> get(Long userId, Game game) {
