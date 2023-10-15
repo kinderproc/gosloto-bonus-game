@@ -53,6 +53,14 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-payout-models</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-purchase-models</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
