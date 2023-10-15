@@ -172,19 +172,24 @@ public class BonusGameService {
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
-        UserSessionRedis session = userSessionRedisRepository.get(sessionUUID);
-        if (session == null) {
+        UserSessionRedis redisSession = userSessionRedisRepository.get(sessionUUID);
+
+        if (redisSession == null) {
             return new BonusGameBuyStatus(Status.ERROR, "session not found");
         }
-        if (!session.getUserId().equals(userId)) {
+        if (!redisSession.getUserId().equals(userId)) {
             return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
-        if (session.getInvoiceId() != null) {
-            return getByInvoice(session);
-        } else if (session.getRegistrationRequestId() != null) {
-            return getBuyStatusByReg(session);
+        UserSession userSession = userSessionService.findByUUID(redisSession.getUuid());
+        if (userSession != null && userSession.getTicketId() != null) {
+            return new BonusGameBuyStatus(Status.OK, redisSession.getUuid());
+        }
+        if (redisSession.getInvoiceId() != null) {
+            return getByInvoice(redisSession);
+        } else if (redisSession.getRegistrationRequestId() != null) {
+            return getBuyStatusByReg(redisSession);
         } else {
-            log.error("buyStatus: bad session {}", session);
+            log.error("buyStatus: bad session {}", redisSession);
             return new BonusGameBuyStatus(Status.ERROR, "session not found");
         }
     }
