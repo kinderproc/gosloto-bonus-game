@@ -18,19 +18,19 @@ public class UserSessionRedisRepository {
         this.userSessionCache = userSession;
     }
 
-    public void save(UUID sessionUUID, UserSessionRedis session) {
-        userSessionCache.put(resolveKey(sessionUUID), session);
+    public void save(Long userId, UUID sessionUUID, UserSessionRedis session) {
+        userSessionCache.put(resolveKey(userId, sessionUUID), session);
     }
 
-    public UserSessionRedis get(UUID sessionUUID) {
-        return userSessionCache.get(resolveKey(sessionUUID));
+    public UserSessionRedis get(Long userId, UUID sessionUUID) {
+        return userSessionCache.get(resolveKey(userId, sessionUUID));
     }
 
-    public void remove(UUID sessionUUID) {
-        userSessionCache.remove(resolveKey(sessionUUID));
+    public void remove(Long userId, UUID sessionUUID) {
+        userSessionCache.remove(resolveKey(userId, sessionUUID));
     }
 
-    private String resolveKey(UUID uuid) {
-        return "bonus-game-user-session-" + uuid.toString();
+    private String resolveKey(Long userId, UUID uuid) {
+        return "bonus-game-user-" + userId + "-session-" + uuid.toString();
     }
 }

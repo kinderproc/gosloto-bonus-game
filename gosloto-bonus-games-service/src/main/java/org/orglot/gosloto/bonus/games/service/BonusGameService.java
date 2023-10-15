@@ -166,13 +166,13 @@ public class BonusGameService {
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
         userSession.setRegistrationRequestId(registrationRequest.getId());
-        userSessionRedisRepository.save(userSession.getUuid(), userSession);
+        userSessionRedisRepository.save(gameBuy.getUserId(), userSession.getUuid(), userSession);
 
         return new BonusGameBuyStatus(Status.OK, userSession.getUuid());
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
-        UserSessionRedis redisSession = userSessionRedisRepository.get(sessionUUID);
+        UserSessionRedis redisSession = userSessionRedisRepository.get(userId, sessionUUID);
 
         if (redisSession == null) {
             return new BonusGameBuyStatus(Status.ERROR, "session not found");
@@ -426,7 +426,7 @@ public class BonusGameService {
             return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
         } else if (status == InvoiceRequestStatus.OK) {
             session.setInvoiceId(req.getInvoiceId());
-            userSessionRedisRepository.save(session.getUuid(), session);
+            userSessionRedisRepository.save(session.getUserId(), session.getUuid(), session);
             return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
         } else {
             return new BonusGameBuyStatus(Status.ERROR, session.getUuid());

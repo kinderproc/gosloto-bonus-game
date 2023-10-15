@@ -20,9 +20,11 @@ public class CreateSessionListener implements MqObjectMessageListener<CreateSess
 
     @Override
     public void onMessage(CreateSessionMessage message) {
+        log.info("onMessage: message={}", message);
         try {
             if (message.getSessionUuid() != null) {
-                UserSessionRedis userSessionRedis = userSessionRedisRepository.get(UUID.fromString(message.getSessionUuid()));
+                UserSessionRedis userSessionRedis = userSessionRedisRepository.get(message.getUserId(),
+                        UUID.fromString(message.getSessionUuid()));
                 if (userSessionRedis != null) {
                     if (userSessionService.findByUUID(userSessionRedis.getUuid()) == null) {
                         userSessionService.createUserSession(userSessionRedis, message.getTicketId());
