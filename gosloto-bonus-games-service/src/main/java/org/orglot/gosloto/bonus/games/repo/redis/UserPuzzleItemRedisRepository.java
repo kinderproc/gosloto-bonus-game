@@ -5,23 +5,22 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.gosloto.bonus.games.config.cache.redis.properties.RedisProps;
 import org.orglot.gosloto.bonus.games.model.Game;
-import org.orglot.gosloto.starter.cache.KeyValueCache;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Duration;
 import java.util.List;
 import javax.annotation.PostConstruct;
 
 @Slf4j
 @Repository
 public class UserPuzzleItemRedisRepository {
-    private static final int PUZZLE_ITEM_COUNT_FOR_COMPLETED = 3;
-
-    private final KeyValueCache<String, List<ScalePositionWithPuzzleItem>> scalePositionCache;
+    private final ReactiveRedisTemplate<String, List<ScalePositionWithPuzzleItem>> scalePositionCache;
     private final RedisProps properties;
 
     public UserPuzzleItemRedisRepository(@Qualifier("shownPuzzleToUser")
-                                                 KeyValueCache<String, List<ScalePositionWithPuzzleItem>> scalePositionCache,
+                                         ReactiveRedisTemplate<String, List<ScalePositionWithPuzzleItem>> scalePositionCache,
                                          RedisProps properties) {
         this.scalePositionCache = scalePositionCache;
         this.properties = properties;
@@ -33,11 +32,11 @@ public class UserPuzzleItemRedisRepository {
     }
 
     public void save(Long userId, Game game, List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList) {
-        scalePositionCache.put(resolveKey(userId, game), scalePositionWithPuzzleItemList);
+        scalePositionCache.opsForValue().set(resolveKey(userId, game), scalePositionWithPuzzleItemList, Duration.ofDays(30));
     }
 
     public List<ScalePositionWithPuzzleItem> get(Long userId, Game game) {
-        return scalePositionCache.get(resolveKey(userId, game));
+        return scalePositionCache.opsForValue().get(resolveKey(userId, game)).block();
     }
 
     private String resolveKey(long userId, @NonNull Game gameType) {

@@ -2,35 +2,36 @@ package org.orglot.gosloto.bonus.games.repo.redis;
 
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
-import org.orglot.gosloto.starter.cache.KeyValueCache;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Duration;
 import java.util.UUID;
 
 @Slf4j
 @Repository
 public class UserSessionRedisRepository {
-    private final KeyValueCache<String, UserSessionRedis> userSessionCache;
+    private final ReactiveRedisTemplate<String, UserSessionRedis> redisTemplate;
 
     public UserSessionRedisRepository(@Qualifier("userSessionCache")
-                                                 KeyValueCache<String, UserSessionRedis> userSession) {
-        this.userSessionCache = userSession;
+                                              ReactiveRedisTemplate<String, UserSessionRedis> userSession) {
+        this.redisTemplate = userSession;
     }
 
     public void save(Long userId, UUID sessionUUID, UserSessionRedis session) {
-        userSessionCache.put(resolveKey(userId, sessionUUID), session);
+        redisTemplate.opsForValue().set(resolveKey(userId, sessionUUID), session, Duration.ofDays(2)).subscribe();
     }
 
     public UserSessionRedis get(Long userId, UUID sessionUUID) {
-        return userSessionCache.get(resolveKey(userId, sessionUUID));
+        return redisTemplate.opsForValue().get(resolveKey(userId, sessionUUID)).block();
     }
 
     public void remove(Long userId, UUID sessionUUID) {
-        userSessionCache.remove(resolveKey(userId, sessionUUID));
+        redisTemplate.opsForValue().delete(resolveKey(userId, sessionUUID)).subscribe();
     }
 
     private String resolveKey(Long userId, UUID uuid) {
-        return "bonus-game-user-" + userId + "-session-" + uuid.toString();
+        return userId + "-session-" + uuid.toString();
     }
 }
