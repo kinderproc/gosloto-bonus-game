@@ -17,7 +17,9 @@ public class UserSessionRedis {
     private Long ticketId;
     private String puzzleItemId;
     private Long scalePositionId;
-    private InvoiceStatus invoiceStatus;
+    private String mobile;
+    private String registrationRequestId;
+    private Long invoiceId;
 
     public enum InvoiceStatus {
         NEW,
