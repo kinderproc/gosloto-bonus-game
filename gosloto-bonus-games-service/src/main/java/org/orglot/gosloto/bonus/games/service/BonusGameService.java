@@ -39,15 +39,11 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.commons.Origin;
-import org.orglot.gosloto.game.GameType;
 import org.orglot.gosloto.game.betdata.BetData;
-import org.orglot.gosloto.game.betdata.BetType;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
-import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
-import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
-import org.orglot.gosloto.invoice.dto.Source;
 import org.orglot.gosloto.model.invoice.CustomerData;
 import org.orglot.gosloto.model.invoice.InvoiceStatus;
+import org.orglot.gosloto.model.invoice.Source;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
@@ -61,7 +57,6 @@ import org.springframework.stereotype.Service;
 import java.lang.reflect.Type;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Comparator;
@@ -78,6 +73,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BonusGameService {
     private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
+
     private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
     private final ScalePositionService scalePositionService;
@@ -94,6 +90,7 @@ public class BonusGameService {
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final InvoiceRepository invoiceRepository;
+    private final BetDataService betDataService;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -152,7 +149,7 @@ public class BonusGameService {
         UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
                 scaleWithItem.getNominalID());
 
-        List<BetData> bets = getBetData(gameBuy, scaleWithItem.getPrice());
+        List<BetData> bets = betDataService.getBetData(gameBuy, scaleWithItem.getPrice());
         Map<String, Object> extra = Map.of("v2", true, "bonusGameSessionUuid", userSession.getUuid().toString());
         BetRequest betRequest = BetRequest
                 .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
@@ -276,6 +273,30 @@ public class BonusGameService {
         return true;
     }
 
+    public List<BonusGameCollection> getUserCollection(Long userId) {
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
+        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream().collect(Collectors.groupingBy(s -> s.getPuzzleId()));
+        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
+        if (map.keySet().size() > 0) {
+            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        }
+
+        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
+                    BonusGameCollection collection = new BonusGameCollection();
+                    collection.setCreateDate(getCreationDate(entry.getValue()));
+                    collection.setPuzzleItems(entry.getValue().stream()
+                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
+                            .collect(Collectors.toList()));
+                    collection.setPuzzleID(entry.getKey());
+                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
+                    return collection;
+                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+
+        return list;
+    }
+
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
         var cachedNominal =
                 userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
@@ -339,55 +360,6 @@ public class BonusGameService {
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
         return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
-    }
-
-    // TODO связать betData с ценой
-    private List<BetData> getBetData(BonusGameBuy gameBuy, Integer price) {
-        List<BetData> bets = new ArrayList<>();
-        Game game = Game.valueOf(gameBuy.getGameType());
-        BetData betData = null;
-        if (Game.SWEETS_CARNIVAL.equals(game)) {
-            // Карнавал сладостей — TOCHNO_BONUS / tochno_bonus
-            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
-                    new TochnoExtra(TochnoExtra.SerialType.A));
-        } else if (Game.LUCKY_CHARGE.equals(game)) {
-            // Заряд удачи — TOCHNO_BONUS / tochno_bonus
-            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO,
-                    new TochnoExtra(TochnoExtra.SerialType.A));
-        }
-        // else if (Game.TREASURE_ISLAND.equals(game)) {
-        //     // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
-        //     MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
-        //     betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
-        // }
-        if (betData != null) {
-            bets.add(betData);
-        }
-        return bets;
-    }
-
-    public List<BonusGameCollection> getUserCollection(Long userId) {
-        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
-        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream().collect(Collectors.groupingBy(s -> s.getPuzzleId()));
-        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
-        if (map.keySet().size() > 0) {
-            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
-        }
-
-        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
-                    BonusGameCollection collection = new BonusGameCollection();
-                    collection.setCreateDate(getCreationDate(entry.getValue()));
-                    collection.setPuzzleItems(entry.getValue().stream()
-                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
-                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
-                            .collect(Collectors.toList()));
-                    collection.setPuzzleID(entry.getKey());
-                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
-                    return collection;
-                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
-
-        return list;
     }
 
     private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
