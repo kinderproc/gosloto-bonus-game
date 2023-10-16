@@ -1,15 +1,13 @@
 package org.orglot.gosloto.bonus.games.config;
 
+import org.orglot.gosloto.app.model.shop.games.instant.createsession.mq.CreateSessionMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisherImpl;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisherImpl;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseListener;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyPurchaseMessage;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationListener;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
+import org.orglot.gosloto.bonus.games.service.rabbit.CreateSessionListener;
 import org.orglot.gosloto.model.notification.NotificationPublisher;
 import org.orglot.gosloto.model.notification.NotificationPublisherImpl;
 import org.orglot.gosloto.mq.message.MessageRegistry;
@@ -34,10 +32,9 @@ public class MqConfiguration {
     @Bean
     public List<MessageRegistry> mqCodecs() {
        return List.of(() ->
-               Map.of(BonusGameBuyPurchaseMessage.TYPE_NAME, BonusGameBuyPurchaseMessage.class,
-                       BonusGameBuyRegistrationMessage.TYPE_NAME, BonusGameBuyRegistrationMessage.class,
-                       InstantPlayMessage.TYPE_NAME, InstantPlayMessage.class,
-                       TransferBonusGamePrizeMessage.TYPE_NAME, TransferBonusGamePrizeMessage.class)
+               Map.of(InstantPlayMessage.TYPE_NAME, InstantPlayMessage.class,
+                       TransferBonusGamePrizeMessage.TYPE_NAME, TransferBonusGamePrizeMessage.class,
+                       CreateSessionMessage.TYPE_NAME, CreateSessionMessage.class)
        );
     }
 
@@ -47,30 +44,16 @@ public class MqConfiguration {
     }
 
     @Bean(destroyMethod = "stop")
-    public RabbitMessageListenerAdapter rabbitRegistrationConsumer(
-            @Value("${rabbit.bonus.game.buy.registration.thread}") Integer threads,
-            BonusGameBuyRegistrationListener listener,
+    public RabbitMessageListenerAdapter createSessionConsumer(
+            @Value("${rabbit.bonus.game.create.session.thread:10}") Integer threads,
+            CreateSessionListener listener,
             @Autowired ConnectionFactory connectionFactory) {
         var rmla = new RabbitMessageListenerAdapter();
         rmla.setThreads(threads);
         rmla.setConnectionFactory(connectionFactory);
         rmla.setClientName(clientName);
         rmla.setListener(listener);
-        rmla.setExchange(BonusGameBuyRegistrationMessage.TYPE_NAME);
-        return rmla;
-    }
-
-    @Bean(destroyMethod = "stop")
-    public RabbitMessageListenerAdapter rabbitPurchaseConsumer(
-            @Value("${rabbit.bonus.game.buy.purchase.thread}") Integer threads,
-            BonusGameBuyPurchaseListener listener,
-            @Autowired ConnectionFactory connectionFactory) {
-        var rmla = new RabbitMessageListenerAdapter();
-        rmla.setThreads(threads);
-        rmla.setConnectionFactory(connectionFactory);
-        rmla.setClientName(clientName);
-        rmla.setListener(listener);
-        rmla.setExchange(BonusGameBuyPurchaseMessage.TYPE_NAME);
+        rmla.setExchange(CreateSessionMessage.TYPE_NAME);
         return rmla;
     }
 

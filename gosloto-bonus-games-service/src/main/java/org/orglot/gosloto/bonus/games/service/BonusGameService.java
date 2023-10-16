@@ -26,7 +26,6 @@ import org.orglot.gosloto.app.model.ticket.TicketService;
 import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
-import org.orglot.gosloto.bonus.games.config.RabbitProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
@@ -38,8 +37,6 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationMessage;
-import org.orglot.gosloto.bonus.games.service.rabbit.BonusGameBuyRegistrationPublisher;
 import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.game.GameType;
 import org.orglot.gosloto.game.betdata.BetData;
@@ -47,14 +44,17 @@ import org.orglot.gosloto.game.betdata.BetType;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
 import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
 import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
+import org.orglot.gosloto.invoice.dto.Source;
 import org.orglot.gosloto.model.invoice.CustomerData;
-import org.orglot.gosloto.model.invoice.Source;
+import org.orglot.gosloto.model.invoice.InvoiceStatus;
+import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
 import org.orglot.gosloto.model.ticket.Ticket;
 import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
+import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestStatus;
 import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Type;
@@ -85,8 +85,6 @@ public class BonusGameService {
     private final UsersSessionsRepository usersSessionsRepository;
     private final UserSessionService userSessionService;
     private final Gson gson = new Gson();
-    private final BonusGameBuyRegistrationPublisher publisher;
-    private final RabbitProperties properties;
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketService ticketService;
@@ -96,6 +94,7 @@ public class BonusGameService {
     private final PuzzleRepository puzzleRepository;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final UserSessionRedisRepository userSessionRedisRepository;
+    private final InvoiceRepository invoiceRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -151,9 +150,11 @@ public class BonusGameService {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
+        UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
+                scaleWithItem.getNominalID());
 
         List<BetData> bets = getBetData(gameBuy, scaleWithItem.getPrice());
-        Map<String, Object> extra = Map.of("v2", true);
+        Map<String, Object> extra = Map.of("v2", true, "bonusGameSessionUuid", userSession.getUuid().toString());
         BetRequest betRequest = BetRequest
                 .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
         var registrationRequest = purchaseClient.invoiceRegistrationRequestOps()
@@ -164,27 +165,33 @@ public class BonusGameService {
             purchaseClient.invoiceRequestPublisherOps()
                     .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
-
-        UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
-                scaleWithItem.getNominalID());
-        userSessionRedisRepository.save(userSession.getUuid(), userSession);
-
-        publisher.publishWithDelay(new BonusGameBuyRegistrationMessage(registrationRequest.getId(), gameBuy.getUserId(),
-                gameBuy.getMobile(), userSession.getUuid()), properties.getRegistrationDelay());
+        userSession.setRegistrationRequestId(registrationRequest.getId());
+        userSessionRedisRepository.save(gameBuy.getUserId(), userSession.getUuid(), userSession);
 
         return new BonusGameBuyStatus(Status.OK, userSession.getUuid());
     }
 
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
-        UserSessionRedis session = userSessionRedisRepository.get(sessionUUID);
-        if (!session.getUserId().equals(userId)) {
+        UserSessionRedis redisSession = userSessionRedisRepository.get(userId, sessionUUID);
+
+        if (redisSession == null) {
+            return new BonusGameBuyStatus(Status.ERROR, "session not found");
+        }
+        if (!redisSession.getUserId().equals(userId)) {
             return new BonusGameBuyStatus(Status.ERROR, "user required");
         }
-        return switch (session.getInvoiceStatus()) {
-            case NEW, REGISTERED, PENDING -> new BonusGameBuyStatus(Status.PENDING, sessionUUID);
-            case COMPLETE -> new BonusGameBuyStatus(Status.OK, sessionUUID);
-            default -> new BonusGameBuyStatus(Status.ERROR, sessionUUID);
-        };
+        UserSession userSession = userSessionService.findByUUID(redisSession.getUuid());
+        if (userSession != null && userSession.getTicketId() != null) {
+            return new BonusGameBuyStatus(Status.OK, redisSession.getUuid());
+        }
+        if (redisSession.getInvoiceId() != null) {
+            return getByInvoice(redisSession);
+        } else if (redisSession.getRegistrationRequestId() != null) {
+            return getBuyStatusByReg(redisSession);
+        } else {
+            log.error("buyStatus: bad session {}", redisSession);
+            return new BonusGameBuyStatus(Status.ERROR, "session not found");
+        }
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
@@ -394,5 +401,35 @@ public class BonusGameService {
         return puzzles.stream().sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
                 .map(PuzzleItemWithSessionCreateDate::getSessionCreateDate)
                 .findFirst().orElse(null);
+    }
+
+    private BonusGameBuyStatus getByInvoice(UserSessionRedis session) {
+        var invoice = invoiceRepository.get(session.getInvoiceId());
+        if (invoice == null) {
+            log.error("onMessage: invoice is null, session={}", session);
+            return new BonusGameBuyStatus(Status.ERROR, "invoice not found");
+        }
+        if (InvoiceStatus.COMPLETE.equals(invoice.getStatus())) {
+            return new BonusGameBuyStatus(Status.OK, session.getUuid());
+        } else if (InvoiceStatus.ERROR.equals(invoice.getStatus())) {
+            return new BonusGameBuyStatus(Status.ERROR, "invoice error");
+        } else {
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        }
+    }
+
+    private BonusGameBuyStatus getBuyStatusByReg(UserSessionRedis session) {
+        var req = purchaseClient.invoiceRegistrationRequestOps()
+                .get(session.getRegistrationRequestId(), session.getMobile());
+        InvoiceRequestStatus status = req.getStatus();
+        if (status == InvoiceRequestStatus.NEW) {
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        } else if (status == InvoiceRequestStatus.OK) {
+            session.setInvoiceId(req.getInvoiceId());
+            userSessionRedisRepository.save(session.getUserId(), session.getUuid(), session);
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        } else {
+            return new BonusGameBuyStatus(Status.ERROR, session.getUuid());
+        }
     }
 }
