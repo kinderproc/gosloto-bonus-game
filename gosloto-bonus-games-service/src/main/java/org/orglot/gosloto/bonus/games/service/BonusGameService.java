@@ -273,30 +273,6 @@ public class BonusGameService {
         return true;
     }
 
-    public List<BonusGameCollection> getUserCollection(Long userId) {
-        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
-        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream().collect(Collectors.groupingBy(s -> s.getPuzzleId()));
-        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
-        if (map.keySet().size() > 0) {
-            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
-        }
-
-        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
-                    BonusGameCollection collection = new BonusGameCollection();
-                    collection.setCreateDate(getCreationDate(entry.getValue()));
-                    collection.setPuzzleItems(entry.getValue().stream()
-                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
-                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
-                            .collect(Collectors.toList()));
-                    collection.setPuzzleID(entry.getKey());
-                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
-                    return collection;
-                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
-
-        return list;
-    }
-
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
         var cachedNominal =
                 userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
@@ -362,8 +338,38 @@ public class BonusGameService {
         return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
     }
 
+    public List<BonusGameCollection> getUserCollection(Long userId) {
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllPuzzleWithOtherBonusTables();
+        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream()
+                .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
+        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
+        //puzzleRepository.findAll().forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        if (map.keySet().size() > 0) {
+            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        }
+        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
+                    BonusGameCollection collection = new BonusGameCollection();
+                    collection.setCreateDate(getCreationDate(entry.getValue()));
+                    collection.setPuzzleItems(entry.getValue().stream()
+                            .filter(item -> item.getUserId().equals(userId) &&
+                                    List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+                                            .contains(item.getSessionState()))
+                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
+                            .collect(Collectors.toList()));
+                    collection.setPuzzleID(entry.getKey());
+                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
+                    return collection;
+                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+
+        return list;
+    }
+
     private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
-        return puzzles.stream().sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
+        return puzzles.stream()
+                .filter(p -> Objects.nonNull(p.getSessionCreateDate()))
+                .sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
                 .map(PuzzleItemWithSessionCreateDate::getSessionCreateDate)
                 .findFirst().orElse(null);
     }
