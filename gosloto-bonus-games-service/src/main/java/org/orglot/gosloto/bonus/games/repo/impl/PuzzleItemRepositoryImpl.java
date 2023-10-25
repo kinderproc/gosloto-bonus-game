@@ -37,8 +37,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     public List<PuzzleItem> findAllByUserNotUsed(Long userId, Game game) {
         return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserNotCompleted,
                 Map.of("user_id", userId,
-                        "game_type", game.name(),
-                        "limit", ITEMS_SIZE * (PUZZLE_SIZE - 1) + 1),
+                        "game_type", game.name()),
                 new PuzzleItemRowMapper());
     }
 
