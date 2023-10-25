@@ -15,9 +15,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 
-import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.ITEMS_SIZE;
-import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.PUZZLE_SIZE;
-
 @Component
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
