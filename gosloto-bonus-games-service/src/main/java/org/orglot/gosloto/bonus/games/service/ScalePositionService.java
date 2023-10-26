@@ -26,12 +26,10 @@ public class ScalePositionService {
     private final Map<String, Integer> NOMINAL_MAP = new LinkedHashMap<>();
 
     private final ScalePositionRepository scalePositionRepository;
-    private final UserSessionService userSessionService;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final PuzzleItemService puzzleItemService;
 
     public ScalePositionService(ScalePositionRepository scalePositionRepository,
-                                UserSessionService userSessionService,
                                 UserPuzzleItemRedisRepository userPuzzleItemRedisRepository,
                                 PuzzleItemService puzzleItemService) {
         NOMINAL_MAP.put("7,8,9,12,13", 3);
@@ -39,7 +37,6 @@ public class ScalePositionService {
         NOMINAL_MAP.put("2,3,4,6,10,11,15,16,20,22,23,24", 30);
         NOMINAL_MAP.put("1,5,21,25", 90);
         this.scalePositionRepository = scalePositionRepository;
-        this.userSessionService = userSessionService;
         this.userPuzzleItemRedisRepository = userPuzzleItemRedisRepository;
         this.puzzleItemService = puzzleItemService;
     }
