@@ -7,6 +7,7 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -63,7 +64,7 @@ public class PuzzleItemService {
         int j = 1;
         for (int i = 0; i < size; i++) {
             if (possibleItems.size() > i) {
-                PuzzleItem item = possibleItems.get(i).get(getRandomPuzzleItemsId().get(i));
+                PuzzleItem item = getRandomPuzzleItemsId(possibleItems.get(i), i);
                 puzzleItems.add(item);
                 possibleItems.get(i).remove(item);
                 notUsed.addAll(possibleItems.get(i));
@@ -87,14 +88,20 @@ public class PuzzleItemService {
     /**
      * Создает лист с номерами рандомных пазлов для каждой позиции бонусной игры.
      */
-    private List<Integer> getRandomPuzzleItemsId() {
+    private PuzzleItem getRandomPuzzleItemsId(List<PuzzleItem> puzzleItems, int i) {
         var random = new Random();
         return NOMINAL_MAP.keySet()
                 .stream()
+                .skip(i)
+                .findFirst()
                 .map(k -> {
-                    var strings = k.split(",");
-                    var randomIndex = random.nextInt(strings.length);
-                    return Integer.parseInt(strings[randomIndex]) - 1;
-                }).toList();
+                    var strings = Arrays.asList(k.split(","));
+                    var items = puzzleItems.stream()
+                            .filter(puzzleItem -> strings.contains(puzzleItem.getPuzzleItemId()
+                                    .split("_")[1]))
+                            .toList();
+                    var randomIndex = random.nextInt(items.size());
+                    return items.get(randomIndex);
+                }).orElse(null);
     }
 }
