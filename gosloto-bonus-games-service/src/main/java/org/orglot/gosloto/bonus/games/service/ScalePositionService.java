@@ -13,13 +13,22 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ScalePositionService {
+
+    private static final Map<String, Integer> NOMINAL_MAP = Map.of(
+            "7,8,9,12,13", 3,
+            "14,17,18,19", 9,
+            "2,3,4,6,10,11,15,16,20,22,23,24", 30,
+            "1,5,21,25", 90);
 
     private final ScalePositionRepository scalePositionRepository;
     private final UserSessionService userSessionService;
@@ -44,7 +53,7 @@ public class ScalePositionService {
             ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
             scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
         }
-
+        scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
         userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
         return ScalePositionsEnrichedPuzzleItem.builder()
@@ -75,11 +84,16 @@ public class ScalePositionService {
 
     private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, List<PuzzleItem> possibleItems) {
         ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
-        item.setPrice(scalePosition.getPrice());
         item.setNominalID(scalePosition.getId());
 
         if (possibleItems != null && possibleItems.size() > 0) {
             var puzzleItem = possibleItems.get(new Random().nextInt(possibleItems.size()));
+            var numberPuzzle = puzzleItem.getPuzzleItemId().split("_")[1];
+            NOMINAL_MAP.keySet().forEach(key -> {
+                if (Arrays.asList(key.split(",")).contains(numberPuzzle)) {
+                    item.setPrice(NOMINAL_MAP.get(key));
+                }
+            });
             item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
             item.setUrl(puzzleItem.getUrl());
             possibleItems.remove(puzzleItem);
