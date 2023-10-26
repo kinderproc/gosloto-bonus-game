@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
@@ -9,18 +8,30 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class PuzzleItemService {
     public static final Integer ITEMS_SIZE = 25;
     public static final Integer PUZZLE_SIZE = 3;
 
+    private final Map<String, Integer> NOMINAL_MAP = new LinkedHashMap<>();
+
     private final PuzzleItemRepository puzzleItemRepository;
+
+    public PuzzleItemService(PuzzleItemRepository puzzleItemRepository) {
+        NOMINAL_MAP.put("7,8,9,12,13", 3);
+        NOMINAL_MAP.put("14,17,18,19", 9);
+        NOMINAL_MAP.put("2,3,4,6,10,11,15,16,20,22,23,24", 30);
+        NOMINAL_MAP.put("1,5,21,25", 90);
+        this.puzzleItemRepository = puzzleItemRepository;
+    }
 
     public PuzzleItem findById(String id) {
         return puzzleItemRepository.findById(id);
@@ -30,20 +41,29 @@ public class PuzzleItemService {
         var possiblePuzzleItems = puzzleItemRepository.findAllByUserNotUsed(userId, game);
 
         List<List<PuzzleItem>> possibleItems = possiblePuzzleItems.stream()
-                .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId)).values()
+                .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId))
+                .values()
                 .stream()
+                .peek(list -> list.sort(Comparator.comparingInt(puzzleItem -> {
+                    var puzzleItemId = puzzleItem.getPuzzleItemId();
+                    var id = Integer.parseInt(puzzleItemId.split("_")[1]);
+                    if (id != -1) {
+                        return id;
+                    }
+                    return 0;
+                })))
                 .toList();
 
-        List<PuzzleItem> limitItems = possibleItems.stream().limit(PUZZLE_SIZE).flatMap(Collection::stream).collect(Collectors.toList());
-        List<PuzzleItem> otherItems = possibleItems.stream().skip(PUZZLE_SIZE).flatMap(Collection::stream).collect(Collectors.toList());
+        List<PuzzleItem> otherItems = possibleItems.stream()
+                .flatMap(Collection::stream)
+                .collect(Collectors.toList());
 
-        // Выбираем или из 3 пазлов если хватает айтемов или из большего кол-ва
         List<PuzzleItem> puzzleItems = new ArrayList<>();
         List<PuzzleItem> notUsed = new ArrayList<>();
         int j = 1;
         for (int i = 0; i < size; i++) {
-            if (possibleItems.size() > i && PUZZLE_SIZE > i) {
-                PuzzleItem item = possibleItems.get(i).get(new Random().nextInt(possibleItems.get(i).size()));
+            if (possibleItems.size() > i) {
+                PuzzleItem item = possibleItems.get(i).get(getRandomPuzzleItemsId().get(i));
                 puzzleItems.add(item);
                 possibleItems.get(i).remove(item);
                 notUsed.addAll(possibleItems.get(i));
@@ -62,5 +82,19 @@ public class PuzzleItemService {
             }
         }
         return puzzleItems;
+    }
+
+    /**
+     * Создает лист с номерами рандомных пазлов для каждой позиции бонусной игры.
+     */
+    private List<Integer> getRandomPuzzleItemsId() {
+        var random = new Random();
+        return NOMINAL_MAP.keySet()
+                .stream()
+                .map(k -> {
+                    var strings = k.split(",");
+                    var randomIndex = random.nextInt(strings.length);
+                    return Integer.parseInt(strings[randomIndex]) - 1;
+                }).toList();
     }
 }

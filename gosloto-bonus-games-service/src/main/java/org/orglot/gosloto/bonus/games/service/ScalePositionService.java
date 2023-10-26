@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
@@ -15,25 +14,35 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ScalePositionService {
 
-    private static final Map<String, Integer> NOMINAL_MAP = Map.of(
-            "7,8,9,12,13", 3,
-            "14,17,18,19", 9,
-            "2,3,4,6,10,11,15,16,20,22,23,24", 30,
-            "1,5,21,25", 90);
+    private final Map<String, Integer> NOMINAL_MAP = new LinkedHashMap<>();
 
     private final ScalePositionRepository scalePositionRepository;
     private final UserSessionService userSessionService;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final PuzzleItemService puzzleItemService;
+
+    public ScalePositionService(ScalePositionRepository scalePositionRepository,
+                                UserSessionService userSessionService,
+                                UserPuzzleItemRedisRepository userPuzzleItemRedisRepository,
+                                PuzzleItemService puzzleItemService) {
+        NOMINAL_MAP.put("7,8,9,12,13", 3);
+        NOMINAL_MAP.put("14,17,18,19", 9);
+        NOMINAL_MAP.put("2,3,4,6,10,11,15,16,20,22,23,24", 30);
+        NOMINAL_MAP.put("1,5,21,25", 90);
+        this.scalePositionRepository = scalePositionRepository;
+        this.userSessionService = userSessionService;
+        this.userPuzzleItemRedisRepository = userPuzzleItemRedisRepository;
+        this.puzzleItemService = puzzleItemService;
+    }
 
     /**
      * Подбор пазла для всех имеющихся позиций шкалы
