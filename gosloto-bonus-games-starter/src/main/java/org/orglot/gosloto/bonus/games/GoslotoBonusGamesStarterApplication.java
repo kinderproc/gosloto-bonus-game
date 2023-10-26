@@ -1,11 +1,13 @@
 package org.orglot.gosloto.bonus.games;
 
+import org.orglot.gosloto.bonus.games.config.NominalConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication(exclude = {
         DataSourceAutoConfiguration.class,
@@ -13,6 +15,7 @@ import org.springframework.boot.autoconfigure.validation.ValidationAutoConfigura
         SecurityAutoConfiguration.class,
         RedisReactiveAutoConfiguration.class
 })
+@EnableConfigurationProperties(value = NominalConfig.class)
 public class GoslotoBonusGamesStarterApplication {
     public static void main(String[] args) {
         SpringApplication.run(GoslotoBonusGamesStarterApplication.class, args);

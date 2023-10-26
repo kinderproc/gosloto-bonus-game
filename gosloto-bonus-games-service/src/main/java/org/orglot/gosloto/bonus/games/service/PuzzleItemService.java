@@ -1,6 +1,8 @@
 package org.orglot.gosloto.bonus.games.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.bonus.games.config.NominalConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
@@ -9,30 +11,22 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PuzzleItemService {
     public static final Integer ITEMS_SIZE = 25;
     public static final Integer PUZZLE_SIZE = 3;
 
-    private final Map<String, Integer> NOMINAL_MAP = new LinkedHashMap<>();
-
     private final PuzzleItemRepository puzzleItemRepository;
-
-    public PuzzleItemService(PuzzleItemRepository puzzleItemRepository) {
-        NOMINAL_MAP.put("7,8,9,12,13", 3);
-        NOMINAL_MAP.put("14,17,18,19", 9);
-        NOMINAL_MAP.put("2,3,4,6,10,11,15,16,20,22,23,24", 30);
-        NOMINAL_MAP.put("1,5,21,25", 90);
-        this.puzzleItemRepository = puzzleItemRepository;
-    }
+    private final NominalConfig nominalConfig;
 
     public PuzzleItem findById(String id) {
         return puzzleItemRepository.findById(id);
@@ -41,6 +35,10 @@ public class PuzzleItemService {
     public List<PuzzleItem> getItemsForScale(Long userId, Game game, int size) {
         var possiblePuzzleItems = puzzleItemRepository.findAllByUserNotUsed(userId, game);
 
+        /*
+        Получает доступные пазлики с группировной по ip в полученной мапе. Все листы пазлов отсортированы по
+        возрастанию пазликов(1-ый, 2-ой и тд)
+         */
         List<List<PuzzleItem>> possibleItems = possiblePuzzleItems.stream()
                 .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId))
                 .values()
@@ -53,7 +51,7 @@ public class PuzzleItemService {
                     }
                     return 0;
                 })))
-                .toList();
+                .collect(Collectors.toList());
 
         List<PuzzleItem> otherItems = possibleItems.stream()
                 .flatMap(Collection::stream)
@@ -64,9 +62,17 @@ public class PuzzleItemService {
         int j = 1;
         for (int i = 0; i < size; i++) {
             if (possibleItems.size() > i) {
-                PuzzleItem item = getRandomPuzzleItemsId(possibleItems.get(i), i);
-                puzzleItems.add(item);
-                possibleItems.get(i).remove(item);
+                int finalI = i;
+                /*
+                перемешивает лист грпуппированных пазлов и пытается найти для каждой позиции хотя бы 1 пазл который не куплен
+                 */
+                Collections.shuffle(possibleItems);
+                var puzzleItem = possibleItems.stream()
+                        .map(item -> getRandomPuzzleItemsId(item, finalI))
+                        .filter(Objects::nonNull)
+                        .findFirst().orElse(null);
+                puzzleItems.add(puzzleItem);
+                possibleItems.get(i).remove(puzzleItem);
                 notUsed.addAll(possibleItems.get(i));
             } else {
                 if (notUsed.size() > 0) {
@@ -90,16 +96,19 @@ public class PuzzleItemService {
      */
     private PuzzleItem getRandomPuzzleItemsId(List<PuzzleItem> puzzleItems, int i) {
         var random = new Random();
-        return NOMINAL_MAP.keySet()
+        return nominalConfig.getNominal().keySet()
                 .stream()
                 .skip(i)
                 .findFirst()
                 .map(k -> {
-                    var strings = Arrays.asList(k.split(","));
+                    var strings = Arrays.asList(k.split("-"));
                     var items = puzzleItems.stream()
                             .filter(puzzleItem -> strings.contains(puzzleItem.getPuzzleItemId()
                                     .split("_")[1]))
                             .toList();
+                    if (items.size() == 0) {
+                        return null;
+                    }
                     var randomIndex = random.nextInt(items.size());
                     return items.get(randomIndex);
                 }).orElse(null);
