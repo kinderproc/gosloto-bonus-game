@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 public class ScalePositionRepositoryImpl implements ScalePositionRepository {
@@ -33,6 +34,13 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
     public ScalePosition findById(Long id) {
         return namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.findById,
                 Map.of("id", id),
+                new ScalePositionRowMapper());
+    }
+
+    @Override
+    public ScalePosition findByPrice(Integer price) {
+        return namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.findByPrice,
+                Map.of("price", price),
                 new ScalePositionRowMapper());
     }
 
