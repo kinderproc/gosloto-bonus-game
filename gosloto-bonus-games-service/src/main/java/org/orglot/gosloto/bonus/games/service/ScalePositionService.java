@@ -38,7 +38,8 @@ public class ScalePositionService {
      */
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
         Game game = Game.valueOf(gameType);
-        var scalePositions = scalePositionRepository.findByGameType(game);
+        var scalePositions = scalePositionRepository.findByGameType(game).stream()
+                .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList();
         List<PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game, scalePositions.size());
 
         List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
