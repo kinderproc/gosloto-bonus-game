@@ -18,5 +18,5 @@ public final class ScalePositionRepositorySql {
 
     public static final String findByPrice = """
             select * from scale_positions where price = :price
-            """;;
+            """;
 }
