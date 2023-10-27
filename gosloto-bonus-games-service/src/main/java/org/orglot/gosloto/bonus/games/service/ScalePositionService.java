@@ -47,9 +47,9 @@ public class ScalePositionService {
             ScalePosition scalePosition = scalePositions.get(i);
 
             ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
+            log.info("get scalePositionWithPuzzleItem: {}", scalePositionWithPuzzleItem);
             scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
         }
-        scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
         userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
         return ScalePositionsEnrichedPuzzleItem.builder()
