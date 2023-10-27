@@ -46,7 +46,7 @@ public class ScalePositionService {
         for (int i = 0; i < scalePositions.size(); i++) {
             ScalePosition scalePosition = scalePositions.get(i);
 
-            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(itemsForScale);
+            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(itemsForScale, game);
             scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
         }
         scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
@@ -78,7 +78,7 @@ public class ScalePositionService {
         return scalePositionRepository.findById(scalePositionId);
     }
 
-    private ScalePositionWithPuzzleItem fillScalePosition(List<PuzzleItem> possibleItems) {
+    private ScalePositionWithPuzzleItem fillScalePosition(List<PuzzleItem> possibleItems, Game game) {
         ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
 
         if (possibleItems != null && possibleItems.size() > 0) {
@@ -91,6 +91,9 @@ public class ScalePositionService {
             nominalProperties.getNominal().keySet().forEach(key -> {
                 if (Arrays.asList(key.split("-")).contains(numberPuzzle)) {
                     item.setPrice(nominalProperties.getNominal().get(key));
+                    var scalePosition = scalePositionRepository.findByPriceAndGame(
+                            nominalProperties.getNominal().get(key), game);
+                    item.setNominalID(scalePosition.getId());
                 }
             });
             item.setPuzzleItemId(puzzleItem.getPuzzleItemId());

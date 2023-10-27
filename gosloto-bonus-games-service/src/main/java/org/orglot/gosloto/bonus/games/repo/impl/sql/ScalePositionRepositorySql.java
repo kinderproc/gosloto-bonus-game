@@ -16,7 +16,7 @@ public final class ScalePositionRepositorySql {
             (:game_type, :price, :scale)
             """;
 
-    public static final String findByPrice = """
-            select * from scale_positions where price = :price
+    public static final String findByPriceAndGameType = """
+            select * from scale_positions where price = :price and gameType = :gameType
             """;
 }
