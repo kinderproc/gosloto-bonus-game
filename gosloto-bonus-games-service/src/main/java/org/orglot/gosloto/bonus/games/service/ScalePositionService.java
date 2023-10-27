@@ -46,10 +46,10 @@ public class ScalePositionService {
         for (int i = 0; i < scalePositions.size(); i++) {
             ScalePosition scalePosition = scalePositions.get(i);
 
-            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
-            log.info("get scalePositionWithPuzzleItem: {}", scalePositionWithPuzzleItem);
+            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(itemsForScale);
             scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
         }
+        scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
         userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
         return ScalePositionsEnrichedPuzzleItem.builder()
@@ -78,9 +78,8 @@ public class ScalePositionService {
         return scalePositionRepository.findById(scalePositionId);
     }
 
-    private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, List<PuzzleItem> possibleItems) {
+    private ScalePositionWithPuzzleItem fillScalePosition(List<PuzzleItem> possibleItems) {
         ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
-        item.setNominalID(scalePosition.getId());
 
         if (possibleItems != null && possibleItems.size() > 0) {
             var puzzleItem = possibleItems.get(new Random().nextInt(possibleItems.size()));
