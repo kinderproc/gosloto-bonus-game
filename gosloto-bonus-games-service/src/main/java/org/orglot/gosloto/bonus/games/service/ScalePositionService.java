@@ -5,10 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
-import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
+import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.springframework.stereotype.Service;
@@ -90,7 +90,7 @@ public class ScalePositionService {
             var numberPuzzle = puzzleItem.getPuzzleItemId().split("_")[1];
             nominalProperties.getNominal().keySet().forEach(key -> {
                 if (Arrays.asList(key.split("-")).contains(numberPuzzle)) {
-                    item.setPrice(nominalConfig.getNominal().get(key));
+                    item.setPrice(nominalProperties.getNominal().get(key));
                 }
             });
             item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
