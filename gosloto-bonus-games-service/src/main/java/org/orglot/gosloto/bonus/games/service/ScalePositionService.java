@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
-import org.orglot.gosloto.bonus.games.config.NominalConfig;
+import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
@@ -28,7 +28,7 @@ public class ScalePositionService {
     private final ScalePositionRepository scalePositionRepository;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final PuzzleItemService puzzleItemService;
-    private final NominalConfig nominalConfig;
+    private final NominalProperties nominalProperties;
 
     /**
      * Подбор пазла для всех имеющихся позиций шкалы
@@ -88,7 +88,7 @@ public class ScalePositionService {
             }
             // сеттит цену пазла на основе конфига.
             var numberPuzzle = puzzleItem.getPuzzleItemId().split("_")[1];
-            nominalConfig.getNominal().keySet().forEach(key -> {
+            nominalProperties.getNominal().keySet().forEach(key -> {
                 if (Arrays.asList(key.split("-")).contains(numberPuzzle)) {
                     item.setPrice(nominalConfig.getNominal().get(key));
                 }

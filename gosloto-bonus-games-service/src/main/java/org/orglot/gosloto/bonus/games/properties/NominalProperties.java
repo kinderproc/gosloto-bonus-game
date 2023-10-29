@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.config;
+package org.orglot.gosloto.bonus.games.properties;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -11,7 +11,7 @@ import java.util.Map;
  */
 @ConfigurationProperties(prefix = "bonus")
 @Data
-public class NominalConfig {
+public class NominalProperties {
 
     private Map<String, Integer> nominal = new LinkedHashMap<>();
 }

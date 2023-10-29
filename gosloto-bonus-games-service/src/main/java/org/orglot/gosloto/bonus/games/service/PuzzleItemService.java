@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.config.NominalConfig;
+import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
@@ -26,7 +26,7 @@ public class PuzzleItemService {
     public static final Integer PUZZLE_SIZE = 3;
 
     private final PuzzleItemRepository puzzleItemRepository;
-    private final NominalConfig nominalConfig;
+    private final NominalProperties nominalProperties;
 
     public PuzzleItem findById(String id) {
         return puzzleItemRepository.findById(id);
@@ -96,7 +96,7 @@ public class PuzzleItemService {
      */
     private PuzzleItem getRandomPuzzleItemsId(List<PuzzleItem> puzzleItems, int i) {
         var random = new Random();
-        return nominalConfig.getNominal().keySet()
+        return nominalProperties.getNominal().keySet()
                 .stream()
                 .skip(i)
                 .findFirst()

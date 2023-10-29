@@ -1,6 +1,6 @@
 package org.orglot.gosloto.bonus.games;
 
-import org.orglot.gosloto.bonus.games.config.NominalConfig;
+import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration;
@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         SecurityAutoConfiguration.class,
         RedisReactiveAutoConfiguration.class
 })
-@EnableConfigurationProperties(value = NominalConfig.class)
+@EnableConfigurationProperties(value = NominalProperties.class)
 public class GoslotoBonusGamesStarterApplication {
     public static void main(String[] args) {
         SpringApplication.run(GoslotoBonusGamesStarterApplication.class, args);
