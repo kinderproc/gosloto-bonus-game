@@ -22,8 +22,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PuzzleItemService {
-    public static final Integer ITEMS_SIZE = 25;
-    public static final Integer PUZZLE_SIZE = 3;
 
     private final PuzzleItemRepository puzzleItemRepository;
     private final NominalProperties nominalProperties;
