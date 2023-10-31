@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.18.3</version>
+        <version>1.0.18.4</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -57,7 +57,16 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-purchase-models</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-games</artifactId>
+            <version>1.0.21.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
