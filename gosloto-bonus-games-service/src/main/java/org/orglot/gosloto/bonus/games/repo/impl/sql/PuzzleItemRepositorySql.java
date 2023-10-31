@@ -30,7 +30,7 @@ public final class PuzzleItemRepositorySql {
                     from users_sessions se
                     where pi.puzzle_item_id = se.puzzle_item_id
                       and se.user_id = :user_id)
-            order by item_count asc limit :limit
+            order by item_count asc
             """;
 
     public static final String findById = """
