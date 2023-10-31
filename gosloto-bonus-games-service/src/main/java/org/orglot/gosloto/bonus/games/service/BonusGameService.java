@@ -279,7 +279,8 @@ public class BonusGameService {
         if (cachedNominal != null) {
             return cachedNominal.stream()
                     .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .orElse(null);
         }
         return null;
     }
@@ -335,7 +336,40 @@ public class BonusGameService {
         }
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
-        return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
+
+        var sortedList = scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
+                .stream()
+                .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
+                .toList();
+        return BonusGame.buildBonusGameWithScalePositions(sortedList);
+    }
+
+    public List<BonusGameCollection> getUserCollection(Long userId) {
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllPuzzleWithOtherBonusTables();
+        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream()
+                .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
+        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
+        //puzzleRepository.findAll().forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        if (map.keySet().size() > 0) {
+            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
+        }
+        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
+                    BonusGameCollection collection = new BonusGameCollection();
+                    collection.setCreateDate(getCreationDate(entry.getValue()));
+                    collection.setPuzzleItems(entry.getValue().stream()
+                            .filter(item -> item.getUserId().equals(userId) &&
+                                    List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+                                            .contains(item.getSessionState()))
+                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
+                            .collect(Collectors.toList()));
+                    collection.setPuzzleID(entry.getKey());
+                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
+                    return collection;
+                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+
+        return list;
     }
 
     public List<BonusGameCollection> getUserCollection(Long userId) {

@@ -15,9 +15,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 
-import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.ITEMS_SIZE;
-import static org.orglot.gosloto.bonus.games.service.PuzzleItemService.PUZZLE_SIZE;
-
 @Component
 public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
@@ -37,8 +34,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     public List<PuzzleItem> findAllByUserNotUsed(Long userId, Game game) {
         return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserNotCompleted,
                 Map.of("user_id", userId,
-                        "game_type", game.name(),
-                        "limit", ITEMS_SIZE * (PUZZLE_SIZE - 1) + 1),
+                        "game_type", game.name()),
                 new PuzzleItemRowMapper());
     }
 
