@@ -8,12 +8,16 @@ import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
+import org.orglot.gosloto.bonus.games.properties.NominalProperties;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 @Slf4j
@@ -22,9 +26,9 @@ import java.util.Random;
 public class ScalePositionService {
 
     private final ScalePositionRepository scalePositionRepository;
-    private final UserSessionService userSessionService;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final PuzzleItemService puzzleItemService;
+    private final NominalProperties nominalProperties;
 
     /**
      * Подбор пазла для всех имеющихся позиций шкалы
@@ -34,17 +38,18 @@ public class ScalePositionService {
      */
     public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
         Game game = Game.valueOf(gameType);
-        var scalePositions = scalePositionRepository.findByGameType(game);
+        var scalePositions = scalePositionRepository.findByGameType(game).stream()
+                .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList();
         List<PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game, scalePositions.size());
 
         List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
         for (int i = 0; i < scalePositions.size(); i++) {
             ScalePosition scalePosition = scalePositions.get(i);
 
-            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
+            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(itemsForScale, game);
             scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
         }
-
+        scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
         userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
         return ScalePositionsEnrichedPuzzleItem.builder()
@@ -73,13 +78,24 @@ public class ScalePositionService {
         return scalePositionRepository.findById(scalePositionId);
     }
 
-    private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, List<PuzzleItem> possibleItems) {
+    private ScalePositionWithPuzzleItem fillScalePosition(List<PuzzleItem> possibleItems, Game game) {
         ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
-        item.setPrice(scalePosition.getPrice());
-        item.setNominalID(scalePosition.getId());
 
         if (possibleItems != null && possibleItems.size() > 0) {
             var puzzleItem = possibleItems.get(new Random().nextInt(possibleItems.size()));
+            if (Objects.isNull(puzzleItem)) {
+                return new ScalePositionWithPuzzleItem();
+            }
+            // сеттит цену пазла на основе конфига.
+            var numberPuzzle = puzzleItem.getPuzzleItemId().split("_")[1];
+            nominalProperties.getNominal().keySet().forEach(key -> {
+                if (Arrays.asList(key.split("-")).contains(numberPuzzle)) {
+                    item.setPrice(nominalProperties.getNominal().get(key));
+                    var scalePosition = scalePositionRepository.findByPriceAndGame(
+                            nominalProperties.getNominal().get(key), game);
+                    item.setNominalID(scalePosition.getId());
+                }
+            });
             item.setPuzzleItemId(puzzleItem.getPuzzleItemId());
             item.setUrl(puzzleItem.getUrl());
             possibleItems.remove(puzzleItem);
