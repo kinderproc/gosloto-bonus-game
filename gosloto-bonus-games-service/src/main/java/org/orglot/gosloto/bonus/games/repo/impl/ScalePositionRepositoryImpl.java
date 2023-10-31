@@ -37,6 +37,13 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
     }
 
     @Override
+    public ScalePosition findByPriceAndGame(Integer price, Game game) {
+        return namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.findByPriceAndGameType,
+                Map.of("price", price, "gameType", game.name()),
+                new ScalePositionRowMapper());
+    }
+
+    @Override
     public int save(ScalePosition scalePosition) {
         return namedParameterJdbcTemplate.update(ScalePositionRepositorySql.save,
                 ScalePositionRowMapper.toSqlParameterSource(scalePosition));

@@ -279,7 +279,8 @@ public class BonusGameService {
         if (cachedNominal != null) {
             return cachedNominal.stream()
                     .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .orElse(null);
         }
         return null;
     }
@@ -335,7 +336,12 @@ public class BonusGameService {
         }
         var scalePositionsEnrichedPuzzleItem =
                 scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
-        return BonusGame.buildBonusGameWithScalePositions(scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList());
+
+        var sortedList = scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
+                .stream()
+                .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
+                .toList();
+        return BonusGame.buildBonusGameWithScalePositions(sortedList);
     }
 
     public List<BonusGameCollection> getUserCollection(Long userId) {

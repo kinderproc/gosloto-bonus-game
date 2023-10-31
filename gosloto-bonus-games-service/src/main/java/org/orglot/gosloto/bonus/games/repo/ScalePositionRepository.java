@@ -13,5 +13,7 @@ public interface ScalePositionRepository {
 
     ScalePosition findById(Long id);
 
+    ScalePosition findByPriceAndGame(Integer price, Game game);
+
     int save(ScalePosition scalePosition);
 }
