@@ -236,18 +236,19 @@ public class BonusGameService {
         }
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
+            log.error("get InstantPlayRequest: {}", request);
             waitingTicketCountClient.invalidate(session.getUserId(), true);
-            return new BonusGamePlayStatus(Status.ERROR, "error");
+            return new BonusGamePlayStatus(Status.ERROR, "request is null or status error");
         }
         Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
         if (ticket == null) {
-            return new BonusGamePlayStatus(Status.ERROR, "error");
+            return new BonusGamePlayStatus(Status.ERROR, "ticket is null");
         }
 
         if (InstantPlayRequest.Status.PENDING.equals(request.getStatus())) {
             if (request.isStale()) {
                 instantPlayRequestRepoitory.delete(request);
-                return new BonusGamePlayStatus(Status.ERROR, "error");
+                return new BonusGamePlayStatus(Status.ERROR, "request status pending");
             }
             return new BonusGamePlayStatus(Status.PENDING, sessionUUID);
         }
