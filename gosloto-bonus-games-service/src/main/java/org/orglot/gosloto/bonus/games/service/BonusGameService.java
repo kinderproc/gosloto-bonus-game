@@ -128,7 +128,7 @@ public class BonusGameService {
         if (scaleWithItem == null) {
             return new BonusGameBuyStatus(Status.ERROR, "nominal not found");
         }
-        if (StringUtils.isNotBlank(scaleWithItem.getPuzzleItemId())) {
+        if (StringUtils.isBlank(scaleWithItem.getPuzzleItemId())) {
             return new BonusGameBuyStatus(Status.ERROR, "puzzle item is null");
         }
 
