@@ -93,7 +93,7 @@ public class ScalePositionServiceTest {
         // mockPuzzles2 Есть пазлы подходящие только для одного номинала с id = 4
         s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L);
         assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
-        assertEquals(4, s.getScalePositionWithPuzzleItemList().size());
+        assertEquals(1, s.getScalePositionWithPuzzleItemList().size());
         assertEquals(1, s.getScalePositionWithPuzzleItemList().stream()
                 .filter(item -> StringUtils.isNotBlank(item.getUrl())).toList().size());
 
