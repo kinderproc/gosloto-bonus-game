@@ -11,8 +11,6 @@ import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
-import org.orglot.bonus.games.model.response.BonusGameCollection;
-import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.Status;
@@ -27,8 +25,6 @@ import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.model.Game;
-import org.orglot.gosloto.bonus.games.model.Puzzle;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -60,13 +56,10 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -134,6 +127,9 @@ public class BonusGameService {
         var scaleWithItem = getScaleWithItem(gameBuy);
         if (scaleWithItem == null) {
             return new BonusGameBuyStatus(Status.ERROR, "nominal not found");
+        }
+        if (StringUtils.isNotBlank(scaleWithItem.getPuzzleItemId())) {
+            return new BonusGameBuyStatus(Status.ERROR, "puzzle item is null");
         }
 
         var oldSession =
@@ -343,42 +339,6 @@ public class BonusGameService {
                 .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
                 .toList();
         return BonusGame.buildBonusGameWithScalePositions(sortedList);
-    }
-
-    public List<BonusGameCollection> getUserCollection(Long userId) {
-        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllPuzzleWithOtherBonusTables();
-        Map<Long, List<PuzzleItemWithSessionCreateDate>> map = puzzleItems.stream()
-                .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
-        Map<Long, Puzzle> dbPuzzles = new HashMap<>();
-        //puzzleRepository.findAll().forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
-        if (map.keySet().size() > 0) {
-            puzzleRepository.findByIds(map.keySet()).forEach(puzzle -> dbPuzzles.put(puzzle.getId(), puzzle));
-        }
-        List<BonusGameCollection> list = map.entrySet().stream().map(entry -> {
-                    BonusGameCollection collection = new BonusGameCollection();
-                    collection.setCreateDate(getCreationDate(entry.getValue()));
-                    collection.setPuzzleItems(entry.getValue().stream()
-                            .filter(item -> item.getUserId().equals(userId) &&
-                                    List.of(SessionState.COMPLETED, SessionState.EXPIRED)
-                                            .contains(item.getSessionState()))
-                            .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
-                            .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
-                            .collect(Collectors.toList()));
-                    collection.setPuzzleID(entry.getKey());
-                    collection.setPuzzleURL(dbPuzzles.get(entry.getKey()) != null ? dbPuzzles.get(entry.getKey()).getUrl() : null);
-                    return collection;
-                }).sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
-
-        return list;
-    }
-
-    private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
-        return puzzles.stream()
-                .filter(p -> Objects.nonNull(p.getSessionCreateDate()))
-                .sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
-                .map(PuzzleItemWithSessionCreateDate::getSessionCreateDate)
-                .findFirst().orElse(null);
     }
 
     private BonusGameBuyStatus getByInvoice(UserSessionRedis session) {

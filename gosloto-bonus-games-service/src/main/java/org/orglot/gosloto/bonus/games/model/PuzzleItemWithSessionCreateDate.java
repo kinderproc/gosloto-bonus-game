@@ -10,11 +10,9 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PuzzleItemWithSessionCreateDate {
-    private long scalePositionId;
     private String puzzleItemId;
     private Long puzzleId;
     private String url;
     private Date sessionCreateDate;
     private Long userId;
-    private SessionState sessionState;
 }

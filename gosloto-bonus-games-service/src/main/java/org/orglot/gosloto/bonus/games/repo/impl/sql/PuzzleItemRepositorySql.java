@@ -9,14 +9,6 @@ public final class PuzzleItemRepositorySql {
               and us.session_state in (:session_state)
             """;
 
-    public static final String findAllPuzzleWithOtherBonusTables = """
-            select pi.puzzle_item_id as puzzle_item_id, pi.url as url, us.create_date as session_create_date, 
-            us.session_state as session_state, user_id, p.id as puzzle_id
-            from users_sessions us
-                     left join puzzle_items pi on us.puzzle_item_id = pi.puzzle_item_id
-                     right join puzzle p on p.id = pi.puzzle_id
-            """;
-
     public static final String save = """
             insert into puzzle_items (puzzle_item_id, puzzle_id, url) values 
             (:puzzle_item_id, :puzzle_id, :url)
