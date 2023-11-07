@@ -14,7 +14,6 @@ public class PuzzleItemWithSessionCreateDateRowMapper implements RowMapper<Puzzl
         item.setPuzzleId(rs.getLong("puzzle_id"));
         item.setUrl(rs.getString("url"));
         item.setSessionCreateDate(rs.getDate("session_create_date"));
-        item.setUserId(rs.getLong("user_id"));
         return item;
     }
 }

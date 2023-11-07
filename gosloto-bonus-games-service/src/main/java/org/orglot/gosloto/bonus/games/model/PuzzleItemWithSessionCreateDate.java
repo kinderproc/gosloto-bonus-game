@@ -14,5 +14,4 @@ public class PuzzleItemWithSessionCreateDate {
     private Long puzzleId;
     private String url;
     private Date sessionCreateDate;
-    private Long userId;
 }
