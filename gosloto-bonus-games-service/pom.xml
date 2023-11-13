@@ -74,6 +74,10 @@
             <version>STLT-10420-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-app-model</artifactId>
+                </exclusion>
+                <exclusion>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
@@ -95,7 +99,7 @@
                 </exclusion>
             </exclusions>
         </dependency>
-<!--        TODO не могу апнуть версию библиотеки, не работает-->
+        <!--        TODO не могу апнуть версию библиотеки, не работает-->
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-draw-client</artifactId>
