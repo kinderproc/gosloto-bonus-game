@@ -11,4 +11,6 @@ public interface PuzzleRepository {
     Puzzle findById(Long id);
 
     List<Puzzle> findByIds(Set<Long> ids);
+
+    List<Puzzle> findAll();
 }

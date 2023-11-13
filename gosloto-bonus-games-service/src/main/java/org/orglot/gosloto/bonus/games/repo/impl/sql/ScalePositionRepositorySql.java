@@ -15,5 +15,4 @@ public final class ScalePositionRepositorySql {
             values
             (:game_type, :price, :scale)
             """;
-
 }

@@ -6,7 +6,7 @@ public final class PuzzleItemRepositorySql {
             from users_sessions us
                      left join puzzle_items pi on us.puzzle_item_id = pi.puzzle_item_id
             where us.user_id = :user_id
-              and us.session_state = :session_state
+              and us.session_state in (:session_state)
             """;
 
     public static final String save = """
@@ -22,14 +22,10 @@ public final class PuzzleItemRepositorySql {
                     from users_sessions se
                     where pi.puzzle_item_id = se.puzzle_item_id
                       and se.user_id = :user_id)
-            order by item_count asc limit :limit
+            order by item_count asc
             """;
 
     public static final String findById = """
             select * from puzzle_items where puzzle_item_id = :puzzle_item_id
-            """;
-
-    public static final String findByIdIn = """
-            select * from puzzle_items where where puzzle_item_id in (:ids)
             """;
 }

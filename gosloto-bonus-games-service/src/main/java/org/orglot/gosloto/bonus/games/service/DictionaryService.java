@@ -11,7 +11,7 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.files.dto.files.UploadResponse;
-import org.springframework.beans.factory.annotation.Value;
+import org.orglot.gosloto.files.model.VirtualFileInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,29 +28,27 @@ public class DictionaryService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    @Value("${upload.picture.url:http://url/}")
-    private String pictureUrl;
-
     public Long uploadPuzzle(Game game, MultipartFile picture) {
-        UploadResponse response = filesFeignClient.upload(List.of(picture));
-        return puzzleRepository.save(new Puzzle(game, pictureUrl + response.getUuidMap().get(picture.getOriginalFilename()).toString()));
+        UploadResponse response = filesFeignClient.upload(List.of(picture), true);
+        log.info("response = {}", response);
+        VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
+        return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink()));
     }
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
-        Puzzle puzzle = puzzleRepository.findById(puzzleId);
-        UploadResponse response = filesFeignClient.upload(files);
-        var nameToUuidMap = response.getUuidMap();
+        UploadResponse response = filesFeignClient.upload(files, true);
         log.info("files size = {}", files.size());
         for (MultipartFile file: files) {
             String fileName = file.getOriginalFilename();
             log.info("fileName = {}", fileName);
             String puzzleItemId = puzzleId.toString().concat("_").concat(fileName.split("\\.")[0]);
 
+            VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(fileName));
+
             PuzzleItem item = new PuzzleItem();
             item.setPuzzleId(puzzleId);
             item.setPuzzleItemId(puzzleItemId);
-            item.setUrl(pictureUrl + nameToUuidMap.get(fileName).toString());
-
+            item.setUrl(fileInfo.getPublicLink());
             puzzleItemRepository.save(item);
         }
     }

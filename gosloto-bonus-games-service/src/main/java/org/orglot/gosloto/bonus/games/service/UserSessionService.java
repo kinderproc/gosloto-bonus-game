@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.stereotype.Service;
 
@@ -15,12 +16,29 @@ import java.util.UUID;
 public class UserSessionService {
     private final UsersSessionsRepository usersSessionsRepository;
 
-    public UUID createUserSession(BonusGameBuy gameBuy, String puzzleItemId, Long scalePositionId) {
-        UserSession userSession = new UserSession();
+    public UserSession findByUUID(UUID uuid) {
+        return usersSessionsRepository.findByUUID(uuid);
+    }
+
+    public UserSessionRedis fillRedisSession(BonusGameBuy gameBuy, String puzzleItemId, Long nominalID) {
+        UserSessionRedis userSession = new UserSessionRedis();
+        userSession.setUuid(UUID.randomUUID());
         userSession.setGameType(gameBuy.getGameType());
         userSession.setUserId(gameBuy.getUserId());
         userSession.setPuzzleItemId(puzzleItemId);
-        userSession.setScalePositionId(scalePositionId);
+        userSession.setScalePositionId(nominalID);
+        userSession.setMobile(gameBuy.getMobile());
+        return userSession;
+    }
+
+    public UUID createUserSession(UserSessionRedis rs, long ticketId) {
+        UserSession userSession = new UserSession();
+        userSession.setUuid(rs.getUuid());
+        userSession.setGameType(rs.getGameType());
+        userSession.setUserId(rs.getUserId());
+        userSession.setPuzzleItemId(rs.getPuzzleItemId());
+        userSession.setScalePositionId(rs.getScalePositionId());
+        userSession.setTicketId(ticketId);
         return usersSessionsRepository.createUserSession(userSession);
     }
 }
