@@ -6,6 +6,8 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.gosloto.ticket.client.TicketServiceClient;
+import org.oglot.gosloto.ticket.common.model.TicketDTO;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
@@ -20,7 +22,6 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayReques
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
-import org.orglot.gosloto.app.model.ticket.TicketService;
 import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
@@ -43,8 +44,6 @@ import org.orglot.gosloto.model.invoice.Source;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
-import org.orglot.gosloto.model.ticket.Ticket;
-import org.orglot.gosloto.model.ticket.TicketId;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestStatus;
@@ -75,7 +74,7 @@ public class BonusGameService {
     private final Gson gson = new Gson();
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
-    private final TicketService ticketService;
+    private final TicketServiceClient ticketService;
     private final WaitingTicketCountClient waitingTicketCountClient;
     private final PuzzleItemRepository puzzleItemRepository;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
@@ -97,7 +96,7 @@ public class BonusGameService {
      * Метод для получения информации о бонусной игре для указанного типа игры и идентификатора пользователя.
      * Если существует активная сессия пользователя для указанного типа игры и идентификатора пользователя,
      * и сессия была создана до текущей даты и времени, возвращает объект BonusGame с идентификатором сессии.
-     *
+     * <p>
      * Если не найдена активная сессия пользователя или сессия была создана после текущей даты и времени,
      * получает позиции шкалы и элементы пазла, связанные с указанным типом игры и идентификатором пользователя,
      * и возвращает объект BonusGame с полученными позициями шкалы и элементами пазла.
@@ -236,7 +235,7 @@ public class BonusGameService {
             waitingTicketCountClient.invalidate(session.getUserId(), true);
             return new BonusGamePlayStatus(Status.ERROR, "request is null or status error");
         }
-        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(userId, session.getTicketId(), true);
         if (ticket == null) {
             return new BonusGamePlayStatus(Status.ERROR, "ticket is null");
         }
@@ -258,7 +257,7 @@ public class BonusGameService {
         if (session == null) {
             return false;
         }
-        Ticket ticket = ticketService.getTicket(TicketId.of(session.getTicketId(), session.getUserId(), true));
+        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getTicketId(), session.getUserId(), true);
         if (ticket != null) {
             Integer prize = getTicketPrize(ticket);
             usersSessionsRepository.endUserSession(session.getUuid(), prize);
@@ -314,7 +313,7 @@ public class BonusGameService {
         return null;
     }
 
-    private Integer getTicketPrize(Ticket ticket) {
+    private Integer getTicketPrize(TicketDTO ticket) {
         InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
         waitingTicketCountClient.invalidate(ticket.getUserId(), true);
         return betData.getPrize();
