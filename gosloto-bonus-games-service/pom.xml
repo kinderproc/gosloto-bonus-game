@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.18.5</version>
+        <version>STLT-10420-SNASPHOT</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -71,8 +71,12 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-ticket-client</artifactId>
-            <version>1.0.21.0</version>
+            <version>STLT-10420-SNAPSHOT</version>
             <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-app-model</artifactId>
+                </exclusion>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-starter</artifactId>
@@ -95,7 +99,7 @@
                 </exclusion>
             </exclusions>
         </dependency>
-<!--        TODO не могу апнуть версию библиотеки, не работает-->
+        <!--        TODO не могу апнуть версию библиотеки, не работает-->
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-draw-client</artifactId>
