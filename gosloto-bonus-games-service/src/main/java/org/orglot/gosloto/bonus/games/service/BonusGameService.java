@@ -22,7 +22,6 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayReques
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
-import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -38,9 +37,9 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
+import org.orglot.gosloto.invoice.dto.Source;
 import org.orglot.gosloto.model.invoice.CustomerData;
 import org.orglot.gosloto.model.invoice.InvoiceStatus;
-import org.orglot.gosloto.model.invoice.Source;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
@@ -75,7 +74,6 @@ public class BonusGameService {
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketServiceClient ticketService;
-    private final WaitingTicketCountClient waitingTicketCountClient;
     private final PuzzleItemRepository puzzleItemRepository;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
     private final PuzzleRepository puzzleRepository;
@@ -232,7 +230,7 @@ public class BonusGameService {
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
             log.error("get InstantPlayRequest: {}", request);
-            waitingTicketCountClient.invalidate(session.getUserId(), true);
+            ticketService.waitingTicketOperations().invalidate(session.getUserId(), true);
             return new BonusGamePlayStatus(Status.ERROR, "request is null or status error");
         }
         TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(userId, session.getTicketId(), true);
@@ -315,7 +313,7 @@ public class BonusGameService {
 
     private Integer getTicketPrize(TicketDTO ticket) {
         InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
-        waitingTicketCountClient.invalidate(ticket.getUserId(), true);
+        ticketService.waitingTicketOperations().invalidate(ticket.getUserId(), true);
         return betData.getPrize();
     }
 

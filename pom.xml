@@ -14,7 +14,7 @@
 
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.0.19.5</version>
+    <version>STLT-11959-SNAPSHOT</version>
 
     <parent>
         <groupId>org.orglot</groupId>
