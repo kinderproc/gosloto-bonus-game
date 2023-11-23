@@ -39,6 +39,7 @@ public class BonusGameCollectionServiceTest {
                         new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl3", new Date())));
 
         var collection = bonusGameCollectionService.getUserCollection(1L);
+        assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(3, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
         assertEquals(1, collection.get(1).getPuzzleItems().size());
