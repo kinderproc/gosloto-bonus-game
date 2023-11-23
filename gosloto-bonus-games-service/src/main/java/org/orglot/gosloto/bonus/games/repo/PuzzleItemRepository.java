@@ -16,7 +16,5 @@ public interface PuzzleItemRepository {
 
     List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId);
 
-    List<PuzzleItemWithSessionCreateDate> findAllPuzzleWithOtherBonusTables();
-
     void save(PuzzleItem puzzleItem);
 }

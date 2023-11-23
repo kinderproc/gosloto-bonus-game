@@ -46,12 +46,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     }
 
     @Override
-    public List<PuzzleItemWithSessionCreateDate> findAllPuzzleWithOtherBonusTables() {
-        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllPuzzleWithOtherBonusTables,
-                new PuzzleItemWithSessionCreateDateRowMapper());
-    }
-
-    @Override
     public void save(PuzzleItem puzzleItem) {
         namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.save,
                 Map.of("puzzle_item_id", puzzleItem.getPuzzleItemId(),

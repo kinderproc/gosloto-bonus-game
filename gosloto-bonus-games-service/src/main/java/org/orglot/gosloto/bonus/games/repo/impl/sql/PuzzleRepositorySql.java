@@ -15,4 +15,7 @@ public class PuzzleRepositorySql {
     public static final String findByIds = """
             select * from puzzle where id in (:ids)
             """;
+    public static String findAll = """
+            select * from puzzle
+            """;
 }

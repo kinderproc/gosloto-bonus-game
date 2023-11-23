@@ -40,4 +40,9 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     public List<Puzzle> findByIds(Set<Long> ids) {
         return namedParameterJdbcTemplate.query(PuzzleRepositorySql.findByIds, Map.of("ids", ids), new PuzzleRowMapper());
     }
+
+    @Override
+    public List<Puzzle> findAll() {
+        return namedParameterJdbcTemplate.query(PuzzleRepositorySql.findAll, new PuzzleRowMapper());
+    }
 }
