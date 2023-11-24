@@ -32,6 +32,7 @@ public class BonusGameCollectionService {
                     BonusGameCollection collection = new BonusGameCollection();
                     collection.setPuzzleURL(puzzle.getUrl());
                     collection.setPuzzleID(puzzle.getId());
+                    collection.setGameType(puzzle.getGameType().name());
                     var items = itemsMap.get(puzzle.getId());
                     if (items != null) {
                         collection.setCreateDate(getCreationDate(items));
