@@ -43,7 +43,9 @@ public class BonusGameCollectionService {
                     }
                     return collection;
                 })
-                .sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .sorted(Comparator.comparing((BonusGameCollection s) -> s.getPuzzleItems() != null ?
+                                s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
+                        .thenComparing(BonusGameCollection::getPuzzleID, Comparator.nullsLast(Comparator.naturalOrder())))
                 .collect(Collectors.toList());
     }
 
