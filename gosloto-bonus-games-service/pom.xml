@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.19.7</version>
+        <version>1.0.19.8</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -55,6 +55,10 @@
                 <exclusion>
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-games</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.projectreactor.netty</groupId>
+                    <artifactId>reactor-netty</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
