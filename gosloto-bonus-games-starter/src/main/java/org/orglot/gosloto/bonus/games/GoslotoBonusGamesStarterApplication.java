@@ -7,6 +7,9 @@ import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
 import org.orglot.gosloto.bonus.games.properties.NominalProperties;
+import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
+import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
+import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration;
@@ -25,7 +28,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         GrpcClientMetricAutoConfiguration.class,
         GrpcServerMetricAutoConfiguration.class,
         GrpcServerAutoConfiguration.class,
-        GrpcServerFactoryAutoConfiguration.class
+        GrpcServerFactoryAutoConfiguration.class,
+        RabbitTracingAutoConfiguration.class,
+        GrpcTracingAutoConfiguration.class,
+        TracingBatchKafkaAutoConfiguration.class
+
 })
 @EnableConfigurationProperties(value = NominalProperties.class)
 public class GoslotoBonusGamesStarterApplication {

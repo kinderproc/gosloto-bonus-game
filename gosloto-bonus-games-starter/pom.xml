@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.19.8</version>
+        <version>1.0.19.9</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-starter</artifactId>
@@ -62,6 +62,20 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-tracing-starter</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-undertow</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.springframework.cloud</groupId>
+                    <artifactId>spring-cloud-starter-sleuth</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.springframework.cloud</groupId>
+                    <artifactId>spring-cloud-sleuth-otel-autoconfigure</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
