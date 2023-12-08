@@ -20,6 +20,7 @@ public class UserSessionRedis {
     private String mobile;
     private String registrationRequestId;
     private Long invoiceId;
+    private Integer price;
 
     public enum InvoiceStatus {
         NEW,

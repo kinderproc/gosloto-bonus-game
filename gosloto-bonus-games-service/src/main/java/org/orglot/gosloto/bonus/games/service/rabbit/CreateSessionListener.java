@@ -6,6 +6,8 @@ import org.orglot.gosloto.app.model.shop.games.instant.createsession.mq.CreateSe
 import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.orglot.gosloto.mq.message.MqObjectMessageListener;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class CreateSessionListener implements MqObjectMessageListener<CreateSessionMessage> {
     private final UserSessionService userSessionService;
     private final UserSessionRedisRepository userSessionRedisRepository;
+    private final LogRepository logRepository;
 
     @Override
     public void onMessage(CreateSessionMessage message) {
@@ -28,6 +31,9 @@ public class CreateSessionListener implements MqObjectMessageListener<CreateSess
                 if (userSessionRedis != null) {
                     if (userSessionService.findByUUID(userSessionRedis.getUuid()) == null) {
                         userSessionService.createUserSession(userSessionRedis, message.getTicketId());
+                        logRepository.log(new NewBonusGameSessionMessage(userSessionRedis.getUuid(), userSessionRedis.getGameType(),
+                                userSessionRedis.getPrice(), null, userSessionRedis.getUserId(),
+                                NewBonusGameSessionMessage.SessionState.CREATE));
                     }
                 } else {
                     log.error("onMessage: Empty userSessionRedis, message={}", message);

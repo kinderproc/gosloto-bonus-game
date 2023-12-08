@@ -135,5 +135,10 @@
             <artifactId>gosloto-model</artifactId>
             <version>1.0.3.4</version>
         </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-log</artifactId>
+            <version>STLT-12151-SNAPSHOT</version>
+        </dependency>
     </dependencies>
 </project>

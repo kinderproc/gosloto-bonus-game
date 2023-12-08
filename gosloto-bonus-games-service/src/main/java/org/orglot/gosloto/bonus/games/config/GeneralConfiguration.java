@@ -13,6 +13,7 @@ import org.orglot.gosloto.app.model.utils.DrawFetcher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
+import org.orglot.gosloto.components.log.kafka.KafkaConfig;
 import org.orglot.gosloto.draw.client.config.DrawClientConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
@@ -35,7 +36,7 @@ import org.springframework.orm.hibernate5.HibernateTemplate;
 //вероятно нужно пересмотреть подход
 @Import({GlobalModelClientConfiguration.class, PurchaseClientConfig.class, InvoiceRepositoryConfiguration.class,
         TicketConfiguration.class, WinnerConfiguration.class, DrawClientConfig.class,
-        WaitingTicketConfiguration.class, GoslotoMetricConfig.class})
+        WaitingTicketConfiguration.class, GoslotoMetricConfig.class, KafkaConfig.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties
