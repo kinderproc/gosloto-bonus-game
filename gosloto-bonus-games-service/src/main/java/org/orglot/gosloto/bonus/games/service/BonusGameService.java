@@ -270,9 +270,8 @@ public class BonusGameService {
             if (prize > 0) {
                 transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
                         Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
-                logRepository.log(new NewBonusGameSessionMessage(session.getUuid(), session.getGameType(),
-                        null, prize, session.getUserId(),
-                        NewBonusGameSessionMessage.SessionState.COMPLETED));
+                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(),
+                        null, prize, NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
         }
         return true;

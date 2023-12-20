@@ -31,9 +31,8 @@ public class CreateSessionListener implements MqObjectMessageListener<CreateSess
                 if (userSessionRedis != null) {
                     if (userSessionService.findByUUID(userSessionRedis.getUuid()) == null) {
                         userSessionService.createUserSession(userSessionRedis, message.getTicketId());
-                        logRepository.log(new NewBonusGameSessionMessage(userSessionRedis.getUuid(), userSessionRedis.getGameType(),
-                                userSessionRedis.getPrice(), null, userSessionRedis.getUserId(),
-                                NewBonusGameSessionMessage.SessionState.CREATE));
+                        logRepository.log(new NewBonusGameSessionMessage(userSessionRedis.getGameType(),
+                                userSessionRedis.getPrice(), null, NewBonusGameSessionMessage.SessionState.CREATE));
                     }
                 } else {
                     log.error("onMessage: Empty userSessionRedis, message={}", message);
