@@ -16,6 +16,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest(classes = BonusGameCollectionService.class)
 public class BonusGameCollectionServiceTest {
@@ -29,18 +30,28 @@ public class BonusGameCollectionServiceTest {
     @Test
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
-                .thenReturn(List.of(new Puzzle(1L, Game.SWEETS_CARNIVAL, "url1"),
+                .thenReturn(List.of(
                         new Puzzle(2L, Game.SWEETS_CARNIVAL, "url2"),
-                        new Puzzle(3L, Game.SWEETS_CARNIVAL, "url3")));
+                        new Puzzle(1L, Game.SWEETS_CARNIVAL, "url1"),
+                        new Puzzle(3L, Game.SWEETS_CARNIVAL, "url3"),
+                        new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4")));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
-                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("1_1", 1L, "itemUrl1", new Date()),
-                        new PuzzleItemWithSessionCreateDate("1_2", 1L, "itemUrl2", new Date()),
-                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl3", new Date())));
+                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3", new Date()),
+                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1", new Date()),
+                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2", new Date())));
 
         var collection = bonusGameCollectionService.getUserCollection(1L);
-        assertEquals(3, collection.size());
+        assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
+        assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
         assertEquals(1, collection.get(1).getPuzzleItems().size());
+        assertNull(collection.get(2).getPuzzleItems());
+        assertNull(collection.get(3).getPuzzleItems());
+
+        assertEquals(2L, collection.get(0).getPuzzleID());
+        assertEquals(3L, collection.get(1).getPuzzleID());
+        assertEquals(1L, collection.get(2).getPuzzleID());
+        assertEquals(4L, collection.get(3).getPuzzleID());
     }
 }

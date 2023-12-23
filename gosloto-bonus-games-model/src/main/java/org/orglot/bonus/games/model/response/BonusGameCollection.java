@@ -14,5 +14,6 @@ public class BonusGameCollection {
     private Date createDate;
     private Long puzzleID;
     private String puzzleURL;
+    private String gameType;
     private List<BonusGameCollectionItem> puzzleItems;
 }
