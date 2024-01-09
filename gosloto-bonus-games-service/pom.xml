@@ -135,5 +135,10 @@
             <artifactId>gosloto-model</artifactId>
             <version>1.0.3.4</version>
         </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-payout-client</artifactId>
+            <version>1.0.18.14</version>
+        </dependency>
     </dependencies>
 </project>

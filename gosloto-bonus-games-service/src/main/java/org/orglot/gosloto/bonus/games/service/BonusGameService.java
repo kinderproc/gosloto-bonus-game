@@ -20,7 +20,6 @@ import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
-import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
@@ -83,6 +82,7 @@ public class BonusGameService {
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final InvoiceRepository invoiceRepository;
     private final BetDataService betDataService;
+    private final TicketPrizeService ticketPrizeService;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -262,8 +262,7 @@ public class BonusGameService {
             Integer prize = getTicketPrize(ticket);
             usersSessionsRepository.endUserSession(session.getUuid(), prize);
             if (prize > 0) {
-                transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
-                        Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+                return ticketPrizeService.transferTicketPrize(ticket, bonusGameEnd.getMobile(), Origin.valueOf(bonusGameEnd.getOrigin()));
             }
         }
         return true;
