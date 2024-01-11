@@ -257,7 +257,7 @@ public class BonusGameService {
         if (session == null) {
             return false;
         }
-        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getTicketId(), session.getUserId(), true);
+        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getUserId(), session.getTicketId(), true);
         if (ticket != null) {
             Integer prize = getTicketPrize(ticket);
             usersSessionsRepository.endUserSession(session.getUuid(), prize);
