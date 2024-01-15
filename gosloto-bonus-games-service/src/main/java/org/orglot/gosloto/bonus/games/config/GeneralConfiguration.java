@@ -17,7 +17,7 @@ import org.orglot.gosloto.draw.client.config.DrawClientConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
-import org.orglot.gosloto.payout.client.config.PayoutClientConfig;
+import org.orglot.gosloto.payout.client.reactive.config.PayoutReactiveClientConfiguration;
 import org.orglot.gosloto.purchase.client.config.PurchaseClientConfig;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +36,7 @@ import org.springframework.orm.hibernate5.HibernateTemplate;
 //вероятно нужно пересмотреть подход
 @Import({GlobalModelClientConfiguration.class, PurchaseClientConfig.class, InvoiceRepositoryConfiguration.class,
         TicketConfiguration.class, WinnerConfiguration.class, DrawClientConfig.class,
-        WaitingTicketConfiguration.class, GoslotoMetricConfig.class, PayoutClientConfig.class})
+        WaitingTicketConfiguration.class, GoslotoMetricConfig.class, PayoutReactiveClientConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

@@ -9,6 +9,7 @@ import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.gosloto.bonus.games.api.mapper.BonusGameMapper;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
@@ -69,5 +70,10 @@ public class BonusGameController {
   @PostMapping("/end")
   boolean bonusGameEnd(@RequestBody BonusGameEnd bonusGameEnd) {
     return bonusGameService.endBonusGame(bonusGameEnd);
+  }
+
+  @GetMapping("/transfer/status")
+  BonusGameTransferStatus transferStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId) {
+    return bonusGameService.transferStatus(sessionUUID, userId);
   }
 }
