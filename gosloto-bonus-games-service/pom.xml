@@ -74,6 +74,10 @@
             <exclusions>
                 <exclusion>
                     <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-payout-models</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
                     <artifactId>gosloto-app-model</artifactId>
                 </exclusion>
                 <exclusion>
