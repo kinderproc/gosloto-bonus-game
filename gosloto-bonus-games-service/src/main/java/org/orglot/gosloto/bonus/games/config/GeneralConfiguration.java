@@ -9,7 +9,6 @@ import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
 import org.orglot.gosloto.components.log.kafka.KafkaConfig;
-import org.orglot.gosloto.draw.client.config.DrawClientConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
