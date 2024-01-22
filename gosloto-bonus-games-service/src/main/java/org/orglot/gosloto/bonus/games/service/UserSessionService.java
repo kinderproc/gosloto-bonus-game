@@ -20,7 +20,7 @@ public class UserSessionService {
         return usersSessionsRepository.findByUUID(uuid);
     }
 
-    public UserSessionRedis fillRedisSession(BonusGameBuy gameBuy, String puzzleItemId, Long nominalID) {
+    public UserSessionRedis fillRedisSession(BonusGameBuy gameBuy, String puzzleItemId, Long nominalID, Integer price) {
         UserSessionRedis userSession = new UserSessionRedis();
         userSession.setUuid(UUID.randomUUID());
         userSession.setGameType(gameBuy.getGameType());
@@ -28,6 +28,7 @@ public class UserSessionService {
         userSession.setPuzzleItemId(puzzleItemId);
         userSession.setScalePositionId(nominalID);
         userSession.setMobile(gameBuy.getMobile());
+        userSession.setPrice(price);
         return userSession;
     }
 
