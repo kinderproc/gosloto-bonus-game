@@ -32,6 +32,7 @@ public class BonusGameCollectionService {
                     BonusGameCollection collection = new BonusGameCollection();
                     collection.setPuzzleURL(puzzle.getUrl());
                     collection.setPuzzleID(puzzle.getId());
+                    collection.setGameType(puzzle.getGameType().name());
                     var items = itemsMap.get(puzzle.getId());
                     if (items != null) {
                         collection.setCreateDate(getCreationDate(items));
@@ -42,7 +43,9 @@ public class BonusGameCollectionService {
                     }
                     return collection;
                 })
-                .sorted(Comparator.comparing(BonusGameCollection::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .sorted(Comparator.comparing((BonusGameCollection s) -> s.getPuzzleItems() != null ?
+                                s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
+                        .thenComparing(BonusGameCollection::getPuzzleID, Comparator.nullsLast(Comparator.naturalOrder())))
                 .collect(Collectors.toList());
     }
 

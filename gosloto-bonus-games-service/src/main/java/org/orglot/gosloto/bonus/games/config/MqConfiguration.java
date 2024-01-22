@@ -54,6 +54,7 @@ public class MqConfiguration {
         rmla.setClientName(clientName);
         rmla.setListener(listener);
         rmla.setExchange(CreateSessionMessage.TYPE_NAME);
+        rmla.setPersistent(true);
         return rmla;
     }
 
