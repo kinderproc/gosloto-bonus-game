@@ -35,6 +35,8 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.commons.Origin;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
 import org.orglot.gosloto.invoice.dto.Source;
@@ -81,6 +83,7 @@ public class BonusGameService {
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final InvoiceRepository invoiceRepository;
     private final BetDataService betDataService;
+    private final LogRepository logRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -140,7 +143,7 @@ public class BonusGameService {
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
         UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
-                scaleWithItem.getNominalID());
+                scaleWithItem.getNominalID(), scaleWithItem.getPrice());
 
         List<BetData> bets = betDataService.getBetData(gameBuy, scaleWithItem.getPrice());
         Map<String, Object> extra = Map.of("v2", true, "bonusGameSessionUuid", userSession.getUuid().toString());
@@ -255,13 +258,18 @@ public class BonusGameService {
         if (session == null) {
             return false;
         }
-        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getTicketId(), session.getUserId(), true);
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return true;
+        }
+        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getUserId(), session.getTicketId(), true);
         if (ticket != null) {
             Integer prize = getTicketPrize(ticket);
             usersSessionsRepository.endUserSession(session.getUuid(), prize);
             if (prize > 0) {
                 transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
                         Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(),
+                        null, prize, NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
         }
         return true;

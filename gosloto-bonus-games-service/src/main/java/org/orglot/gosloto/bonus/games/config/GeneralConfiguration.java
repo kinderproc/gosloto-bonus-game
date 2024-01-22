@@ -8,7 +8,10 @@ import org.orglot.gosloto.app.model.game.model.GameSiteModel;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
+import org.orglot.gosloto.components.log.kafka.KafkaConfig;
+import org.orglot.gosloto.draw.client.config.DrawClientConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
+import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
 import org.orglot.gosloto.purchase.client.config.PurchaseClientConfig;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
@@ -28,7 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Import({GlobalModelClientConfiguration.class,
         PurchaseClientConfig.class,
         InvoiceRepositoryConfiguration.class,
-        TicketServiceClientConfiguration.class})
+        TicketServiceClientConfiguration.class, GoslotoMetricConfig.class, KafkaConfig.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

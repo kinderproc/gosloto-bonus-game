@@ -37,6 +37,7 @@ spring:
       username: finch_user_db2_gt
       password: xhr6sX62hrWxpMSb
 app:
+  name: gosloto-bonus-games
   redis:
     host: ${DRAW-REDIS-HOST:redis-draw-service.stoloto.gt}
     port: ${DRAW-REDIS-PORT:6379}
