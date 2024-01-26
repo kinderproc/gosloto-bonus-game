@@ -60,6 +60,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import static org.orglot.gosloto.payout.models.grpc.PayoutStatusGrpc.PENDING;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -282,11 +284,10 @@ public class BonusGameService {
 
         var payout = payoutClient.status(userId, session.getTicketId()).block();
 
-        return switch (payout.getStatus()) {
-            case OK -> new BonusGameTransferStatus(Status.OK);
-            case PENDING -> new BonusGameTransferStatus(Status.PENDING);
-            default -> new BonusGameTransferStatus(Status.ERROR, "error");
-        };
+        if (payout != null && payout.getStatus() == PENDING) {
+            return new BonusGameTransferStatus(Status.PENDING);
+        }
+        return new BonusGameTransferStatus(Status.OK);
     }
 
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
