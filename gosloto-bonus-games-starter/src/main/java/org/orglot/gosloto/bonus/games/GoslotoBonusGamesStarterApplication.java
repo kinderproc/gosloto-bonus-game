@@ -32,7 +32,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         RabbitTracingAutoConfiguration.class,
         GrpcTracingAutoConfiguration.class,
         TracingBatchKafkaAutoConfiguration.class
-
 })
 @EnableConfigurationProperties(value = NominalProperties.class)
 public class GoslotoBonusGamesStarterApplication {

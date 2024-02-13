@@ -23,7 +23,6 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayReques
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
-import org.orglot.gosloto.app.model.ticket.waiting.WaitingTicketCountClient;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -35,11 +34,13 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.commons.Origin;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
+import org.orglot.gosloto.invoice.dto.Source;
 import org.orglot.gosloto.model.invoice.CustomerData;
 import org.orglot.gosloto.model.invoice.InvoiceStatus;
-import org.orglot.gosloto.model.invoice.Source;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
@@ -77,13 +78,13 @@ public class BonusGameService {
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketServiceClient ticketService;
-    private final WaitingTicketCountClient waitingTicketCountClient;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final InvoiceRepository invoiceRepository;
     private final BetDataService betDataService;
     private final PayoutReactiveClient payoutClient;
+    private final LogRepository logRepository;
 
     @SuppressWarnings("serial")
     private final Type buyType = new TypeToken<Map<String, Integer>>() {
@@ -143,7 +144,7 @@ public class BonusGameService {
             return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
         UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
-                scaleWithItem.getNominalID());
+                scaleWithItem.getNominalID(), scaleWithItem.getPrice());
 
         List<BetData> bets = betDataService.getBetData(gameBuy, scaleWithItem.getPrice());
         Map<String, Object> extra = Map.of("v2", true, "bonusGameSessionUuid", userSession.getUuid().toString());
@@ -233,7 +234,7 @@ public class BonusGameService {
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
             log.error("get InstantPlayRequest: {}", request);
-            waitingTicketCountClient.invalidate(session.getUserId(), true);
+            ticketService.waitingTicketOperations().invalidate(session.getUserId(), true);
             return new BonusGamePlayStatus(Status.ERROR, "request is null or status error");
         }
         TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(userId, session.getTicketId(), true);
@@ -258,13 +259,18 @@ public class BonusGameService {
         if (session == null) {
             return false;
         }
-        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getTicketId(), session.getUserId(), true);
+        if (session.getSessionState() == SessionState.COMPLETED) {
+            return true;
+        }
+        TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(session.getUserId(), session.getTicketId(), true);
         if (ticket != null) {
             Integer prize = getTicketPrize(ticket);
             usersSessionsRepository.endUserSession(session.getUuid(), prize);
             if (prize > 0) {
                 transferBonusGamePrizePublisher.publish(new TransferBonusGamePrizeMessage(bonusGameEnd.getUserId(), session.getTicketId(),
                         Origin.valueOf(bonusGameEnd.getOrigin()), bonusGameEnd.getMobile()));
+                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(),
+                        null, prize, NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
         }
         return true;
@@ -336,7 +342,7 @@ public class BonusGameService {
 
     private Integer getTicketPrize(TicketDTO ticket) {
         InstantGameBetData betData = (InstantGameBetData) ticket.ticketData();
-        waitingTicketCountClient.invalidate(ticket.getUserId(), true);
+        ticketService.waitingTicketOperations().invalidate(ticket.getUserId(), true);
         return betData.getPrize();
     }
 
