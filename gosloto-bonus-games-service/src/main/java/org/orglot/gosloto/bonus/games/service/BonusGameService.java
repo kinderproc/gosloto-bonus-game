@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.Status;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
@@ -29,8 +30,6 @@ import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
-import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
-import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
@@ -45,6 +44,7 @@ import org.orglot.gosloto.model.invoice.InvoiceStatus;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
 import org.orglot.gosloto.model.purchase.PurchaseServiceType;
+import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
 import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestStatus;
@@ -61,6 +61,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import static org.orglot.gosloto.payout.models.grpc.PayoutStatusGrpc.PENDING;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -76,13 +78,12 @@ public class BonusGameService {
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketServiceClient ticketService;
-    private final PuzzleItemRepository puzzleItemRepository;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
-    private final PuzzleRepository puzzleRepository;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final InvoiceRepository invoiceRepository;
     private final BetDataService betDataService;
+    private final PayoutReactiveClient payoutClient;
     private final LogRepository logRepository;
 
     @SuppressWarnings("serial")
@@ -273,6 +274,26 @@ public class BonusGameService {
             }
         }
         return true;
+    }
+
+    public BonusGameTransferStatus transferStatus(UUID uuid, Long userId) {
+        UserSession session = usersSessionsRepository.findByUUID(uuid);
+        if (session == null) {
+            return new BonusGameTransferStatus(Status.ERROR, "session not found");
+        }
+        if (!session.getUserId().equals(userId)) {
+            return new BonusGameTransferStatus(Status.ERROR, "user");
+        }
+        if (session.getTicketId() == null) {
+            return new BonusGameTransferStatus(Status.ERROR, "ticket.notfound");
+        }
+
+        var payout = payoutClient.status(userId, session.getTicketId()).block();
+
+        if (payout != null && payout.getStatus() == PENDING) {
+            return new BonusGameTransferStatus(Status.PENDING);
+        }
+        return new BonusGameTransferStatus(Status.OK);
     }
 
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {

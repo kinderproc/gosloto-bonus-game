@@ -12,6 +12,7 @@ import org.orglot.gosloto.components.log.kafka.KafkaConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepositoryConfiguration;
+import org.orglot.gosloto.payout.client.reactive.config.PayoutReactiveClientConfiguration;
 import org.orglot.gosloto.purchase.client.config.PurchaseClientConfig;
 import org.orgloto.gosloto.global.model.client.GlobalModelClientConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,10 +28,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 //непонятно зачем таскать столько конфигов, чтоб получить конфиги по играм
 //вероятно нужно пересмотреть подход
-@Import({GlobalModelClientConfiguration.class,
-        PurchaseClientConfig.class,
-        InvoiceRepositoryConfiguration.class,
-        TicketServiceClientConfiguration.class, GoslotoMetricConfig.class, KafkaConfig.class})
+@Import({GlobalModelClientConfiguration.class, PurchaseClientConfig.class, InvoiceRepositoryConfiguration.class,
+        TicketServiceClientConfiguration.class, GoslotoMetricConfig.class, KafkaConfig.class, PayoutReactiveClientConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

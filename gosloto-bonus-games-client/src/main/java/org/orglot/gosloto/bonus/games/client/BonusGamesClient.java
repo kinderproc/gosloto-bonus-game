@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,5 +55,8 @@ public interface BonusGamesClient {
 
   @GetMapping("/api/v1/bonus-games/collection")
   List<BonusGameCollection> getUserCollection(@RequestParam("userId") Long userId);
+
+  @GetMapping("/transfer/status")
+  BonusGameTransferStatus transferStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId);
 
 }
