@@ -11,6 +11,7 @@ import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameStateOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.BonusGamesWithCode;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,8 +25,12 @@ import java.util.UUID;
 @FeignClient(name = "bonus-games", url = "${app.services.bonus-game.url}")
 public interface BonusGamesClient {
 
+  @Deprecated
   @GetMapping("/api/v1/bonus-games/available")
   AvailableBonusGames getAvailableBonusGames();
+
+  @GetMapping("/all")
+  BonusGamesWithCode getActiveBonusGames();
 
   @GetMapping("/api/v1/scale-positions/enriched-puzzle-item")
   ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(@RequestParam(value = "gameType") @NonNull String gameType,
