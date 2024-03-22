@@ -5,15 +5,15 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Map;
+import java.util.List;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BonusGamesWithCode {
+public class ActiveBonusGames {
     /**
-     * Список бонусных игр с соответствующими кодами (code)
+     * Список бонусных игр с параметрами
      */
-    private Map<String, Integer> bonusGamesWithCode;
+    private List<GameTypeResponse> games;
 }

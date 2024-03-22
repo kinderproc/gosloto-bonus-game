@@ -3,7 +3,7 @@ package org.orglot.gosloto.bonus.service;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.orglot.bonus.games.model.config.ModeTypeGameConfig;
+import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
@@ -120,7 +120,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
                 .thenReturn(null);
         Map<Integer, List<Integer>> expectedResult = Map.of(1, List.of(9), 2, List.of(27), 3, List.of(81));
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
-        var result = bonusGameService.getBonusGameStatesOrSessionUUID(gameType, userId);
+        var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId);
 
         assertEquals(gameConfig, result.getGameConfig());
 

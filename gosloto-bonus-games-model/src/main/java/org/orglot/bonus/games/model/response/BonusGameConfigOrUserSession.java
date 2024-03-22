@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.orglot.bonus.games.model.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +13,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class BonusGameStateOrUserSession {
+public class BonusGameConfigOrUserSession {
 
     /**
      * SessionUUID
@@ -27,18 +27,18 @@ public class BonusGameStateOrUserSession {
     private List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList;
 
     /**
-     * список позиций шкалы игры с подобранным элементом пазла
+     * Возможные конфигурации игры для выбора пользователем
      */
     private AbstractGameConfig gameConfig;
 
-    public static BonusGameStateOrUserSession buildWithSessionUUID(UUID sessionUUID) {
-        return BonusGameStateOrUserSession.builder()
+    public static BonusGameConfigOrUserSession buildWithSessionUUID(UUID sessionUUID) {
+        return BonusGameConfigOrUserSession.builder()
                 .sessionUUID(sessionUUID)
                 .build();
     }
 
-    public static BonusGameStateOrUserSession buildWithGameConfig(AbstractGameConfig gameConfig) {
-        return BonusGameStateOrUserSession.builder()
+    public static BonusGameConfigOrUserSession buildWithGameConfig(AbstractGameConfig gameConfig) {
+        return BonusGameConfigOrUserSession.builder()
                 .gameConfig(gameConfig)
                 //.scalePositionWithPuzzleItemList(scalePositions)
                 .build();

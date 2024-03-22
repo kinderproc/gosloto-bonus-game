@@ -1,6 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.states;
 
-import org.orglot.bonus.games.model.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 
 public interface GameStatesHandler {

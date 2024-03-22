@@ -7,16 +7,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.oglot.gosloto.ticket.common.model.TicketDTO;
-import org.orglot.bonus.games.model.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
-import org.orglot.bonus.games.model.response.BonusGameStateOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.Status;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
@@ -103,17 +103,17 @@ public class BonusGameService {
      * @param userId - идентификатор пользователя
      * @return UUID активной сессии или возможные ставки игры
      */
-    public BonusGameStateOrUserSession getBonusGameStatesOrSessionUUID(@NonNull String gameType, long userId) {
+    public BonusGameConfigOrUserSession getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
         var game = Game.valueOf(gameType);
         UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
-            return BonusGameStateOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
+            return BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
         }
         if (!isUserSessionExpired(userSession)) {
-            return BonusGameStateOrUserSession.buildWithSessionUUID(userSession.getUuid());
+            return BonusGameConfigOrUserSession.buildWithSessionUUID(userSession.getUuid());
         }
         usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
-        return BonusGameStateOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
+        return BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
     }
 
     /**

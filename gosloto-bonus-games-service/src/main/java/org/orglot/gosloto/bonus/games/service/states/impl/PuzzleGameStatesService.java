@@ -1,9 +1,9 @@
 package org.orglot.gosloto.bonus.games.service.states.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.orglot.bonus.games.model.config.AbstractGameConfig;
-import org.orglot.bonus.games.model.config.PuzzleTypeGameConfig;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;

@@ -1,8 +1,8 @@
 package org.orglot.gosloto.bonus.games.service.states.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.orglot.bonus.games.model.config.AbstractGameConfig;
-import org.orglot.bonus.games.model.config.ModeTypeGameConfig;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;

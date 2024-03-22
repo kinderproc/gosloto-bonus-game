@@ -4,13 +4,13 @@ import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.response.ActiveBonusGames;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
-import org.orglot.bonus.games.model.response.BonusGameStateOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
-import org.orglot.bonus.games.model.response.BonusGamesWithCode;
 import org.orglot.gosloto.bonus.games.api.mapper.BonusGameMapper;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
@@ -39,13 +39,13 @@ public class BonusGameController {
   }
 
   @GetMapping("/all")
-  public BonusGamesWithCode getActiveBonusGames() {
-    return bonusGameMapper.toMapWithCode(bonusGameService.getActiveBonusGames());
+  public ActiveBonusGames getActiveBonusGames() {
+    return bonusGameMapper.toActiveBonusGamesResponse(bonusGameService.getActiveBonusGames());
   }
 
   @GetMapping
-  public BonusGameStateOrUserSession getBonusGame(@RequestParam("userId") long userId, @RequestParam("gameType") String gameType) {
-    return bonusGameService.getBonusGameStatesOrSessionUUID(gameType, userId);
+  public BonusGameConfigOrUserSession getBonusGameConfig(@RequestParam("userId") long userId, @RequestParam("gameType") String gameType) {
+    return bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId);
   }
 
   @PostMapping("/buy")

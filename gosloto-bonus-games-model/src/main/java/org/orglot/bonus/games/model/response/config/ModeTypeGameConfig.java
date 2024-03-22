@@ -1,4 +1,4 @@
-package org.orglot.bonus.games.model.config;
+package org.orglot.bonus.games.model.response.config;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
