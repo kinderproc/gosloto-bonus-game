@@ -50,6 +50,7 @@ public class BetDataService {
             case LUCKY_CHARGE -> LUCKY_CHARGE_EXTRA.stream()
                     .filter(s -> Objects.equals(price, s.getBonusPrice()))
                     .findFirst().map(TochnoExtra::new).orElse(null);
+            default -> throw new IllegalStateException("Unexpected value: " + game);
         };
     }
 }

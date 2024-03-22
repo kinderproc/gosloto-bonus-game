@@ -1,0 +1,128 @@
+package org.orglot.gosloto.bonus.service;
+
+import org.gosloto.ticket.client.TicketServiceClient;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.orglot.bonus.games.model.config.ModeTypeGameConfig;
+import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
+import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
+import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
+import org.orglot.gosloto.app.model.utils.SiteSettings;
+import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.Puzzle;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
+import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
+import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
+import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
+import org.orglot.gosloto.bonus.games.service.BonusGameService;
+import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.ScalePositionService;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.states.impl.ModeGameStatesService;
+import org.orglot.gosloto.bonus.games.service.states.impl.PuzzleGameStatesService;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
+import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
+import org.orglot.gosloto.purchase.client.PurchaseClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+@EnableConfigurationProperties(value = GameConfigProperties.class)
+@SpringBootTest(classes = {BonusGameCollectionService.class, BonusGameService.class,
+        ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
+        UserSessionService.class, BetDataService.class, ModeGameStatesService.class, PuzzleGameStatesService.class})
+public class BonusGameConfigOrUserSessionCollectionServiceTest {
+    @Autowired
+    BonusGameCollectionService bonusGameCollectionService;
+    @Autowired
+    BonusGameService bonusGameService;
+
+    @MockBean
+    PuzzleRepository puzzleRepository;
+    @MockBean
+    PuzzleItemRepository puzzleItemRepository;
+    @MockBean
+    UsersSessionsRepository usersSessionsRepository;
+    @MockBean
+    PurchaseClient purchaseClient;
+    @MockBean
+    SiteSettings siteSettings;
+    @MockBean
+    ScalePositionRepository scalePositionRepository;
+    @MockBean
+    UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
+    @MockBean
+    InstantPlayRequestRepoitory instantPlayRequestRepoitory;
+    @MockBean
+    InstantPlayPublisher instantPlayPublisher;
+    @MockBean
+    TicketServiceClient ticketServiceClient;
+    @MockBean
+    TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
+    @MockBean
+    UserSessionRedisRepository userSessionRedisRepository;
+    @MockBean
+    InvoiceRepository invoiceRepository;
+    @MockBean
+    PayoutReactiveClient payoutReactiveClient;
+    @MockBean
+    LogRepository logRepository;
+
+    @Test
+    public void getUserCollectionTest() {
+        Mockito.when(puzzleRepository.findAll())
+                .thenReturn(List.of(
+                        new Puzzle(2L, Game.SWEETS_CARNIVAL, "url2"),
+                        new Puzzle(1L, Game.SWEETS_CARNIVAL, "url1"),
+                        new Puzzle(3L, Game.SWEETS_CARNIVAL, "url3"),
+                        new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4")));
+
+        Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
+                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3", new Date()),
+                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1", new Date()),
+                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2", new Date())));
+
+        var collection = bonusGameCollectionService.getUserCollection(1L);
+        assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
+        assertEquals(4, collection.size());
+        assertEquals(2, collection.get(0).getPuzzleItems().size());
+        assertEquals(1, collection.get(1).getPuzzleItems().size());
+        assertNull(collection.get(2).getPuzzleItems());
+        assertNull(collection.get(3).getPuzzleItems());
+
+        assertEquals(2L, collection.get(0).getPuzzleID());
+        assertEquals(3L, collection.get(1).getPuzzleID());
+        assertEquals(1L, collection.get(2).getPuzzleID());
+        assertEquals(4L, collection.get(3).getPuzzleID());
+    }
+
+    @Test
+    public void getBonusGameStates_SAPPER() {
+        var userId = 1L;
+        String gameType = "SAPPER";
+        Mockito.when(usersSessionsRepository.findByGameTypeAndSessionState(userId, Game.valueOf(gameType), SessionState.START))
+                .thenReturn(null);
+        Map<Integer, List<Integer>> expectedResult = Map.of(1, List.of(9), 2, List.of(27), 3, List.of(81));
+        var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
+        var result = bonusGameService.getBonusGameStatesOrSessionUUID(gameType, userId);
+
+        assertEquals(gameConfig, result.getGameConfig());
+
+    }
+}

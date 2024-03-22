@@ -3,7 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.orglot.gosloto.bonus.games.properties.NominalProperties;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.springframework.stereotype.Service;
 
@@ -22,10 +22,10 @@ public class PuzzleItemService {
     private final PuzzleItemRepository puzzleItemRepository;
     private final Map<Integer, List<Integer>> priceToPuzzleItems = new HashMap<>();
 
-    public PuzzleItemService(PuzzleItemRepository puzzleItemRepository, NominalProperties nominalProperties) {
+    public PuzzleItemService(PuzzleItemRepository puzzleItemRepository, GameConfigProperties gameConfigProperties) {
         this.puzzleItemRepository = puzzleItemRepository;
 
-        nominalProperties.getNominal().forEach((key, value) -> priceToPuzzleItems.put(value, Arrays.stream(key.split("-"))
+        gameConfigProperties.getNominal().forEach((key, value) -> priceToPuzzleItems.put(value, Arrays.stream(key.split("-"))
                 .map(Integer::valueOf).collect(Collectors.toList())));
     }
 

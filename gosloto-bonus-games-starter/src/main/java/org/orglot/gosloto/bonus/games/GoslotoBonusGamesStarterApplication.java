@@ -1,12 +1,6 @@
 package org.orglot.gosloto.bonus.games;
 
-import net.devh.boot.grpc.client.autoconfigure.GrpcClientAutoConfiguration;
-import net.devh.boot.grpc.client.autoconfigure.GrpcClientMetricAutoConfiguration;
-import net.devh.boot.grpc.client.autoconfigure.GrpcDiscoveryClientAutoConfiguration;
-import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
-import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
-import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
-import org.orglot.gosloto.bonus.games.properties.NominalProperties;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
@@ -23,17 +17,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         ValidationAutoConfiguration.class,
         SecurityAutoConfiguration.class,
         RedisReactiveAutoConfiguration.class,
-        GrpcClientAutoConfiguration.class,
-        GrpcDiscoveryClientAutoConfiguration.class,
-        GrpcClientMetricAutoConfiguration.class,
-        GrpcServerMetricAutoConfiguration.class,
-        GrpcServerAutoConfiguration.class,
-        GrpcServerFactoryAutoConfiguration.class,
         RabbitTracingAutoConfiguration.class,
         GrpcTracingAutoConfiguration.class,
         TracingBatchKafkaAutoConfiguration.class
 })
-@EnableConfigurationProperties(value = NominalProperties.class)
+@EnableConfigurationProperties(value = GameConfigProperties.class)
 public class GoslotoBonusGamesStarterApplication {
     public static void main(String[] args) {
         SpringApplication.run(GoslotoBonusGamesStarterApplication.class, args);

@@ -6,7 +6,7 @@ import org.mockito.Mockito;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
-import org.orglot.gosloto.bonus.games.properties.NominalProperties;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
@@ -27,7 +27,7 @@ import javax.annotation.PostConstruct;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@EnableConfigurationProperties(value = NominalProperties.class)
+@EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {ScalePositionService.class, PuzzleItemService.class})
 public class ScalePositionServiceTest {
     private final Map<Integer, List<Integer>> priceToPuzzleItems = new HashMap<>();
@@ -37,8 +37,7 @@ public class ScalePositionServiceTest {
     @Autowired
     private ScalePositionService scalePositionService;
     @Autowired
-    private NominalProperties nominalProperties;
-
+    private GameConfigProperties gameConfigProperties;
     @MockBean
     private PuzzleItemRepository puzzleItemRepository;
     @MockBean
@@ -48,7 +47,7 @@ public class ScalePositionServiceTest {
 
     @PostConstruct
     private void init() {
-        nominalProperties.getNominal().forEach((key, value) -> priceToPuzzleItems.put(value, Arrays.stream(key.split("-"))
+        gameConfigProperties.getNominal().forEach((key, value) -> priceToPuzzleItems.put(value, Arrays.stream(key.split("-"))
                 .map(Integer::valueOf).collect(Collectors.toList())));
     }
 

@@ -1,0 +1,21 @@
+package org.orglot.bonus.games.model.config;
+
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
+
+import java.util.List;
+
+@EqualsAndHashCode(callSuper = true)
+@Getter
+public class PuzzleTypeGameConfig extends AbstractGameConfig {
+    /**
+     * Список позиций шкалы игры с подобранным элементом пазла
+     */
+    private List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList;
+
+    public PuzzleTypeGameConfig(List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemListString, String gameType) {
+        super(gameType);
+        this.scalePositionWithPuzzleItemList = scalePositionWithPuzzleItemListString;
+    }
+}

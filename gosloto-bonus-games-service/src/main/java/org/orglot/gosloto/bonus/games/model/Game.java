@@ -1,12 +1,21 @@
 package org.orglot.gosloto.bonus.games.model;
 
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 @AllArgsConstructor
+@Getter
 public enum Game {
-    SWEETS_CARNIVAL("Карнавал сладостей"),
-    LUCKY_CHARGE("Заряд удачи");
-    // TREASURE_ISLAND("Остров сокровищ");
+    SWEETS_CARNIVAL("Карнавал сладостей", 3, true),
+    LUCKY_CHARGE("Заряд удачи", 4, true),
+    TREASURE_ISLAND("Остров сокровищ", 5, false),
+    SAPPER("Сапер", 1, true),
+    KUZMICH("Кузмич", 2, false);
 
     private String name;
+    private Integer code;
+    private boolean isActive;
+
 }

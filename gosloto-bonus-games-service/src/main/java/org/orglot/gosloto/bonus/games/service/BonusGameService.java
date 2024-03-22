@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.service;
 
-import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -8,12 +7,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.oglot.gosloto.ticket.common.model.TicketDTO;
+import org.orglot.bonus.games.model.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
-import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameStateOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.Status;
@@ -33,6 +33,7 @@ import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
+import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
 import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -50,12 +51,10 @@ import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
 import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestStatus;
 import org.springframework.stereotype.Service;
 
-import java.lang.reflect.Type;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -67,7 +66,7 @@ import static org.orglot.gosloto.payout.models.grpc.PayoutStatusGrpc.PENDING;
 @Service
 @RequiredArgsConstructor
 public class BonusGameService {
-    private static final List<String> GAMES = Arrays.stream(Game.values()).map(Enum::name).toList();
+    private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
 
     private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
@@ -85,39 +84,50 @@ public class BonusGameService {
     private final BetDataService betDataService;
     private final PayoutReactiveClient payoutClient;
     private final LogRepository logRepository;
+    private final List<GameStatesHandler> gameStatesHandlers;
 
-    @SuppressWarnings("serial")
-    private final Type buyType = new TypeToken<Map<String, Integer>>() {
-    }.getType();
-
+    @Deprecated
     public List<String> getAvailableBonusGames() {
-        return GAMES;
+        return ACTIVE_GAMES.stream().map(Enum::name).toList();
+    }
+
+    public List<Game> getActiveBonusGames() {
+        return ACTIVE_GAMES;
     }
 
     /**
-     * Метод для получения информации о бонусной игре для указанного типа игры и идентификатора пользователя.
-     * Если существует активная сессия пользователя для указанного типа игры и идентификатора пользователя,
-     * и сессия была создана до текущей даты и времени, возвращает объект BonusGame с идентификатором сессии.
-     * <p>
-     * Если не найдена активная сессия пользователя или сессия была создана после текущей даты и времени,
-     * получает позиции шкалы и элементы пазла, связанные с указанным типом игры и идентификатором пользователя,
-     * и возвращает объект BonusGame с полученными позициями шкалы и элементами пазла.
+     * Получение активной сессии пользователя по типу игры,
+     * в случае ее отсутствия - всех возможных ставок игры (режимов, доступных пазлов и т.п.)
      *
-     * @param gameType тип игры
-     * @param userId   идентификатор пользователя
-     * @return объект BonusGame
+     * @param gameType - название игры
+     * @param userId - идентификатор пользователя
+     * @return UUID активной сессии или возможные ставки игры
      */
-    public BonusGame getBonusGame(@NonNull String gameType, long userId) {
-        Game game = Game.valueOf(gameType);
+    public BonusGameStateOrUserSession getBonusGameStatesOrSessionUUID(@NonNull String gameType, long userId) {
+        var game = Game.valueOf(gameType);
         UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
-            return createSampleBonusGame(gameType, userId);
+            return BonusGameStateOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
         }
         if (!isUserSessionExpired(userSession)) {
-            return BonusGame.buildBonusGameWithSessionUUID(userSession.getUuid());
+            return BonusGameStateOrUserSession.buildWithSessionUUID(userSession.getUuid());
         }
         usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
-        return createSampleBonusGame(gameType, userId);
+        return BonusGameStateOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
+    }
+
+    /**
+     * Временное решение с хэндлерами далее для всех игр будет возвращаться только ModeTypeGameConfig
+     * @param gameType
+     * @param userId
+     * @return возможные ставки игры
+     */
+    private AbstractGameConfig getGameConfig(Game gameType, Long userId) {
+        var handler = gameStatesHandlers.stream()
+                .filter(h -> h.supportedGame(gameType))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Game type is not supported" + gameType));
+        return handler.getGameConfig(gameType, userId);
     }
 
     public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
@@ -352,21 +362,6 @@ public class BonusGameService {
                 .isBefore(LocalDateTime.now());
     }
 
-    private BonusGame createSampleBonusGame(@NonNull String gameType, long userId) {
-        var cached = userPuzzleItemRedisRepository.get(userId, Game.valueOf(gameType));
-        if (cached != null) {
-            return BonusGame.buildBonusGameWithScalePositions(cached);
-        }
-        var scalePositionsEnrichedPuzzleItem =
-                scalePositionService.getScalePositionsEnrichedPuzzleItem(gameType, userId);
-
-        var sortedList = scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
-                .stream()
-                .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
-                .toList();
-        return BonusGame.buildBonusGameWithScalePositions(sortedList);
-    }
-
     private BonusGameBuyStatus getByInvoice(UserSessionRedis session) {
         var invoice = invoiceRepository.get(session.getInvoiceId());
         if (invoice == null) {
@@ -396,4 +391,5 @@ public class BonusGameService {
             return new BonusGameBuyStatus(Status.ERROR, session.getUuid());
         }
     }
+
 }

@@ -6,10 +6,10 @@ import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
-import org.orglot.bonus.games.model.response.BonusGame;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameStateOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -35,8 +35,12 @@ public interface BonusGamesClient {
   AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(@RequestParam("userId") long userId);
 
   @GetMapping("/api/v1/bonus-games")
-  BonusGame getBonusGame(@RequestParam("userId") long userId,
-                         @RequestParam("gameType") String gameType);
+  BonusGameStateOrUserSession getBonusGame(@RequestParam("userId") long userId,
+                                           @RequestParam("gameType") String gameType);
+
+  @GetMapping("/api/v1/bonus-games/state")
+  BonusGameStateOrUserSession getBonusGameStatesOrSessionUUID(@RequestParam("userId") long userId,
+                                           @RequestParam("gameType") String gameType);
 
   @PostMapping(value = "/api/v1/bonus-games/buy", consumes = "application/json")
   BonusGameBuyStatus bonusGameBuy(@RequestBody BonusGameBuy gameBuy);

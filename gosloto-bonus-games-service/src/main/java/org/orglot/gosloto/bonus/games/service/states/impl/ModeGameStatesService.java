@@ -1,0 +1,36 @@
+package org.orglot.gosloto.bonus.games.service.states.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.orglot.bonus.games.model.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.config.ModeTypeGameConfig;
+import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+public class ModeGameStatesService implements GameStatesHandler {
+
+    private final GameConfigProperties gameConfigProperties;
+
+    @Override
+    public boolean supportedGame(Game game) {
+        return List.of(Game.SAPPER, Game.KUZMICH).contains(game);
+    }
+
+    /**
+     * Получение конфигов по типу игры из свойств сервиса (games-config)
+     * @param game - тип игры
+     * @param userId - не используется
+     * @return ModeTypeGameConfig
+     */
+    @Override
+    public AbstractGameConfig getGameConfig(Game game, Long userId) {
+        var modes = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes();
+        return new ModeTypeGameConfig(modes, game.name());
+    }
+}
