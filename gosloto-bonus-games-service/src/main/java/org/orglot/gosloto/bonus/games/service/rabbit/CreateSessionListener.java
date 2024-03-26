@@ -15,12 +15,14 @@ import java.util.UUID;
 
 @Slf4j
 @Service
+@Deprecated
 @RequiredArgsConstructor
 public class CreateSessionListener implements MqObjectMessageListener<CreateSessionMessage> {
     private final UserSessionService userSessionService;
     private final UserSessionRedisRepository userSessionRedisRepository;
     private final LogRepository logRepository;
 
+    @Deprecated(since = "Пока не удаляю, будет необходим при переходе на логику оплат в рамках общей логики")
     @Override
     public void onMessage(CreateSessionMessage message) {
         log.info("onMessage: message={}", message);

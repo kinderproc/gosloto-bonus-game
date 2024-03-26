@@ -11,6 +11,8 @@ public class BonusGameBuy {
     private Long userId;
     private String mobile;
     private String gameType;
+    @Deprecated
     private Long nominalID;
-    private String origin;
+    private Integer mode;
+    private Integer price;
 }

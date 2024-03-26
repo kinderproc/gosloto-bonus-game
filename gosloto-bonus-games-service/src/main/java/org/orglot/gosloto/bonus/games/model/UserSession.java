@@ -32,17 +32,36 @@ public class UserSession {
     /**
      * номер билета
      */
+    @Deprecated
     private Long ticketId;
     /**
      * идентификатор элемента пазла
      */
+    @Deprecated
     private String puzzleItemId;
     /**
      * Выигрыш
      */
     private Integer prize;
 
+    @Deprecated
     private Long scalePositionId;
+    /**
+     * Стоимость
+     */
+    private Integer price;
+    /**
+     * Режим
+     */
+    private Integer mode;
+    /**
+     * идентификатор инвойса
+     */
+    private Long invoiceId;
+    /**
+     * идентификатор транзакции в SAP
+     */
+    private String sapTransactionId;
     /**
      * дата создания
      */

@@ -23,7 +23,11 @@ public interface UsersSessionsRepository {
 
   UserSession findByUUID(UUID uuid);
 
+  UserSession findByUUIDAndUserId(UUID uuid, Long userId);
+
   UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId);
+
+  UserSession findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price);
 
   void endUserSession(UUID uuid, Integer prize);
 

@@ -53,6 +53,10 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         map.put("puzzle_item_id", us.getPuzzleItemId());
         map.put("scale_position_id", us.getScalePositionId());
         map.put("ticket_id", us.getTicketId());
+        map.put("price", us.getPrice());
+        map.put("mode", us.getMode());
+        map.put("invoice_id", us.getInvoiceId());
+        map.put("sap_transaction_id", us.getSapTransactionId());
         int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);
         return res == 1 ? us.getUuid() : null;
     }
@@ -71,9 +75,25 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
+    public UserSession findByUUIDAndUserId(UUID uuid, Long userId) {
+        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.findByIdAndUserId,
+                Map.of("uuid", uuid, "user_id", userId),
+                new UserSessionRowMapper());
+        return list.size() > 0 ? list.get(0) : null;
+    }
+
+    @Override
     public UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId) {
         List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndPuzzleItemId,
                 Map.of("user_id", userId, "puzzle_item_id", puzzleItemId),
+                new UserSessionRowMapper());
+        return sessions.size() > 0 ? sessions.get(0) : null;
+    }
+
+    @Override
+    public UserSession findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price) {
+        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndModeAndPrice,
+                Map.of("user_id", userId, "price", price, "mode", mode),
                 new UserSessionRowMapper());
         return sessions.size() > 0 ? sessions.get(0) : null;
     }

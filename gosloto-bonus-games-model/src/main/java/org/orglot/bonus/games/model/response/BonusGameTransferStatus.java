@@ -8,10 +8,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGameTransferStatus {
-    private Status status;
+    private PurchaseStatus status;
     private String error;
 
-    public BonusGameTransferStatus(Status status) {
+    public BonusGameTransferStatus(PurchaseStatus status) {
         this.status = status;
     }
 }

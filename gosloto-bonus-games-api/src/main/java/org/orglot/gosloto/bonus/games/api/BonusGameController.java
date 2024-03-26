@@ -54,6 +54,7 @@ public class BonusGameController {
   }
 
   @GetMapping("/buy/status")
+  @Deprecated
   public BonusGameBuyStatus buyStatus(@RequestParam("sessionUUID") UUID sessionUUID, @RequestParam("userId") Long userId) {
     return bonusGameService.buyStatus(sessionUUID, userId);
   }
