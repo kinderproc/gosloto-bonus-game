@@ -52,6 +52,10 @@ app:
       url: http://10.229.8.140:30342
     purchaseBackendUrl: http://10.229.8.140:30352
     purchaseFrontendUrl: http://10.229.8.140:30385
+    bonus:
+      url: gosloto-bonus-service
+      grpc:
+        port: 31004
 
 purchase:
   os:
@@ -160,7 +164,7 @@ watingtickets:
     write:
       host: keydb.keydb.svc.stoloto-v2.gt
       port: 6379
-gamesConfig:
+games-сonfig:
   nominal:
     7-8-9-12-13: 3
     14-17-18-19: 9
@@ -177,5 +181,3 @@ gamesConfig:
       gameCode: 2
       modes:
         1: 3, 9, 30, 90
-    sweetsCarnival:
-    luckyCharge:
