@@ -6,8 +6,8 @@ public final class UserSessionRepositorySql {
             (uuid, user_id, game_type, session_state, puzzle_item_id, scale_position_id, bet, invoice_id, sap_transaction_id,
              create_date, update_date) 
             values 
-            (:uuid, :user_id, :game_type, :session_state, :puzzle_item_id, :scale_position_id, :bet, :invoice_id, :sap_transaction_id,
-             now(), now())
+            (:uuid, :user_id, :game_type, :session_state, :puzzle_item_id, :scale_position_id, CAST(:bet AS JSONB), :invoice_id,
+             :sap_transaction_id, now(), now())
             """;
 
     public static final String updateSessionState = """
