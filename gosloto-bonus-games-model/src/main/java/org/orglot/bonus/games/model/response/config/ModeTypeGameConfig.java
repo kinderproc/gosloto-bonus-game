@@ -2,12 +2,14 @@ package org.orglot.bonus.games.model.response.config;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.Setter;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Getter
+@Setter
 public class ModeTypeGameConfig extends AbstractGameConfig {
 
     /**
@@ -20,5 +22,10 @@ public class ModeTypeGameConfig extends AbstractGameConfig {
     public ModeTypeGameConfig(List<GameModeResponse> modes, String gameType) {
         super(gameType);
         this.modes = modes;
+    }
+
+    public ModeTypeGameConfig() {
+        super();
+        this.modes = null;
     }
 }

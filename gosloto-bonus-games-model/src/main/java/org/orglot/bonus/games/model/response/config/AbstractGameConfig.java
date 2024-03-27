@@ -6,5 +6,9 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public abstract class AbstractGameConfig {
-    protected final String gameType;
+    protected String gameType;
+
+    public AbstractGameConfig() {
+        this.gameType = null;
+    }
 }
