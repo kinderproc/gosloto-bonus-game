@@ -47,15 +47,17 @@ public class UserSessionService {
         return usersSessionsRepository.createUserSession(userSession);
     }
 
-    public UUID createUserSession(String gameType, Long userId, Integer mode, Integer price, Long invoiceId, String sapTransactionId) {
+    public UUID createUserSession(String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
+                                  Long scalePositionId, String puzzleItemId) {
         UserSession userSession = new UserSession();
         userSession.setUuid(UUID.randomUUID());
         userSession.setGameType(gameType);
         userSession.setUserId(userId);
-        userSession.setMode(mode);
-        userSession.setPrice(price);
+        userSession.setBet(bet);
         userSession.setInvoiceId(invoiceId);
         userSession.setSapTransactionId(sapTransactionId);
+        userSession.setPuzzleItemId(puzzleItemId);
+        userSession.setScalePositionId(scalePositionId);
         return usersSessionsRepository.createUserSession(userSession);
     }
 }

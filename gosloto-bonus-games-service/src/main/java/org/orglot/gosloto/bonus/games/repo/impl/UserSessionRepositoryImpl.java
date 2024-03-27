@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
 import org.jetbrains.annotations.NotNull;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -27,12 +26,12 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public UserSession findByGameTypeAndSessionState(long userId,
-                                                     @NonNull Game gameType,
-                                                     @NonNull SessionState sessionState) {
+    public UserSession findByUserIdAndGameTypeAndSessionState(long userId,
+                                                              @NonNull String gameType,
+                                                              @NonNull String sessionState) {
 
-        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findBySessionStateAndGameType,
-                Map.of("user_id", userId, "game_type", gameType.name(), "session_state", sessionState.name()),
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndSessionStateAndGameType,
+                Map.of("user_id", userId, "game_type", gameType, "session_state", sessionState),
                 new UserSessionRowMapper());
         return list.size() == 1 ? list.get(0) : null;
     }
@@ -52,9 +51,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         map.put("session_state", SessionState.START.name());
         map.put("puzzle_item_id", us.getPuzzleItemId());
         map.put("scale_position_id", us.getScalePositionId());
-        map.put("ticket_id", us.getTicketId());
-        map.put("price", us.getPrice());
-        map.put("mode", us.getMode());
+        map.put("bet", us.getBet());
         map.put("invoice_id", us.getInvoiceId());
         map.put("sap_transaction_id", us.getSapTransactionId());
         int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);

@@ -47,13 +47,10 @@ public class UserSession {
     @Deprecated
     private Long scalePositionId;
     /**
-     * Стоимость
+     * Ставка пользователя (json)
      */
-    private Integer price;
-    /**
-     * Режим
-     */
-    private Integer mode;
+    private String bet;
+
     /**
      * идентификатор инвойса
      */

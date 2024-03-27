@@ -66,6 +66,7 @@ public class BonusGameService {
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
     private final List<GameStatesHandler> gameStatesHandlers;
+    private final BetDataService betDataService;
 
     @Deprecated
     public List<String> getAvailableBonusGames() {
@@ -86,7 +87,8 @@ public class BonusGameService {
      */
     public BonusGameConfigOrUserSession getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
         var game = Game.valueOf(gameType);
-        UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
+        UserSession userSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType,
+                SessionState.START.name());
         if (Objects.isNull(userSession)) {
             return BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
         }
@@ -119,7 +121,7 @@ public class BonusGameService {
         if (StringUtils.isNotBlank(validate)) {
             return BonusGameBuyStatus.error(validate);
         }
-        ScalePositionWithPuzzleItem scaleWithItem;
+        ScalePositionWithPuzzleItem scaleWithItem = null;
         //TODO старая логика
         if (Objects.nonNull(gameBuy.getNominalID())) {
             scaleWithItem = getScaleWithItem(gameBuy);
@@ -136,8 +138,8 @@ public class BonusGameService {
             }
             price = scaleWithItem.getPrice();
         } else {
-            var oldSession = usersSessionsRepository.findByUserIdAndModeAndPrice(gameBuy.getUserId(),
-                    gameBuy.getMode(), price);
+            var oldSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
+                    gameType, SessionState.START.name());
             if (oldSession != null) {
                 return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
             }
@@ -153,8 +155,13 @@ public class BonusGameService {
 
         if (Objects.nonNull(consumePointsResponse) && Objects.isNull(consumePointsResponse.getCode()) &&
                 Objects.isNull(consumePointsResponse.getMessage())) {
-            var uuid = userSessionService.createUserSession(gameType, gameBuy.getUserId(), gameBuy.getMode(), gameBuy.getPrice(),
-                    null, consumePointsResponse.getSapTransactionId());
+            //TODO вынести в общую схему логики BetData
+            var bet = betDataService.getBetData(gameBuy.getMode(), price);
+
+            var uuid = userSessionService.createUserSession(gameType, gameBuy.getUserId(), bet,
+                    null, consumePointsResponse.getSapTransactionId(),
+                    Objects.nonNull(scaleWithItem) ? scaleWithItem.getNominalID() : null,
+                    Objects.nonNull(scaleWithItem) ? scaleWithItem.getPuzzleItemId() : null);
             logRepository.log(new NewBonusGameSessionMessage(gameType, price, null,
                     NewBonusGameSessionMessage.SessionState.CREATE));
             return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
