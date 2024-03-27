@@ -171,7 +171,7 @@ watingtickets:
       host: keydb.keydb.svc.stoloto-v2.gt
       port: 6379
 
-gamesConfig:
+games-config:
   nominal:
     7-8-9-12-13: 3
     14-17-18-19: 9
