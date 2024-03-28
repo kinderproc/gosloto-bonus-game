@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.service;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
@@ -38,7 +39,6 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -118,7 +118,9 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
         String gameType = "SAPPER";
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
                 .thenReturn(null);
-        Map<Integer, List<Integer>> expectedResult = Map.of(1, List.of(9), 2, List.of(27), 3, List.of(81));
+        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).build(),
+                GameModeResponse.builder().modeNumber(2).prices(List.of(27)).build(),
+                GameModeResponse.builder().modeNumber(3).prices(List.of(81)).build());
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId);
 

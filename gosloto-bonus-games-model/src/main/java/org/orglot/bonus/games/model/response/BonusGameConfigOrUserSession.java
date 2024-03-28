@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +41,9 @@ public class BonusGameConfigOrUserSession {
     public static BonusGameConfigOrUserSession buildWithGameConfig(AbstractGameConfig gameConfig) {
         return BonusGameConfigOrUserSession.builder()
                 .gameConfig(gameConfig)
-                //.scalePositionWithPuzzleItemList(scalePositions)
+                .scalePositionWithPuzzleItemList(gameConfig instanceof PuzzleTypeGameConfig ?
+                        ((PuzzleTypeGameConfig) gameConfig).getScalePositionWithPuzzleItemList() : null)
+
                 .build();
     }
 }

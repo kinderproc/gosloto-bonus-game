@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.states.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -8,6 +9,7 @@ import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,6 +33,8 @@ public class ModeGameStatesService implements GameStatesHandler {
     @Override
     public AbstractGameConfig getGameConfig(Game game, Long userId) {
         var modes = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes();
-        return new ModeTypeGameConfig(modes, game.name());
+        List<GameModeResponse> gameModeResponseList = new ArrayList<>();
+        modes.forEach((k, v) -> gameModeResponseList.add(GameModeResponse.builder().modeNumber(k).prices(v).build()));
+        return new ModeTypeGameConfig(gameModeResponseList, game.name());
     }
 }

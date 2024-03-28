@@ -2,12 +2,14 @@ package org.orglot.bonus.games.model.response.config;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.Setter;
+import org.orglot.bonus.games.model.response.GameModeResponse;
 
 import java.util.List;
-import java.util.Map;
 
 @EqualsAndHashCode(callSuper = true)
 @Getter
+@Setter
 public class ModeTypeGameConfig extends AbstractGameConfig {
 
     /**
@@ -15,10 +17,15 @@ public class ModeTypeGameConfig extends AbstractGameConfig {
      * ключ - номер сложности
      * значение - список стоимостей (ставок)
      */
-    private Map<Integer, List<Integer>> modes;
+    private List<GameModeResponse> modes;
 
-    public ModeTypeGameConfig(Map<Integer, List<Integer>> modes, String gameType) {
+    public ModeTypeGameConfig(List<GameModeResponse> modes, String gameType) {
         super(gameType);
         this.modes = modes;
+    }
+
+    public ModeTypeGameConfig() {
+        super();
+        this.modes = null;
     }
 }
