@@ -33,6 +33,7 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
@@ -84,6 +85,8 @@ public class GrpcMapper {
                         NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
                         NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setNominalID(Objects.nonNull(gameBuy.getNominalID()) ? NullableLong.newBuilder().setValue(gameBuy.getNominalID()).build() :
+                        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .build();
     }
 
