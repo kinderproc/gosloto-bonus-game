@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Configuration;
 public class BonusGameClientConfiguration {
 
   @Bean
-  public GrpcCoordinates bonusGameGrpcCoordinates(@Value("${app.services.bonus.game.url:localhost}") String host,
-                                               @Value("${app.services.bonus.game.grpc.port:31002}") int port) {
+  public GrpcCoordinates bonusGameGrpcCoordinates(@Value("${app.services.bonus-game.url:localhost}") String host,
+                                               @Value("${app.services.bonus-game.grpc.port:31002}") int port) {
     return GrpcCoordinates.builder()
       .host(host)
       .port(port)
