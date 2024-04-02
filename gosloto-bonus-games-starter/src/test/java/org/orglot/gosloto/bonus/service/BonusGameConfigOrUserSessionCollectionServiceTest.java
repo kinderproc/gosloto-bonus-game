@@ -99,9 +99,12 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
                         new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4")));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
-                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3", new Date()),
-                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1", new Date()),
-                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2", new Date())));
+                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
+                                new java.sql.Date(new Date().getTime())),
+                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1",
+                                new java.sql.Date(new Date().getTime())),
+                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
+                                new java.sql.Date(new Date().getTime()))));
 
         var collection = bonusGameCollectionService.getUserCollection(1L).collectList().block();
         assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
