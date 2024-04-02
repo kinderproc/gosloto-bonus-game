@@ -79,7 +79,8 @@ public class ScalePositionServiceTest {
                 ));
 
         // mockPuzzles1 Есть пазлы для всех номиналов
-        var s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L);
+        var s = scalePositionService
+                .getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
         assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
         assertEquals(4, s.getScalePositionWithPuzzleItemList().size());
         assertEquals(4, s.getScalePositionWithPuzzleItemList().stream()
@@ -90,7 +91,7 @@ public class ScalePositionServiceTest {
         });
 
         // mockPuzzles2 Есть пазлы подходящие только для одного номинала с id = 4
-        s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L);
+        s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
         assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
         assertEquals(1, s.getScalePositionWithPuzzleItemList().size());
         assertEquals(1, s.getScalePositionWithPuzzleItemList().stream()

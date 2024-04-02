@@ -9,6 +9,7 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayReques
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
+import org.orglot.gosloto.bonus.client.BonusServiceClient;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
@@ -23,6 +24,7 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -46,13 +48,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, BonusGameService.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
-        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class})
+        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
 public class BonusGameConfigOrUserSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
     @Autowired
     BonusGameService bonusGameService;
-
+    @Autowired
+    PurchaseService purchaseService;
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean
@@ -83,6 +86,8 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     PayoutReactiveClient payoutReactiveClient;
     @MockBean
     LogRepository logRepository;
+    @MockBean
+    BonusServiceClient bonusServiceClient;
 
     @Test
     public void getUserCollectionTest() {
@@ -98,7 +103,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
                         new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1", new Date()),
                         new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2", new Date())));
 
-        var collection = bonusGameCollectionService.getUserCollection(1L);
+        var collection = bonusGameCollectionService.getUserCollection(1L).collectList().block();
         assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
@@ -122,7 +127,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
                 GameModeResponse.builder().modeNumber(2).prices(List.of(27)).build(),
                 GameModeResponse.builder().modeNumber(3).prices(List.of(81)).build());
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
-        var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId);
+        var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig, result.getGameConfig());
 
