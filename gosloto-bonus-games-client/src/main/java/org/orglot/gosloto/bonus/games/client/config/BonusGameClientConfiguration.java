@@ -19,7 +19,7 @@ public class BonusGameClientConfiguration {
     return GrpcCoordinates.builder()
       .host(host)
       .port(port)
-      .name("bonus-game-service")
+      .name("bonus-game")
       .build();
   }
 
