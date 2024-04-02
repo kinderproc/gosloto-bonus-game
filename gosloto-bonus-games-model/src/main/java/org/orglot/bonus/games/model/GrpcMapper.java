@@ -39,8 +39,8 @@ import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnri
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -129,8 +129,10 @@ public class GrpcMapper {
             return response.getGetUserCollectionElementsList().stream()
                     .map(element -> BonusGameCollection.builder()
                             .gameType(element.getGameType())
-                            .createDate(Date.from(Instant.ofEpochSecond(element.getCreateDate().getSeconds(),
-                                    element.getCreateDate().getNanos())))
+                            .createDate(java.sql.Date.valueOf(Instant
+                                    .ofEpochSecond(element.getCreateDate().getSeconds(), element.getCreateDate().getNanos())
+                                    .atZone(ZoneId.of("Europe/Moscow"))
+                                    .toLocalDate()))
                             .puzzleID(element.getPuzzleID())
                             .puzzleURL(element.getPuzzleURL())
                             .puzzleItems(element.getPuzzleItemsList().stream()

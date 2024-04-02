@@ -29,7 +29,7 @@ public class PuzzleGameEndService implements BonusGameEndHandler {
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin) {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = null;
+            Integer prize = 0;
             userSessionService.endUserSession(userSession.getUuid(), prize);
             userSession.setPrize(prize);
             if (prize > 0) {

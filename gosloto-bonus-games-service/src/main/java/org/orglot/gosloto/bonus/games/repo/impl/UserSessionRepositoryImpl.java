@@ -99,7 +99,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     @Override
     public Boolean updatePrizeAndStateByUUID(UUID uuid, Integer prize, SessionState sessionState) {
         var result = namedJdbcTemplate.update(UserSessionRepositorySql.endUserSession,
-                Map.of("session_state", sessionState, "prize", prize, "uuid", uuid));
+                Map.of("session_state", sessionState.name(), "prize", prize, "uuid", uuid));
         return result > 0;
     }
 
