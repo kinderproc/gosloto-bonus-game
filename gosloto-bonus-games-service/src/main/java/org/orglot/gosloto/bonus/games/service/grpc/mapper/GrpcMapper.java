@@ -39,6 +39,7 @@ import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnriche
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.util.CollectionUtils;
 
+import java.sql.Date;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -192,17 +193,24 @@ public class GrpcMapper {
                 .map(element -> GetUserCollectionElement.newBuilder()
                         .setGameType(element.getGameType())
                         .setPuzzleID(element.getPuzzleID())
-                        .setCreateDate(Timestamp.newBuilder()
-                                .setNanos(java.sql.Timestamp.valueOf(element.getCreateDate().toLocalDate().atStartOfDay()).toInstant()
-                                        .getNano())
-                                .setSeconds(java.sql.Timestamp.valueOf(element.getCreateDate().toLocalDate().atStartOfDay()).toInstant()
-                                        .toEpochMilli())
-                                .build())
+                        .setCreateDate(toTimestamp(element.getCreateDate()))
                         .setPuzzleURL(element.getPuzzleURL())
                         .addAllPuzzleItems(toPuzzleItems(element.getPuzzleItems()))
                         .build())
                 .collect(Collectors.toList());
         return GetUserCollectionResponse.newBuilder().addAllGetUserCollectionElements(list).build();
+    }
+
+    public static Timestamp toTimestamp(Date date) {
+        if (Objects.isNull(date)) {
+            return Timestamp.getDefaultInstance();
+        }
+        return Timestamp.newBuilder()
+                .setNanos(java.sql.Timestamp.valueOf(date.toLocalDate().atStartOfDay()).toInstant()
+                        .getNano())
+                .setSeconds(java.sql.Timestamp.valueOf(date.toLocalDate().atStartOfDay()).toInstant()
+                        .toEpochMilli())
+                .build();
     }
 
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {

@@ -1,6 +1,7 @@
 package org.orglot.bonus.games.model;
 
 import com.google.protobuf.NullValue;
+import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
@@ -38,6 +39,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
 
+import java.sql.Date;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collections;
@@ -129,10 +131,7 @@ public class GrpcMapper {
             return response.getGetUserCollectionElementsList().stream()
                     .map(element -> BonusGameCollection.builder()
                             .gameType(element.getGameType())
-                            .createDate(java.sql.Date.valueOf(Instant
-                                    .ofEpochSecond(element.getCreateDate().getSeconds(), element.getCreateDate().getNanos())
-                                    .atZone(ZoneId.of("Europe/Moscow"))
-                                    .toLocalDate()))
+                            .createDate(toDate(element.getCreateDate()))
                             .puzzleID(element.getPuzzleID())
                             .puzzleURL(element.getPuzzleURL())
                             .puzzleItems(element.getPuzzleItemsList().stream()
@@ -142,6 +141,16 @@ public class GrpcMapper {
                     .collect(Collectors.toList());
         }
         return Collections.emptyList();
+    }
+
+    public static Date toDate(Timestamp timestamp) {
+        if (Timestamp.getDefaultInstance().equals(timestamp)) {
+            return null;
+        }
+        return java.sql.Date.valueOf(Instant
+                .ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos())
+                .atZone(ZoneId.of("Europe/Moscow"))
+                .toLocalDate());
     }
 
     public static BonusGameCompleteRequest toBonusGameCompleteRequest(BonusGameEnd bonusGameEnd) {
