@@ -11,6 +11,7 @@ import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,38 +29,43 @@ public class ScalePositionService {
 
     /**
      * Подбор пазла для всех имеющихся позиций шкалы
+     *
      * @param gameType тип игры
-     * @param userId идентификатор пользователя
+     * @param userId   идентификатор пользователя
      * @return список позиций шкалы с подобранным элементом пазла для конкретной игры
      */
-    public ScalePositionsEnrichedPuzzleItem getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
-        Game game = Game.valueOf(gameType);
-        var scalePositions = scalePositionRepository.findByGameType(game).stream()
-                .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList();
-        Map<Integer, PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game);
+    public Mono<ScalePositionsEnrichedPuzzleItem> getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
+        return Mono.defer(() -> {
+            Game game = Game.valueOf(gameType);
+            var scalePositions = scalePositionRepository.findByGameType(game).stream()
+                    .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList();
+            Map<Integer, PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game);
 
-        List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
-        for (ScalePosition scalePosition : scalePositions) {
-            ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
-            if (scalePositionWithPuzzleItem != null) {
-                scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
+            List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
+            for (ScalePosition scalePosition : scalePositions) {
+                ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
+                if (scalePositionWithPuzzleItem != null) {
+                    scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
+                }
             }
-        }
-        scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
-        userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
+            scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
+            userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
 
-        return ScalePositionsEnrichedPuzzleItem.builder()
-                .gameType(game.name())
-                .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
-                .build();
+            return Mono.just(ScalePositionsEnrichedPuzzleItem.builder()
+                    .gameType(game.name())
+                    .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
+                    .build());
+        });
     }
 
-    public AllScalePositionsEnrichedPuzzleItem getAllScalePositionsEnrichedPuzzleItem(long userId) {
-        AllScalePositionsEnrichedPuzzleItem list = new AllScalePositionsEnrichedPuzzleItem(new ArrayList<>());
-        for (Game game: Game.values()) {
-            list.getItems().add(this.getScalePositionsEnrichedPuzzleItem(game.name(), userId));
-        }
-        return list;
+    public Mono<AllScalePositionsEnrichedPuzzleItem> getAllScalePositionsEnrichedPuzzleItem(long userId) {
+        return Mono.defer(() -> {
+            AllScalePositionsEnrichedPuzzleItem list = new AllScalePositionsEnrichedPuzzleItem(new ArrayList<>());
+            for (Game game : Game.values()) {
+                list.getItems().add(this.getScalePositionsEnrichedPuzzleItem(game.name(), userId).block());
+            }
+            return Mono.just(list);
+        });
     }
 
     public int save(ScalePosition scalePosition) {

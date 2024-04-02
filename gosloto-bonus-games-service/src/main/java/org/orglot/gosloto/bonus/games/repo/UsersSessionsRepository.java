@@ -14,7 +14,7 @@ public interface UsersSessionsRepository {
                                                      @NonNull String gameType,
                                                      @NonNull String sessionState);
 
-  void updateSessionState(UUID uuid, @NonNull SessionState sessionState);
+  Boolean updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
   UUID createUserSession(UserSession userSession);
 
@@ -28,6 +28,6 @@ public interface UsersSessionsRepository {
 
   UserSession findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price);
 
-  void endUserSession(UUID uuid, Integer prize);
+  Boolean updatePrizeAndStateByUUID(UUID uuid, Integer prize, @NonNull SessionState sessionState);
 
 }

@@ -37,9 +37,10 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public void updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
-        namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("uuid", uuid,
+    public Boolean updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
+        var result = namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("uuid", uuid,
                 "session_state", sessionState.name()));
+        return result > 0;
     }
 
     @Override
@@ -96,9 +97,10 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public void endUserSession(UUID uuid, Integer prize) {
-        namedJdbcTemplate.update(UserSessionRepositorySql.endUserSession,
-                Map.of("session_state", SessionState.COMPLETED.name(), "prize", prize, "uuid", uuid));
+    public Boolean updatePrizeAndStateByUUID(UUID uuid, Integer prize, SessionState sessionState) {
+        var result = namedJdbcTemplate.update(UserSessionRepositorySql.endUserSession,
+                Map.of("session_state", sessionState, "prize", prize, "uuid", uuid));
+        return result > 0;
     }
 
 }

@@ -1,0 +1,262 @@
+package org.orglot.gosloto.bonus.games.service.grpc.mapper;
+
+import com.google.protobuf.NullValue;
+import com.google.protobuf.Timestamp;
+import lombok.experimental.UtilityClass;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameCollection;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
+import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
+import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
+import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
+import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrUserSessionResponse;
+import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
+import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
+import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.StringList;
+import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
+import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
+import org.orglot.gosloto.bonus.games.model.Game;
+import org.springframework.util.CollectionUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@UtilityClass
+public class GrpcMapper {
+
+    public static NullableStringList toNullableStringList(List<String> strings) {
+        List<NullableString> stringList = new ArrayList<>();
+        if (CollectionUtils.isEmpty(strings)) {
+            return NullableStringList.newBuilder().setNull(NullValue.NULL_VALUE).build();
+        }
+        strings.forEach(string -> stringList.add(Objects.isNull(string) ?
+                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                toNullableString(string)));
+
+        return NullableStringList.newBuilder()
+                .setData(StringList.newBuilder().addAllData(stringList).build())
+                .build();
+    }
+
+    public static NullableString toNullableString(String string) {
+        if (Objects.isNull(string)) {
+            return NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
+        }
+        return NullableString.newBuilder().setValue(string).build();
+    }
+
+    public static GameTypeResponseGrpc toGameTypeResponseGrpc(Game game) {
+        return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
+    }
+
+    public static BonusGameConfigOrUserSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrUserSession response) {
+        if (Objects.isNull(response)) {
+            return BonusGameConfigOrUserSessionResponse.getDefaultInstance();
+        }
+        var bonusGameConfigOrUserSessionResponse = BonusGameConfigOrUserSessionResponse.newBuilder();
+        if (Objects.nonNull(response.getGameConfig())) {
+            bonusGameConfigOrUserSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
+        }
+        if (Objects.nonNull(response.getSessionUUID())) {
+            bonusGameConfigOrUserSessionResponse.setSessionUUID(NullableString.newBuilder()
+                    .setValue(response.getSessionUUID().toString())
+                    .build());
+        }
+        if (Objects.nonNull(response.getScalePositionWithPuzzleItemList())) {
+            bonusGameConfigOrUserSessionResponse
+                    .addAllScalePositionWithPuzzleItemList(
+                            toScalePositionWithPuzzleItemGrpc(response.getScalePositionWithPuzzleItemList())
+                    );
+        }
+        return bonusGameConfigOrUserSessionResponse.build();
+    }
+
+    public static org.orglot.gosloto.bonus.games.grpc.GameConfig toGameConfig(AbstractGameConfig abstractGameConfig) {
+        return org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder()
+                .addAllModes(abstractGameConfig instanceof ModeTypeGameConfig ?
+                        toGameModeResponseGrpc(((ModeTypeGameConfig) abstractGameConfig).getModes()) : null)
+                .addAllScalePositionWithPuzzleItemList(abstractGameConfig instanceof PuzzleTypeGameConfig ?
+                        toScalePositionWithPuzzleItemGrpc(((PuzzleTypeGameConfig) abstractGameConfig)
+                                .getScalePositionWithPuzzleItemList()) : null)
+                .setGameType(abstractGameConfig.getGameType())
+                .build();
+    }
+
+    public static List<GameModeResponseGrpc> toGameModeResponseGrpc(List<GameModeResponse> response) {
+        return response.stream()
+                .map(mode -> GameModeResponseGrpc.newBuilder().addAllPrices(mode.getPrices()).setModeNumber(mode.getModeNumber()).build())
+                .collect(Collectors.toList());
+    }
+
+    public static List<ScalePositionWithPuzzleItemGrpc> toScalePositionWithPuzzleItemGrpc(List<ScalePositionWithPuzzleItem> response) {
+        return response.stream()
+                .map(item -> ScalePositionWithPuzzleItemGrpc.newBuilder().setPuzzleItemId(item.getPuzzleItemId())
+                        .setNominalId(item.getNominalID()).setPrice(item.getPrice()).setUrl(item.getUrl()).build())
+                .collect(Collectors.toList());
+
+    }
+
+    public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequest request) {
+        return BonusGameBuy.builder()
+                .gameType(request.getGameType())
+                .mode(request.hasMode() ? request.getMode().getValue() : null)
+                .price(request.hasPrice() ? request.getPrice().getValue() : null)
+                .userId(request.getUserId())
+                .nominalID(request.hasNominalID() ? request.getNominalID().getValue() : null)
+                .mobile(request.getMobile())
+                .build();
+    }
+
+    public static BonusGameBuyStatusGrpc toBonusGameBuyStatusGrpc(BonusGameBuyStatus bonusGameBuyStatus) {
+        var bonusGameBuyStatusGrpc = BonusGameBuyStatusGrpc.newBuilder()
+                .setStatus(StatusGrpc.valueOf(bonusGameBuyStatus.getStatus().name()));
+
+        if (Objects.nonNull(bonusGameBuyStatus.getSessionUUID())) {
+            bonusGameBuyStatusGrpc.setSessionUUID(NullableString.newBuilder()
+                    .setValue(bonusGameBuyStatus.getSessionUUID().toString())
+                    .build());
+        }
+
+        if (Objects.nonNull(bonusGameBuyStatus.getError())) {
+            bonusGameBuyStatusGrpc.setError(NullableString.newBuilder()
+                    .setValue(bonusGameBuyStatus.getError())
+                    .build());
+        }
+        return bonusGameBuyStatusGrpc.build();
+    }
+
+    public static BonusGamePlayStatusGrpc toBonusGamePlayStatusGrpc(BonusGamePlayStatus bonusGamePlayStatus) {
+        var bonusGameBuyStatusGrpc = BonusGamePlayStatusGrpc.newBuilder()
+                .setStatus(StatusGrpc.valueOf(bonusGamePlayStatus.getStatus().name()));
+
+        if (Objects.nonNull(bonusGamePlayStatus.getSessionUUID())) {
+            bonusGameBuyStatusGrpc.setSessionUUID(NullableString.newBuilder()
+                    .setValue(bonusGamePlayStatus.getSessionUUID().toString())
+                    .build());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getError())) {
+            bonusGameBuyStatusGrpc.setError(NullableString.newBuilder()
+                    .setValue(bonusGamePlayStatus.getError())
+                    .build());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getPrize())) {
+            bonusGameBuyStatusGrpc.setPrize(NullableInt.newBuilder().setValue(bonusGamePlayStatus.getPrize()).build());
+        } else {
+            bonusGameBuyStatusGrpc.setPrize(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getScale())) {
+            bonusGameBuyStatusGrpc.putAllScale(bonusGamePlayStatus.getScale());
+        }
+
+        return bonusGameBuyStatusGrpc.build();
+    }
+
+    public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
+        var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder();
+        if (Objects.nonNull(gameCompleteResult.getPrize())) {
+            gameCompleteResultGrpc.setPrize(gameCompleteResult.getPrize());
+        }
+        return gameCompleteResultGrpc.build();
+    }
+
+    public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {
+        var list = collection.stream()
+                .map(element -> GetUserCollectionElement.newBuilder()
+                        .setGameType(element.getGameType())
+                        .setPuzzleID(element.getPuzzleID())
+                        .setCreateDate(Timestamp.newBuilder()
+                                .setNanos(element.getCreateDate().toInstant().getNano())
+                                .setSeconds(element.getCreateDate().toInstant().getEpochSecond())
+                                .build())
+                        .setPuzzleURL(element.getPuzzleURL())
+                        .addAllPuzzleItems(toPuzzleItems(element.getPuzzleItems()))
+                        .build())
+                .collect(Collectors.toList());
+        return GetUserCollectionResponse.newBuilder().addAllGetUserCollectionElements(list).build();
+    }
+
+    public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
+        return items.stream()
+                .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())
+                .collect(Collectors.toList());
+    }
+
+    public static BonusGameTransferStatusGrpc toBonusGameTransferStatusGrpc(BonusGameTransferStatus bonusGameTransferStatus) {
+        var bonusGameTransferStatusGrpc = BonusGameTransferStatusGrpc.newBuilder()
+                .setStatus(StatusGrpc.valueOf(bonusGameTransferStatus.getStatus().name()));
+        if (Objects.nonNull(bonusGameTransferStatus.getError())) {
+            bonusGameTransferStatusGrpc.setError(NullableString.newBuilder()
+                    .setValue(bonusGameTransferStatus.getError())
+                    .build());
+        }
+        return bonusGameTransferStatusGrpc.build();
+    }
+
+    public static ScalePositionsEnrichedPuzzleItemGrpc toScalePositionsEnrichedPuzzleItemGrpc(ScalePositionsEnrichedPuzzleItem item) {
+        if (Objects.isNull(item)) {
+            return ScalePositionsEnrichedPuzzleItemGrpc.getDefaultInstance();
+        }
+        var scalePositionsEnrichedPuzzleItemGrpc = ScalePositionsEnrichedPuzzleItemGrpc.newBuilder();
+        if (Objects.nonNull(item.getGameType())) {
+            scalePositionsEnrichedPuzzleItemGrpc.setGameType(item.getGameType());
+        }
+        if (Objects.nonNull(item.getScalePositionWithPuzzleItemList())) {
+            scalePositionsEnrichedPuzzleItemGrpc.addAllScalePositionWithPuzzleItemList(
+                    toScalePositionWithPuzzleItemGrpc(item.getScalePositionWithPuzzleItemList())
+            );
+        }
+        return scalePositionsEnrichedPuzzleItemGrpc.build();
+    }
+
+    public static AllScalePositionsEnrichedPuzzleItemGrpc toAllScalePositionsEnrichedPuzzleItemGrpc(
+            AllScalePositionsEnrichedPuzzleItem allScalePositionsEnrichedPuzzleItem) {
+        if (Objects.isNull(allScalePositionsEnrichedPuzzleItem)) {
+            return AllScalePositionsEnrichedPuzzleItemGrpc.getDefaultInstance();
+        }
+        var allScalePositionsEnrichedPuzzleItemGrpc =
+                AllScalePositionsEnrichedPuzzleItemGrpc.newBuilder();
+        if (Objects.nonNull(allScalePositionsEnrichedPuzzleItem.getItems())) {
+            allScalePositionsEnrichedPuzzleItemGrpc.addAllItems(
+                    toScalePositionsEnrichedPuzzleItemGrpcList(allScalePositionsEnrichedPuzzleItem.getItems())
+            );
+        }
+        return allScalePositionsEnrichedPuzzleItemGrpc.build();
+    }
+
+    public static List<ScalePositionsEnrichedPuzzleItemGrpc> toScalePositionsEnrichedPuzzleItemGrpcList(
+            List<ScalePositionsEnrichedPuzzleItem> items) {
+        return items.stream()
+                .map(item -> ScalePositionsEnrichedPuzzleItemGrpc.newBuilder()
+                        .setGameType(item.getGameType())
+                        .addAllScalePositionWithPuzzleItemList(toScalePositionWithPuzzleItemGrpc(item.getScalePositionWithPuzzleItemList()))
+                        .build()
+                )
+                .collect(Collectors.toList());
+    }
+}

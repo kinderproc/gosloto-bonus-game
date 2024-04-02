@@ -26,8 +26,8 @@ import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.states.impl.ModeGameStatesService;
-import org.orglot.gosloto.bonus.games.service.states.impl.PuzzleGameStatesService;
+import org.orglot.gosloto.bonus.games.service.configs.impl.ModeGameConfigService;
+import org.orglot.gosloto.bonus.games.service.configs.impl.PuzzleGameConfigService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, BonusGameService.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
-        UserSessionService.class, BetDataService.class, ModeGameStatesService.class, PuzzleGameStatesService.class})
+        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class})
 public class BonusGameConfigOrUserSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;

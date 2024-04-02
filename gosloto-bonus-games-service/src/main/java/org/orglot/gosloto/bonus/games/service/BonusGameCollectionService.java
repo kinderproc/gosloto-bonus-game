@@ -8,6 +8,7 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import java.util.Comparator;
 import java.util.Date;
@@ -22,13 +23,13 @@ public class BonusGameCollectionService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public List<BonusGameCollection> getUserCollection(Long userId) {
+    public Flux<BonusGameCollection> getUserCollection(Long userId) {
         List<Puzzle> puzzles = puzzleRepository.findAll();
         List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
         Map<Long, List<PuzzleItemWithSessionCreateDate>> itemsMap = puzzleItems.stream()
                 .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
 
-        return puzzles.stream().map(puzzle -> {
+        var result = puzzles.stream().map(puzzle -> {
                     BonusGameCollection collection = new BonusGameCollection();
                     collection.setPuzzleURL(puzzle.getUrl());
                     collection.setPuzzleID(puzzle.getId());
@@ -47,6 +48,7 @@ public class BonusGameCollectionService {
                                 s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
                         .thenComparing(BonusGameCollection::getPuzzleID, Comparator.nullsLast(Comparator.naturalOrder())))
                 .collect(Collectors.toList());
+        return Flux.fromIterable(result);
     }
 
     private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {

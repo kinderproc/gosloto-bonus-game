@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service.states.impl;
+package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.GameModeResponse;
@@ -6,7 +6,7 @@ import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
-import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
+import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
-public class ModeGameStatesService implements GameStatesHandler {
+public class ModeGameConfigService implements GameConfigHandler {
 
     private final GameConfigProperties gameConfigProperties;
 

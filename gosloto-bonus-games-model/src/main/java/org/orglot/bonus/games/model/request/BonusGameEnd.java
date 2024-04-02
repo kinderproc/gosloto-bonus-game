@@ -11,7 +11,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class BonusGameEnd {
     private Long userId;
-    private String mobile;
-    private String origin;
     private UUID sessionUUID;
+    private Boolean isWin;
 }

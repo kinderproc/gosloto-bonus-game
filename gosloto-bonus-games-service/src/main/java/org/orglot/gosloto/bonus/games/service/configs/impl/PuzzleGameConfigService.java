@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service.states.impl;
+package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
@@ -7,7 +7,7 @@ import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
-import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
+import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
@@ -15,7 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class PuzzleGameStatesService implements GameStatesHandler {
+public class PuzzleGameConfigService implements GameConfigHandler {
 
     private final ScalePositionService scalePositionService;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
@@ -40,7 +40,7 @@ public class PuzzleGameStatesService implements GameStatesHandler {
             new PuzzleTypeGameConfig(cached, game.name());
         }
         var scalePositionsEnrichedPuzzleItem =
-                scalePositionService.getScalePositionsEnrichedPuzzleItem(game.name(), userId);
+                scalePositionService.getScalePositionsEnrichedPuzzleItem(game.name(), userId).block();
 
         var sortedList = scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
                 .stream()
