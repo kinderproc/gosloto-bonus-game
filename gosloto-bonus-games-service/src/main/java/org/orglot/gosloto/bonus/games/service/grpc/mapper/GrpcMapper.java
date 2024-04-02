@@ -95,13 +95,15 @@ public class GrpcMapper {
     }
 
     public static org.orglot.gosloto.bonus.games.grpc.GameConfig toGameConfig(AbstractGameConfig abstractGameConfig) {
-        return org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder()
-                .addAllModes(abstractGameConfig instanceof ModeTypeGameConfig ?
-                        toGameModeResponseGrpc(((ModeTypeGameConfig) abstractGameConfig).getModes()) : null)
-                .addAllScalePositionWithPuzzleItemList(abstractGameConfig instanceof PuzzleTypeGameConfig ?
-                        toScalePositionWithPuzzleItemGrpc(((PuzzleTypeGameConfig) abstractGameConfig)
-                                .getScalePositionWithPuzzleItemList()) : null)
-                .setGameType(abstractGameConfig.getGameType())
+        var result = org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder();
+        if (abstractGameConfig instanceof ModeTypeGameConfig) {
+            result.addAllModes(toGameModeResponseGrpc(((ModeTypeGameConfig) abstractGameConfig).getModes()));
+        }
+        if (abstractGameConfig instanceof PuzzleTypeGameConfig) {
+            result.addAllScalePositionWithPuzzleItemList(toScalePositionWithPuzzleItemGrpc(((PuzzleTypeGameConfig) abstractGameConfig)
+                    .getScalePositionWithPuzzleItemList()));
+        }
+        return result.setGameType(abstractGameConfig.getGameType())
                 .build();
     }
 
