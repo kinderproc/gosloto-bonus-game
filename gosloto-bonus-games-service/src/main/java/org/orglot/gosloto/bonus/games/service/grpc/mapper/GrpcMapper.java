@@ -202,6 +202,9 @@ public class GrpcMapper {
     }
 
     public static Timestamp dateToTimestamp(Date date) {
+        if (Objects.isNull(date)) {
+            return Timestamp.getDefaultInstance();
+        }
         long milliseconds = date.getTime();
         long seconds = milliseconds / 1000;
         int nanos = (int) ((milliseconds % 1000) * 1000000);

@@ -143,6 +143,9 @@ public class GrpcMapper {
     }
 
     public static java.sql.Date timestampToDate(Timestamp timestamp) {
+        if (Timestamp.getDefaultInstance().equals(timestamp)) {
+            return null;
+        }
         Instant instant = Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
         return new Date(instant.toEpochMilli());
     }
