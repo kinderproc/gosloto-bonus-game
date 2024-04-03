@@ -193,7 +193,7 @@ public class GrpcMapper {
                 .map(element -> GetUserCollectionElement.newBuilder()
                         .setGameType(element.getGameType())
                         .setPuzzleID(element.getPuzzleID())
-                        .setCreateDate(toTimestamp(element.getCreateDate()))
+                        .setCreateDate(dateToTimestamp(element.getCreateDate()))
                         .setPuzzleURL(element.getPuzzleURL())
                         .addAllPuzzleItems(toPuzzleItems(element.getPuzzleItems()))
                         .build())
@@ -201,18 +201,13 @@ public class GrpcMapper {
         return GetUserCollectionResponse.newBuilder().addAllGetUserCollectionElements(list).build();
     }
 
-    public static Timestamp toTimestamp(Date date) {
-        if (Objects.isNull(date)) {
-            return Timestamp.getDefaultInstance();
-        }
-        return Timestamp.newBuilder()
-                .setNanos(java.sql.Timestamp.valueOf(date.toLocalDate().atStartOfDay()).toInstant()
-                        .getNano())
-                .setSeconds(java.sql.Timestamp.valueOf(date.toLocalDate().atStartOfDay()).toInstant()
-                        .toEpochMilli())
-                .build();
+    public static Timestamp dateToTimestamp(Date date) {
+        long milliseconds = date.getTime();
+        long seconds = milliseconds / 1000;
+        int nanos = (int) ((milliseconds % 1000) * 1000000);
+        return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
     }
-
+    
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
         return items.stream()
                 .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())

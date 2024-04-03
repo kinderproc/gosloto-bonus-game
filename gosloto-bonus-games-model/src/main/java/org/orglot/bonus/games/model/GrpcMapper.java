@@ -41,7 +41,6 @@ import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnriche
 
 import java.sql.Date;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -131,7 +130,7 @@ public class GrpcMapper {
             return response.getGetUserCollectionElementsList().stream()
                     .map(element -> BonusGameCollection.builder()
                             .gameType(element.getGameType())
-                            .createDate(toDate(element.getCreateDate()))
+                            .createDate(timestampToDate(element.getCreateDate()))
                             .puzzleID(element.getPuzzleID())
                             .puzzleURL(element.getPuzzleURL())
                             .puzzleItems(element.getPuzzleItemsList().stream()
@@ -143,14 +142,9 @@ public class GrpcMapper {
         return Collections.emptyList();
     }
 
-    public static Date toDate(Timestamp timestamp) {
-        if (Timestamp.getDefaultInstance().equals(timestamp)) {
-            return null;
-        }
-        return java.sql.Date.valueOf(Instant
-                .ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos())
-                .atZone(ZoneId.of("Europe/Moscow"))
-                .toLocalDate());
+    public static java.sql.Date timestampToDate(Timestamp timestamp) {
+        Instant instant = Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
+        return new Date(instant.toEpochMilli());
     }
 
     public static BonusGameCompleteRequest toBonusGameCompleteRequest(BonusGameEnd bonusGameEnd) {
