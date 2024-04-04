@@ -6,11 +6,23 @@ import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
+/**
+ * Информация для завершения бонусной игры
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGameEnd {
+    /**
+     * Идентификатор пользователя
+     */
     private Long userId;
+    /**
+     * Идентификатор сессии
+     */
     private UUID sessionUUID;
+    /**
+     * Выиграл ли пользователь
+     */
     private Boolean isWin;
 }

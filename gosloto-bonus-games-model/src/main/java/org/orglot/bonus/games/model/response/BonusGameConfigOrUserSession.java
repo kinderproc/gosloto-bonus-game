@@ -10,6 +10,9 @@ import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Модель с конфигурацией для запуска игры, либо сессия уже запущенной игры
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

@@ -8,12 +8,21 @@ import lombok.NonNull;
 
 import java.util.UUID;
 
+/**
+ * Информация для запуска игры бонусной игры
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGamePlay {
+    /**
+     * Идентификатор пользователя
+     */
     private long userId;
+    /**
+     * Идентификатор сессии
+     */
     @NonNull
     private UUID sessionUUID;
 }

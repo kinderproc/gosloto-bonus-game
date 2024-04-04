@@ -150,7 +150,7 @@ public class BonusGameService implements ReactiveBonusGameService {
             if (Objects.nonNull(consumePointsResponse) && Objects.isNull(consumePointsResponse.getCode()) &&
                     Objects.isNull(consumePointsResponse.getMessage())) {
                 //TODO вынести в общую схему логики BetData
-                var bet = betDataService.getBetData(gameBuy.getMode(), price);
+                var bet = betDataService.toJsonBetData(gameBuy.getMode(), price);
 
                 var uuid = userSessionService.createUserSession(gameType, gameBuy.getUserId(), bet,
                         null, consumePointsResponse.getSapTransactionId(),

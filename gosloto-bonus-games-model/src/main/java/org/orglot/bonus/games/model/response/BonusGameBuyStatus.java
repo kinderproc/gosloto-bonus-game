@@ -7,13 +7,25 @@ import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
+/**
+ * Модель с информацией по статусу покупки бонусной игры
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGameBuyStatus {
+    /**
+     * Статус покупки
+     */
     private PurchaseStatus status;
+    /**
+     * Заполняется в случае наличии ошибки при оплате (PurchaseStatus = ERROR)
+     */
     private String error;
+    /**
+     * Идентификатор сессии
+     */
     private UUID sessionUUID;
 
     public BonusGameBuyStatus(String error) {

@@ -39,6 +39,12 @@ public class GameConfigProperties {
          * значение - список стоимостей (ставок)
          */
         private Map<Integer, List<Integer>> modes;
+        /**
+         * Конфигурации для расчета приза
+         * ключ - идентификатор правила
+         * значение - режим, цена режима, значение интервала?, сумма приза
+         */
+        private Map<Integer, PrizeRule> prizeRules;
     }
 
 }

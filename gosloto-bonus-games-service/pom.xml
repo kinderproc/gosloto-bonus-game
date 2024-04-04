@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>STLT-15485-SNAPSHOT</version>
+        <version>STLT-15594-SNAPSHOT</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -152,6 +152,11 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-grpc-starter</artifactId>
             <version>1.0.2.5</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.13.0</version>
         </dependency>
     </dependencies>
 </project>

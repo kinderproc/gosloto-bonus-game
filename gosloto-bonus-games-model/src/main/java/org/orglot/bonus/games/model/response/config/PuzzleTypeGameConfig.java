@@ -7,6 +7,9 @@ import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 
 import java.util.List;
 
+/**
+ * Модель конфигураций (для запуска) бонусной игры пазлового типа (для неактуальных игр)
+ */
 @EqualsAndHashCode(callSuper = true)
 @Getter
 @Setter

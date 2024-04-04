@@ -56,6 +56,8 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     BonusGameService bonusGameService;
     @Autowired
     PurchaseService purchaseService;
+    @Autowired
+    GameConfigProperties gameConfigProperties;
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean
@@ -134,5 +136,10 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
 
         assertEquals(gameConfig, result.getGameConfig());
 
+    }
+
+    @Test
+    public void getConfig() {
+        System.out.println(gameConfigProperties.getIndividual().get("kuzmich"));
     }
 }

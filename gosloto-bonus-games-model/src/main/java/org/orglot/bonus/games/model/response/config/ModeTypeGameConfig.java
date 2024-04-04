@@ -7,6 +7,9 @@ import org.orglot.bonus.games.model.response.GameModeResponse;
 
 import java.util.List;
 
+/**
+ * Модель конфигураций (для запуска) бонусной игры режимного типа (для актуальных игр)
+ */
 @EqualsAndHashCode(callSuper = true)
 @Getter
 @Setter

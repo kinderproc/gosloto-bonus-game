@@ -10,7 +10,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGameTransferStatus {
+    /**
+     * Статус покупки
+     */
     private PurchaseStatus status;
+    /**
+     * Заполняется в случае наличии ошибки при оплате (PurchaseStatus = ERROR)
+     */
     private String error;
 
     public BonusGameTransferStatus(PurchaseStatus status) {

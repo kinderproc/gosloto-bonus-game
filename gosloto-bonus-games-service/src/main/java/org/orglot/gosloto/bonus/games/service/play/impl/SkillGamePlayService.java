@@ -44,7 +44,7 @@ public class SkillGamePlayService implements BonusGamePlayHandler {
             return new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, uuid);
         }
         if (SessionState.COMPLETED.equals(session.getSessionState())) {
-            return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getPrize(), uuid);
+            return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, uuid);
         }
 
         return new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, uuid);

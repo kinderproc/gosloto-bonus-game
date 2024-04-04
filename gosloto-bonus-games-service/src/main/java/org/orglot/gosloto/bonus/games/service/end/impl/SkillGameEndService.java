@@ -14,6 +14,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +32,8 @@ public class SkillGameEndService implements BonusGameEndHandler {
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin) {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = Integer.valueOf(betDataService.fromBetData(userSession.getBet()).get(BetDataService.PRICE));
+            Integer prize = Objects.nonNull(isWin) && isWin ?
+                    Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : 0;
             userSessionService.endUserSession(userSession.getUuid(), prize);
             userSession.setPrize(prize);
             if (prize > 0) {

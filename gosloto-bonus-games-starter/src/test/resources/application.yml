@@ -188,3 +188,24 @@ games-config:
       gameCode: 2
       modes:
         1: 3, 9, 30, 90
+      prizeRules:
+        1:
+          mode: 1
+          price: 3
+          prize: 6
+          interval: 3000
+        2:
+          mode: 1
+          price: 9
+          prize: 18
+          interval: 3000
+        3:
+          mode: 1
+          price: 30
+          prize: 54
+          interval: 3000
+        4:
+          mode: 1
+          price: 90
+          prize: 144
+          interval: 3000

@@ -30,7 +30,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
                                                               @NonNull String gameType,
                                                               @NonNull String sessionState) {
 
-        var list = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndSessionStateAndGameType,
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE,
                 Map.of("user_id", userId, "game_type", gameType, "session_state", sessionState),
                 new UserSessionRowMapper());
         return list.size() == 1 ? list.get(0) : null;
@@ -38,7 +38,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public Boolean updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
-        var result = namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionState, Map.of("uuid", uuid,
+        var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE, Map.of("uuid", uuid,
                 "session_state", sessionState.name()));
         return result > 0;
     }
@@ -55,26 +55,26 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         map.put("bet", us.getBet());
         map.put("invoice_id", us.getInvoiceId());
         map.put("sap_transaction_id", us.getSapTransactionId());
-        int res = namedJdbcTemplate.update(UserSessionRepositorySql.createUserSession, map);
+        int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, map);
         return res == 1 ? us.getUuid() : null;
     }
 
     @Override
     public long updateUserSessionTicket(UUID sessionUUID, long ticketId) {
-        return namedJdbcTemplate.update(UserSessionRepositorySql.updateSessionTicket,
+        return namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_TICKET,
                 Map.of("uuid", sessionUUID, "ticket_id", ticketId));
     }
 
     @Override
     public UserSession findByUUID(UUID sessionUUID) {
-        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.findById, Map.of("uuid", sessionUUID),
+        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_ID, Map.of("uuid", sessionUUID),
                 new UserSessionRowMapper());
         return list.size() > 0 ? list.get(0) : null;
     }
 
     @Override
     public UserSession findByUUIDAndUserId(UUID uuid, Long userId) {
-        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.findByIdAndUserId,
+        List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_ID_AND_USER_ID,
                 Map.of("uuid", uuid, "user_id", userId),
                 new UserSessionRowMapper());
         return list.size() > 0 ? list.get(0) : null;
@@ -82,7 +82,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId) {
-        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndPuzzleItemId,
+        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_PUZZLE_ITEM_ID,
                 Map.of("user_id", userId, "puzzle_item_id", puzzleItemId),
                 new UserSessionRowMapper());
         return sessions.size() > 0 ? sessions.get(0) : null;
@@ -90,7 +90,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public UserSession findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price) {
-        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.findByUserIdAndModeAndPrice,
+        List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_MODE_AND_PRICE,
                 Map.of("user_id", userId, "price", price, "mode", mode),
                 new UserSessionRowMapper());
         return sessions.size() > 0 ? sessions.get(0) : null;
@@ -98,7 +98,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
     @Override
     public Boolean updatePrizeAndStateByUUID(UUID uuid, Integer prize, SessionState sessionState) {
-        var result = namedJdbcTemplate.update(UserSessionRepositorySql.endUserSession,
+        var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
                 Map.of("session_state", sessionState.name(), "prize", prize, "uuid", uuid));
         return result > 0;
     }

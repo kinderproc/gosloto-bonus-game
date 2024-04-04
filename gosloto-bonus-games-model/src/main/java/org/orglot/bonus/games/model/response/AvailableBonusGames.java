@@ -7,10 +7,17 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/**
+ * Модель со списком доступных бонусных игр
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class AvailableBonusGames {
+
+    /**
+     * Список доступных бонусных игр
+     */
     private List<String> bonusGamesList;
 }

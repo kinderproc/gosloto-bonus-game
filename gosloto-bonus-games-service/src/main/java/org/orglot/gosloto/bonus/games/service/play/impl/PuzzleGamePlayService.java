@@ -9,8 +9,6 @@ import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.service.BetDataService;
-import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.play.BonusGamePlayHandler;
@@ -24,8 +22,6 @@ public class PuzzleGamePlayService implements BonusGamePlayHandler {
 
     private final UserSessionService userSessionService;
     private final ScalePositionService scalePositionService;
-    private final BetDataService betDataService;
-    private final PrizeService prizeService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -55,8 +51,6 @@ public class PuzzleGamePlayService implements BonusGamePlayHandler {
             return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getPrize(), uuid);
         }
 
-        var bet = betDataService.fromBetData(session.getBet());
-        var prize = prizeService.getPrize(Game.valueOf(session.getGameType()), Integer.valueOf(bet.get("mode")));
-        return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, prize, uuid);
+        return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, uuid);
     }
 }

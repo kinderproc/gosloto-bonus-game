@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/**
+ * Модель со списком активных бонусных игр
+ */
 @Data
 @Builder
 @NoArgsConstructor

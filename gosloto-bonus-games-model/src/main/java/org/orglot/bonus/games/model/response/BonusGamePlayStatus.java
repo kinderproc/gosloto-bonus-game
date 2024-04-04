@@ -8,15 +8,33 @@ import lombok.NoArgsConstructor;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Модель с информацией по статусу запуска бонусной игры
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGamePlayStatus {
+    /**
+     * Статус запуска
+     */
     private PlayStatusResponse status;
+    /**
+     * Заполняется в случае наличии ошибки при оплате (PlayStatusResponse = ERROR)
+     */
     private String error;
+    /**
+     * Сумма выигрыша
+     */
     private Integer prize;
+    /**
+     * Идентификатор сессии
+     */
     private UUID sessionUUID;
+    /**
+     * Выигрышные позиции
+     */
     private Map<String, String> scale;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {

@@ -1,7 +1,7 @@
 package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class UserSessionRepositorySql {
-    public static final String createUserSession = """
+    public static final String CREATE_USER_SESSION = """
             insert into users_sessions 
             (uuid, user_id, game_type, session_state, puzzle_item_id, scale_position_id, bet, invoice_id, sap_transaction_id,
              create_date, update_date) 
@@ -10,31 +10,31 @@ public final class UserSessionRepositorySql {
              :sap_transaction_id, now(), now())
             """;
 
-    public static final String updateSessionState = """
+    public static final String UPDATE_SESSION_STATE = """
             update users_sessions SET session_state = :session_state WHERE uuid = :uuid
             """;
 
-    public static final String findByUserIdAndSessionStateAndGameType = """
+    public static final String FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
 
-    public static final String updateSessionTicket = """
+    public static final String UPDATE_SESSION_TICKET = """
             update users_sessions set ticket_id = :ticket_id where uuid = :uuid
             """;
 
-    public static final String findById = "select * from users_sessions where uuid = :uuid";
+    public static final String FIND_BY_ID = "select * from users_sessions where uuid = :uuid";
 
-    public static final String findByIdAndUserId = "select * from users_sessions where uuid = :uuid and user_id = :user_id";
+    public static final String FIND_BY_ID_AND_USER_ID = "select * from users_sessions where uuid = :uuid and user_id = :user_id";
 
-    public static final String findByUserIdAndPuzzleItemId = """
+    public static final String FIND_BY_USER_ID_AND_PUZZLE_ITEM_ID = """
             select * from users_sessions where user_id = :user_id and puzzle_item_id = :puzzle_item_id
             """;
 
-    public static final String findByUserIdAndModeAndPrice = """
+    public static final String FIND_BY_USER_ID_AND_MODE_AND_PRICE = """
             select * from users_sessions where user_id = :user_id and price = :price and mode = :mode
             """;
 
-    public static final String endUserSession = """
+    public static final String END_USER_SESSION = """
             update users_sessions set session_state = :session_state, prize = :prize where uuid = :uuid
             """;
 

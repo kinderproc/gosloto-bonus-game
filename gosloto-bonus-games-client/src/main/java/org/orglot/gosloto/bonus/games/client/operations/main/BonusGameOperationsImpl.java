@@ -41,6 +41,10 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
         this.bonusGameService = ReactorGrpcBonusGameServiceGrpc.newReactorStub(channel);
     }
 
+    /**
+     * Получение доступных бонусных игр
+     * @return список с наименованиями игр
+     */
     @Override
     public Mono<AvailableBonusGames> getAvailableBonusGames() {
         return bonusGameService.getAvailableBonusGames(Empty.getDefaultInstance())
@@ -57,6 +61,10 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(AvailableBonusGames.builder().bonusGamesList(Collections.emptyList()).build());
     }
 
+    /**
+     * Получение активных бонусных игр
+     * @return список с наименованиями игр и соответствующими кодами
+     */
     @Override
     public Mono<ActiveBonusGames> getActiveBonusGames() {
         return bonusGameService.getActiveBonusGames(Empty.getDefaultInstance())
@@ -68,6 +76,14 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(ActiveBonusGames.builder().games(Collections.emptyList()).build());
     }
 
+    /**
+     * Получение активной сессии пользователя по типу игры,
+     * в случае ее отсутствия - всех возможных ставок игры (режимов, доступных пазлов и т.п.)
+     *
+     * @param gameType - название игры
+     * @param userId   - идентификатор пользователя
+     * @return UUID активной сессии или возможные ставки игры (конфигурации)
+     */
     @Override
     public Mono<BonusGameConfigOrUserSession> getBonusGameConfig(long userId, @NotNull String gameType) {
         return bonusGameService.getBonusGameConfig(GetBonusGameConfigRequest.newBuilder().setGameType(gameType).setUserId(userId).build())
@@ -82,6 +98,11 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
 
     }
 
+    /**
+     * Покупка игры пользователя (валидация данных, списание бонусов пользователя через SAP, создание сессии игры - в случае успеха)
+     * @param gameBuy - информация для покупки бонусной игры пользователем
+     * @return информация по статусу покупки (при успешном списании - uuid сессии, иначе информация об ошибке)
+     */
     @Override
     public Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy) {
         return bonusGameService.buy(GrpcMapper.toBonusGameBuyRequest(gameBuy))
@@ -89,6 +110,12 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(BonusGameBuyStatus.builder().build());
     }
 
+    /**
+     * Статус покупки игры (состояние оплаты)
+     * @param sessionUUID - UUID сессии игры
+     * @param userId - идентификатор пользователя
+     * @return информация по статусу покупки (при успешном списании - uuid сессии, иначе информация об ошибке)
+     */
     @Override
     public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, long userId) {
         return bonusGameService.buyStatus(GrpcMapper.toBonusGameBuyStatusRequest(sessionUUID, userId))
@@ -96,6 +123,11 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(BonusGameBuyStatus.builder().build());
     }
 
+    /**
+     * Запуск игры пользователя (реализации отличаются в зависимости от категории игры)
+     * @param gamePlay - информация для запуска игры
+     * @return результаты запуска игры, либо информация об ошибке при запуске
+     */
     @Override
     public Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay) {
         return bonusGameService.play(GrpcMapper.toBonusGamePlayRequest(gamePlay))
@@ -103,6 +135,12 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(BonusGamePlayStatus.builder().build());
     }
 
+    /**
+     * Статус запуска игры (состояние сессии) (реализации отличаются в зависимости от категории игры)
+     * @param sessionUUID UUID сессии игры
+     * @param userId идентификатор пользователя
+     * @return информация по статусу запуска игры (результаты запуска игры, либо информация об ошибке при запуске)
+     */
     @Override
     public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
         return bonusGameService.playStatus(BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
@@ -110,6 +148,11 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(BonusGamePlayStatus.builder().build());
     }
 
+    /**
+     * Получение списка элементов пазла, полученных пользователем
+     * @param userId идентификатор пользователя
+     * @return список элементов пазлов
+     */
     @Override
     public Mono<List<BonusGameCollection>> getUserCollection(long userId) {
         return bonusGameService.getUserCollection(GetUserCollectionRequest.newBuilder().setUserId(userId).build())
@@ -117,6 +160,11 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(Collections.emptyList());
     }
 
+    /**
+     * Завершение сессии по бонусной игре пользователем (реализации отличаются в зависимости от категории игры)
+     * @param bonusGameEnd
+     * @return - null в случае ошибки при завершении, в противном случае - информация о завершении
+     */
     @Override
     public Mono<GameCompleteResult> bonusGameEnd(BonusGameEnd bonusGameEnd) {
         return bonusGameService.complete(GrpcMapper.toBonusGameCompleteRequest(bonusGameEnd))
@@ -124,6 +172,12 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .defaultIfEmpty(GameCompleteResult.builder().build());
     }
 
+    /**
+     * Статус оплаты
+     * @param sessionUUID сессия пользователя
+     * @param userId идентификатор пользователя
+     * @return статус покупки, в случае статуса ERROR информация об ошибке
+     */
     @Override
     public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
         return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())

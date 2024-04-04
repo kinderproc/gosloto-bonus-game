@@ -67,7 +67,15 @@ public class UserSessionService {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
     }
 
+    public Boolean playUserSession(UUID uuid, Integer prize) {
+        return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.IN_PROGRESS);
+    }
+
     public Boolean endUserSession(UUID uuid, Integer prize) {
         return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.COMPLETED);
+    }
+
+    public Boolean endUserSession(UUID uuid) {
+        return usersSessionsRepository.updateSessionState(uuid, SessionState.COMPLETED);
     }
 }
