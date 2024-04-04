@@ -20,6 +20,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
         us.setScalePositionId(rs.getLong("scale_position_id"));
+        us.setBet(rs.getString("bet"));
 
         int prize = rs.getInt("prize");
         if (!rs.wasNull()) {
