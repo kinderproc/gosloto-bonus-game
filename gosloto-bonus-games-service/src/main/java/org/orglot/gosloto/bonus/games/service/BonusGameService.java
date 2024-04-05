@@ -206,7 +206,7 @@ public class BonusGameService implements ReactiveBonusGameService {
         });
     }
 
-    public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin) {
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
         return Mono.defer(() -> {
             log.info("endBonusGame: sessionUUID={}, userId={}", sessionUUID, userId);
             UserSession session = usersSessionsRepository.findByUUIDAndUserId(sessionUUID, userId);
@@ -218,7 +218,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-            return Mono.just(handler.endBonusGame(session, isWin));
+            return Mono.just(handler.endBonusGame(session, isWin, mobile));
         });
     }
 

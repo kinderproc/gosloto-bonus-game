@@ -25,4 +25,8 @@ public class BonusGameEnd {
      * Выиграл ли пользователь
      */
     private Boolean isWin;
+    /**
+     * Номер телефона пользователя (для начисления бонусов)
+     */
+    private String mobile;
 }

@@ -70,7 +70,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-client</artifactId>
-            <version>STLT-15482-SNAPSHOT</version>
+            <version>STLT-15594-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>

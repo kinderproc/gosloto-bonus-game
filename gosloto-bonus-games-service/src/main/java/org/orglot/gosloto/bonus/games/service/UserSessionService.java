@@ -63,6 +63,7 @@ public class UserSessionService {
         return usersSessionsRepository.createUserSession(userSession);
     }
 
+
     public Boolean updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
     }

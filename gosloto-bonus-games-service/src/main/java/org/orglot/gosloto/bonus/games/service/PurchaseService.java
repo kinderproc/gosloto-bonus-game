@@ -3,6 +3,8 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillRequest;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.ConsumeAction;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.ConsumePointsRequest;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.TicketItem;
@@ -43,11 +45,31 @@ public class PurchaseService {
             consumeResponse = bonusServiceClient.consumePointsOperations().consumePoints(consumeRequest).block();
         } catch (Exception ex) {
             var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
-            log.error("Error while consume points {}, request {}", ex.getMessage(), consumeRequest);
+            log.error("Error while consume points {}, request {}", message, consumeRequest);
             return new ConsumePointsResponse(null, null, null, null, null,
                     null, null, 0, "Error while sending consume points " + message);
         }
         return consumeResponse;
+    }
+
+    public boolean refillBonus(Integer prize, String gameType, String mobile) {
+        var now = new Date();
+        boolean result = false;
+        var request = BonusRefillRequest.builder()
+                .accountId(mobile)
+                .amount(prize)
+                .description(Game.valueOf(gameType).getCode().toString())
+                .externalId(buildExternalTransactionId(now, mobile))
+                .reason(BonusRefillReason.ZBONUS_SHOP)
+                .build();
+        try {
+            result = bonusServiceClient.bonusRefillOperations().refill(request);
+        } catch (Exception ex) {
+            var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
+            log.error("Error while refill points {}, request {}", message, request);
+            return false;
+        }
+        return result;
     }
 
     private String buildExternalTransactionId(Date date, String mobile) {

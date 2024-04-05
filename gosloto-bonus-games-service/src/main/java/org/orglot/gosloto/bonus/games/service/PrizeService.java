@@ -15,8 +15,8 @@ import java.util.Random;
 @RequiredArgsConstructor
 public class PrizeService {
 
-    private final int NO_WIN = 0;
-    private final Random random = new Random();
+    public static final int NO_WIN = 0;
+    private static final int RANDOM_LIMIT = 9999;
     private final GameConfigProperties gameConfigProperties;
 
     public Integer getPrize(Game game, Integer mode, Integer price) {
@@ -40,7 +40,7 @@ public class PrizeService {
     private Integer calculatePrize(PrizeRule rule) {
         var win_prize = rule.getPrize();
         var interval = rule.getInterval();
-        var randomResult = (int) (Math.random() * 9999);
+        var randomResult = (int) (Math.random() * RANDOM_LIMIT);
         if (randomResult < interval) {
             return win_prize;
         }

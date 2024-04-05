@@ -85,6 +85,7 @@ message BonusGameCompleteRequest {
   int64 userId = 1;
   string uuid = 2;
   NullableBoolean isWin = 3;
+  string mobile = 4;
 }
 
 message GameCompleteResultGrpc {

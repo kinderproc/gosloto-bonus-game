@@ -14,6 +14,6 @@ public interface BonusGameEndHandler {
      */
     boolean supportedGame(Game game);
 
-    GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin);
+    GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile);
 
 }

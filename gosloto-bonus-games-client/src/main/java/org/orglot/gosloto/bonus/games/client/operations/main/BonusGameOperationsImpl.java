@@ -88,7 +88,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameConfigOrUserSession> getBonusGameConfig(long userId, @NotNull String gameType) {
         return bonusGameService.getBonusGameConfig(GetBonusGameConfigRequest.newBuilder().setGameType(gameType).setUserId(userId).build())
                 .map(response -> BonusGameConfigOrUserSession.builder()
-                        .sessionUUID(response.hasSessionUUID() ? UUID.fromString(response.getSessionUUID().getValue()) : null)
+                        .sessionUUID(response.getSessionUUID().hasValue() ? UUID.fromString(response.getSessionUUID().getValue()) : null)
                         .gameConfig(GrpcMapper.toAbstractGameConfig(response.getGameConfig()))
                         .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
                                 GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)

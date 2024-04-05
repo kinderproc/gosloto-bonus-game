@@ -125,8 +125,8 @@ public class GrpcMapper {
     public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequest request) {
         return BonusGameBuy.builder()
                 .gameType(request.getGameType())
-                .mode(request.hasMode() ? request.getMode().getValue() : null)
-                .price(request.hasPrice() ? request.getPrice().getValue() : null)
+                .mode(request.getMode().hasValue() ? request.getMode().getValue() : null)
+                .price(request.getPrice().hasValue() ? request.getPrice().getValue() : null)
                 .userId(request.getUserId())
                 .nominalID(request.getNominalID().hasValue() ? request.getNominalID().getValue() : null)
                 .mobile(request.getMobile())

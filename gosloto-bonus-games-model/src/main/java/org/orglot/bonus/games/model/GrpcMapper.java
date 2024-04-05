@@ -93,9 +93,9 @@ public class GrpcMapper {
 
     public BonusGameBuyStatus toBonusGameBuyStatus(BonusGameBuyStatusGrpc bonusGameBuyStatusGrpc) {
         return BonusGameBuyStatus.builder()
-                .error(bonusGameBuyStatusGrpc.hasError() ? bonusGameBuyStatusGrpc.getError().getValue() : null)
+                .error(bonusGameBuyStatusGrpc.getError().hasValue() ? bonusGameBuyStatusGrpc.getError().getValue() : null)
                 .status(PurchaseStatus.valueOf(bonusGameBuyStatusGrpc.getStatus().name()))
-                .sessionUUID(bonusGameBuyStatusGrpc.hasSessionUUID() ?
+                .sessionUUID(bonusGameBuyStatusGrpc.getSessionUUID().hasValue() ?
                         UUID.fromString(bonusGameBuyStatusGrpc.getSessionUUID().getValue()) : null)
                 .build();
     }
@@ -116,9 +116,9 @@ public class GrpcMapper {
 
     public BonusGamePlayStatus toBonusGamePlayStatus(BonusGamePlayStatusGrpc bonusGamePlayStatusGrpc) {
         return BonusGamePlayStatus.builder()
-                .error(bonusGamePlayStatusGrpc.hasError() ? bonusGamePlayStatusGrpc.getError().getValue() : null)
-                .prize(bonusGamePlayStatusGrpc.hasPrize() ? bonusGamePlayStatusGrpc.getPrize().getValue() : null)
-                .sessionUUID(bonusGamePlayStatusGrpc.hasSessionUUID() ?
+                .error(bonusGamePlayStatusGrpc.getError().hasValue() ? bonusGamePlayStatusGrpc.getError().getValue() : null)
+                .prize(bonusGamePlayStatusGrpc.getPrize().hasValue() ? bonusGamePlayStatusGrpc.getPrize().getValue() : null)
+                .sessionUUID(bonusGamePlayStatusGrpc.getSessionUUID().hasValue() ?
                         UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
                 .scale(bonusGamePlayStatusGrpc.getScaleMap())
                 .status(PlayStatusResponse.valueOf(bonusGamePlayStatusGrpc.getStatus().name()))
@@ -157,6 +157,7 @@ public class GrpcMapper {
                 .setIsWin(Objects.nonNull(bonusGameEnd.getIsWin()) ?
                         NullableBoolean.newBuilder().setValue(bonusGameEnd.getIsWin()).build() :
                         NullableBoolean.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setMobile(bonusGameEnd.getMobile())
                 .build();
     }
 
@@ -169,7 +170,7 @@ public class GrpcMapper {
     public static BonusGameTransferStatus toBonusGameTransferStatus(BonusGameTransferStatusGrpc bonusGameTransferStatusGrpc) {
         return BonusGameTransferStatus.builder()
                 .status(PurchaseStatus.valueOf(bonusGameTransferStatusGrpc.getStatus().name()))
-                .error(bonusGameTransferStatusGrpc.hasError() ? bonusGameTransferStatusGrpc.getError().getValue() : null)
+                .error(bonusGameTransferStatusGrpc.getError().hasValue() ? bonusGameTransferStatusGrpc.getError().getValue() : null)
                 .build();
     }
 
