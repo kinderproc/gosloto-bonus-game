@@ -8,7 +8,6 @@ import org.orglot.gosloto.bonus.games.properties.PrizeRule;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
-import java.util.Random;
 
 @Slf4j
 @Service
