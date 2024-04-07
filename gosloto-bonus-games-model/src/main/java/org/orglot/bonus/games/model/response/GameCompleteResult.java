@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class GameCompleteResult {
 
-    public static final String REFILL_ERROR = "prize null";
+    public static final String REFILL_ERROR = "refill error";
     public static final String PRIZE_NULL = "prize null";
 
     /**
@@ -29,6 +29,10 @@ public class GameCompleteResult {
      * Заполняется в случае наличии ошибки при оплате (PlayStatusResponse = ERROR)
      */
     private String error;
+    /**
+     * Дополнительная награда
+     */
+    private Reward reward;
 
     public GameCompleteResult(String error) {
         this.error = error;

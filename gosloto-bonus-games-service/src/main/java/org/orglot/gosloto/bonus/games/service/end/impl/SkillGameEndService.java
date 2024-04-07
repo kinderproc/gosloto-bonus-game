@@ -4,11 +4,15 @@ import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PuzzleItemInfo;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.end.BonusGameEndHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -26,6 +30,7 @@ public class SkillGameEndService implements BonusGameEndHandler {
     private final LogRepository logRepository;
     private final BetDataService betDataService;
     private final PurchaseService purchaseService;
+    private final PuzzleItemService puzzleItemService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -34,11 +39,13 @@ public class SkillGameEndService implements BonusGameEndHandler {
 
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+        Reward reward = null;
+
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = Objects.nonNull(isWin) && isWin ?
-                    Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : 0;
+            Integer prize = setPrize(isWin, userSession);
+            reward = setReward(userSession);
             userSessionService.endUserSession(userSession.getUuid(), prize);
-            userSession.setPrize(prize);
+
             if (prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
                 if (!refill) {
@@ -48,6 +55,25 @@ public class SkillGameEndService implements BonusGameEndHandler {
                         null, prize, NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
         }
-        return GameCompleteResult.builder().prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
+        return GameCompleteResult.builder().reward(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
+    }
+
+    private Integer setPrize(Boolean isWin, UserSession userSession) {
+        Integer prize = Objects.nonNull(isWin) && isWin ?
+                Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : PrizeService.NO_WIN;
+        userSession.setPrize(prize);
+        return prize;
+    }
+
+    private Reward setReward(UserSession userSession) {
+        var randomPuzzleItemNotUsed =
+                puzzleItemService.getRandomNotUsed(userSession.getUserId(), Game.valueOf(userSession.getGameType()));
+        var reward = Reward.builder().puzzleItem(PuzzleItemInfo.builder()
+                .puzzleItemId(randomPuzzleItemNotUsed.getPuzzleItemId())
+                .url(randomPuzzleItemNotUsed.getUrl())
+                .build()
+        ).build();
+        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
+        return reward;
     }
 }

@@ -16,6 +16,8 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.bonus.games.model.response.PuzzleItemInfo;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
@@ -32,6 +34,7 @@ import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
@@ -164,7 +167,17 @@ public class GrpcMapper {
     public static GameCompleteResult toGameCompleteResult(GameCompleteResultGrpc completeResultGrpc) {
         return GameCompleteResult.builder()
                 .prize(completeResultGrpc.getPrize())
+                .reward(completeResultGrpc.getReward().hasValue() ? toReward(completeResultGrpc.getReward().getValue()) : null)
                 .build();
+    }
+
+    public static Reward toReward(RewardGrpc rewardGrpc) {
+        PuzzleItemInfo puzzleItem = null;
+        if (rewardGrpc.getPuzzleItem().hasValue()) {
+            var puzzleItemGrpc = rewardGrpc.getPuzzleItem().getValue();
+            puzzleItem = PuzzleItemInfo.builder().puzzleItemId(puzzleItemGrpc.getPuzzleItemId()).url(puzzleItemGrpc.getUrl()).build();
+        }
+        return Reward.builder().puzzleItem(puzzleItem).build();
     }
 
     public static BonusGameTransferStatus toBonusGameTransferStatus(BonusGameTransferStatusGrpc bonusGameTransferStatusGrpc) {

@@ -3,10 +3,13 @@ package org.orglot.gosloto.bonus.games.service.end.impl;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PuzzleItemInfo;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.end.BonusGameEndHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -25,6 +28,7 @@ public class InstantGameEndService implements BonusGameEndHandler {
     private final UserSessionService userSessionService;
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
+    private final PuzzleItemService puzzleItemService;
 
     @Override
     public boolean supportedGame(Game game) {
@@ -33,12 +37,15 @@ public class InstantGameEndService implements BonusGameEndHandler {
 
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+        Reward reward = null;
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
             userSessionService.endUserSession(userSession.getUuid());
             var prize = userSession.getPrize();
             if (Objects.isNull(prize)) {
                 return GameCompleteResult.error(PRIZE_NULL);
             }
+
+            reward = setReward(userSession);
             if (userSession.getPrize() > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
                 if (!refill) {
@@ -48,6 +55,18 @@ public class InstantGameEndService implements BonusGameEndHandler {
                         NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
         }
-        return GameCompleteResult.builder().prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
+        return GameCompleteResult.builder().reward(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
+    }
+
+    private Reward setReward(UserSession userSession) {
+        var randomPuzzleItemNotUsed =
+                puzzleItemService.getRandomNotUsed(userSession.getUserId(), Game.valueOf(userSession.getGameType()));
+        var reward = Reward.builder().puzzleItem(PuzzleItemInfo.builder()
+                .puzzleItemId(randomPuzzleItemNotUsed.getPuzzleItemId())
+                .url(randomPuzzleItemNotUsed.getUrl())
+                .build()
+        ).build();
+        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
+        return reward;
     }
 }

@@ -28,6 +28,10 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.NullablePuzzleItemInfoGrpc;
+import org.orglot.gosloto.bonus.games.grpc.NullableRewardGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleItemInfoGrpc;
+import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
@@ -185,6 +189,18 @@ public class GrpcMapper {
         if (Objects.nonNull(gameCompleteResult.getPrize())) {
             gameCompleteResultGrpc.setPrize(gameCompleteResult.getPrize());
         }
+        if (Objects.nonNull(gameCompleteResult.getReward()) && Objects.nonNull(gameCompleteResult.getReward().getPuzzleItem())) {
+            gameCompleteResultGrpc.setReward(NullableRewardGrpc.newBuilder()
+                    .setValue(RewardGrpc.newBuilder()
+                            .setPuzzleItem(NullablePuzzleItemInfoGrpc.newBuilder().setValue(PuzzleItemInfoGrpc.newBuilder()
+                                            .setUrl(gameCompleteResult.getReward().getPuzzleItem().getUrl())
+                                            .setPuzzleItemId(gameCompleteResult.getReward().getPuzzleItem().getPuzzleItemId())
+                                            .build()
+                                    ).build()
+                            ).build()
+                    ).build()
+            );
+        }
         return gameCompleteResultGrpc.build();
     }
 
@@ -210,7 +226,7 @@ public class GrpcMapper {
         int nanos = (int) ((milliseconds % 1000) * 1000000);
         return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
     }
-    
+
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
         return items.stream()
                 .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())

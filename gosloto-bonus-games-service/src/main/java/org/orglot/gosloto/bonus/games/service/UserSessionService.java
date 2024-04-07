@@ -67,6 +67,10 @@ public class UserSessionService {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
     }
 
+    public Boolean updatePuzzleItemId(@NotNull UUID uuid, @NotNull String puzzleItemId) {
+        return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
+    }
+
     public Boolean playUserSession(UUID uuid, Integer prize) {
         return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.IN_PROGRESS);
     }

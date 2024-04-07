@@ -4,6 +4,7 @@ option java_package = "org.orglot.gosloto.bonus.games.grpc";
 option java_multiple_files = true;
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
 import "gosloto-games-model.proto";
 
 message AvailableBonusGamesResponse {
@@ -90,6 +91,30 @@ message BonusGameCompleteRequest {
 
 message GameCompleteResultGrpc {
   int32 prize = 1;
+  NullableRewardGrpc reward = 2;
+}
+
+message NullableRewardGrpc {
+  oneof val {
+    RewardGrpc value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message RewardGrpc {
+  NullablePuzzleItemInfoGrpc puzzleItem = 1;
+}
+
+message NullablePuzzleItemInfoGrpc {
+  oneof val {
+    PuzzleItemInfoGrpc value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message PuzzleItemInfoGrpc {
+  string puzzleItemId = 1;
+  string url = 2;
 }
 
 message GetUserCollectionRequest {

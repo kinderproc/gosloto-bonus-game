@@ -46,4 +46,10 @@ public class PuzzleItemService {
 
         return puzzleItems;
     }
+
+    public PuzzleItem getRandomNotUsed(Long userId, Game game) {
+        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId, game));
+        Collections.shuffle(possiblePuzzleItems);
+        return possiblePuzzleItems.stream().findFirst().orElse(null);
+    }
 }
