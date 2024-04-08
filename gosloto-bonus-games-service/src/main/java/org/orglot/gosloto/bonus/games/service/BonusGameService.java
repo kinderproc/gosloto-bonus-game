@@ -21,8 +21,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
-import org.orglot.gosloto.bonus.games.service.end.BonusGameEndHandler;
-import org.orglot.gosloto.bonus.games.service.play.BonusGamePlayHandler;
+import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
@@ -53,8 +52,7 @@ public class BonusGameService implements ReactiveBonusGameService {
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
     private final List<GameConfigHandler> gameConfigHandlers;
-    private final List<BonusGamePlayHandler> bonusGamePlayHandlers;
-    private final List<BonusGameEndHandler> bonusGameEndHandlers;
+    private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
     private final BetDataService betDataService;
 
     @Deprecated
@@ -183,7 +181,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGamePlayHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
@@ -198,7 +196,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGamePlayHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
@@ -214,7 +212,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.empty();
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGameEndHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));

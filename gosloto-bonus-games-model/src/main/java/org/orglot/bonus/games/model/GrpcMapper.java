@@ -164,6 +164,8 @@ public class GrpcMapper {
     public static GameCompleteResult toGameCompleteResult(GameCompleteResultGrpc completeResultGrpc) {
         return GameCompleteResult.builder()
                 .prize(completeResultGrpc.getPrize())
+                .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))
+                .error(completeResultGrpc.getError().hasValue() ? completeResultGrpc.getError().getValue() : null)
                 .build();
     }
 

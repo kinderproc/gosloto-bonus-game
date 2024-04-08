@@ -1,27 +1,36 @@
-package org.orglot.gosloto.bonus.games.service.play.impl;
+package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.play.BonusGamePlayHandler;
+import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
+
+import static org.orglot.bonus.games.model.response.GameCompleteResult.PRIZE_NULL;
 
 @Service
 @RequiredArgsConstructor
-public class InstantGamePlayService implements BonusGamePlayHandler {
+public class InstantGameProcessService implements BonusGameProcessHandler {
 
     private final UserSessionService userSessionService;
     private final PrizeService prizeService;
     private final BetDataService betDataService;
+    private final PurchaseService purchaseService;
+    private final LogRepository logRepository;
 
     @Override
     public boolean supportedGame(Game game) {
@@ -54,5 +63,25 @@ public class InstantGamePlayService implements BonusGamePlayHandler {
         }
 
         return new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), uuid);
+    }
+
+    @Override
+    public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+        if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
+            var prize = userSession.getPrize();
+            if (Objects.isNull(prize)) {
+                return GameCompleteResult.error(PRIZE_NULL);
+            }
+            if (userSession.getPrize() > 0) {
+                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
+                if (!refill) {
+                    return GameCompleteResult.error("refill error");
+                }
+                logRepository.log(new NewBonusGameSessionMessage(userSession.getGameType(), null, userSession.getPrize(),
+                        NewBonusGameSessionMessage.SessionState.COMPLETED));
+            }
+            userSessionService.endUserSession(userSession.getUuid());
+        }
+        return GameCompleteResult.builder().prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 }

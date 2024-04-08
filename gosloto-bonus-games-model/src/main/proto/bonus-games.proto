@@ -90,6 +90,8 @@ message BonusGameCompleteRequest {
 
 message GameCompleteResultGrpc {
   int32 prize = 1;
+  NullableString error = 2;
+  StatusGrpc status = 3;
 }
 
 message GetUserCollectionRequest {

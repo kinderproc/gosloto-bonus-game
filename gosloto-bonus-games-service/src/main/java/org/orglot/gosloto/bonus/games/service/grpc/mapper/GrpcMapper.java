@@ -181,9 +181,16 @@ public class GrpcMapper {
     }
 
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
-        var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder();
+        var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder()
+                .setStatus(StatusGrpc.valueOf(gameCompleteResult.getStatus().name()));
         if (Objects.nonNull(gameCompleteResult.getPrize())) {
             gameCompleteResultGrpc.setPrize(gameCompleteResult.getPrize());
+        }
+        if (Objects.nonNull(gameCompleteResult.getError())) {
+            gameCompleteResultGrpc.setError(NullableString.newBuilder().setValue(gameCompleteResult.getError()).build());
+        } else {
+            gameCompleteResultGrpc.setError(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
+
         }
         return gameCompleteResultGrpc.build();
     }
