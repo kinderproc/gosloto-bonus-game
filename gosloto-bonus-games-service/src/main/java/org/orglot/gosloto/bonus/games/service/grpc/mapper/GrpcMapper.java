@@ -45,6 +45,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.sql.Date;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -235,6 +236,9 @@ public class GrpcMapper {
     }
 
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
+        if (Objects.isNull(items)) {
+            return Collections.emptyList();
+        }
         return items.stream()
                 .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())
                 .collect(Collectors.toList());
