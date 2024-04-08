@@ -122,6 +122,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
     }
 
+    @Deprecated
     @Override
     public Mono<BonusGameTransferStatusGrpc> transferStatus(BonusGamePlayRequest request) {
         return bonusGameService.transferStatus(UUID.fromString(request.getUuid()), request.getUserId())
