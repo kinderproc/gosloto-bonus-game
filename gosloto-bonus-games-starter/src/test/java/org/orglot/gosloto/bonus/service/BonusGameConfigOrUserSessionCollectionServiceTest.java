@@ -132,8 +132,4 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
 
     }
 
-    @Test
-    public void getConfig() {
-        System.out.println(gameConfigProperties.getIndividual().get("kuzmich"));
-    }
 }
