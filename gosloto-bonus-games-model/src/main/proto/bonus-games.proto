@@ -93,7 +93,7 @@ message GameCompleteResultGrpc {
   int32 prize = 1;
   NullableString error = 2;
   StatusGrpc status = 3;
-  NullableRewardGrpc reward = 2;
+  NullableRewardGrpc reward = 4;
 }
 
 message NullableRewardGrpc {
