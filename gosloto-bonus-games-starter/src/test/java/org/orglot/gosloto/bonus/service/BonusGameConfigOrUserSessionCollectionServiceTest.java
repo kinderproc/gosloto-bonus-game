@@ -32,8 +32,6 @@ import org.orglot.gosloto.bonus.games.service.configs.impl.ModeGameConfigService
 import org.orglot.gosloto.bonus.games.service.configs.impl.PuzzleGameConfigService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
-import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
-import org.orglot.gosloto.purchase.client.PurchaseClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -65,8 +63,6 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     @MockBean
     UsersSessionsRepository usersSessionsRepository;
     @MockBean
-    PurchaseClient purchaseClient;
-    @MockBean
     SiteSettings siteSettings;
     @MockBean
     ScalePositionRepository scalePositionRepository;
@@ -84,8 +80,6 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     UserSessionRedisRepository userSessionRedisRepository;
     @MockBean
     InvoiceRepository invoiceRepository;
-    @MockBean
-    PayoutReactiveClient payoutReactiveClient;
     @MockBean
     LogRepository logRepository;
     @MockBean
@@ -138,8 +132,4 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
 
     }
 
-    @Test
-    public void getConfig() {
-        System.out.println(gameConfigProperties.getIndividual().get("kuzmich"));
-    }
 }

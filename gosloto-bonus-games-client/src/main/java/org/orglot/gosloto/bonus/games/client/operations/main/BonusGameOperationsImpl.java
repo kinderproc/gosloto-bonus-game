@@ -173,11 +173,14 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     }
 
     /**
-     * Статус оплаты
+     * @deprecated
+     *
+     * Статус выплаты
      * @param sessionUUID сессия пользователя
      * @param userId идентификатор пользователя
      * @return статус покупки, в случае статуса ERROR информация об ошибке
      */
+    @Deprecated
     @Override
     public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
         return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())

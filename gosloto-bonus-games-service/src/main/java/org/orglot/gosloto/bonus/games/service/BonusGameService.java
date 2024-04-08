@@ -14,18 +14,15 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
-import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
-import org.orglot.gosloto.bonus.games.service.end.BonusGameEndHandler;
-import org.orglot.gosloto.bonus.games.service.play.BonusGamePlayHandler;
+import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
-import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,24 +34,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-import static org.orglot.gosloto.payout.models.grpc.PayoutStatusGrpc.PENDING;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BonusGameService implements ReactiveBonusGameService {
     private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
 
-    private final SiteSettings siteSettings;
     private final UsersSessionsRepository usersSessionsRepository;
     private final UserSessionService userSessionService;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
-    private final PayoutReactiveClient payoutClient;
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
     private final List<GameConfigHandler> gameConfigHandlers;
-    private final List<BonusGamePlayHandler> bonusGamePlayHandlers;
-    private final List<BonusGameEndHandler> bonusGameEndHandlers;
+    private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
     private final BetDataService betDataService;
 
     @Deprecated
@@ -139,11 +131,6 @@ public class BonusGameService implements ReactiveBonusGameService {
                 }
             }
 
-            if (siteSettings.isPaymentsDisabled()) {
-                log.warn("Payments disabled. gameBuy = {}", gameBuy);
-                return Mono.just(BonusGameBuyStatus.error("payments.disabled"));
-            }
-
             var consumePointsResponse = purchaseService.consumePoints(gameBuy.getMobile(),
                     Game.valueOf(gameType), price);
 
@@ -183,7 +170,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGamePlayHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
@@ -198,7 +185,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGamePlayHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
@@ -214,7 +201,7 @@ public class BonusGameService implements ReactiveBonusGameService {
                 return Mono.empty();
             }
             var game = Game.valueOf(session.getGameType());
-            var handler = bonusGameEndHandlers.stream()
+            var handler = bonusGameProcessHandlers.stream()
                     .filter(h -> h.supportedGame(game))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
@@ -222,6 +209,7 @@ public class BonusGameService implements ReactiveBonusGameService {
         });
     }
 
+    @Deprecated
     public Mono<BonusGameTransferStatus> transferStatus(UUID uuid, Long userId) {
         return Mono.defer(() -> {
             UserSession session = usersSessionsRepository.findByUUID(uuid);
@@ -231,15 +219,7 @@ public class BonusGameService implements ReactiveBonusGameService {
             if (!session.getUserId().equals(userId)) {
                 return Mono.just(new BonusGameTransferStatus(PurchaseStatus.ERROR, "user"));
             }
-            if (session.getTicketId() == null) {
-                return Mono.just(new BonusGameTransferStatus(PurchaseStatus.ERROR, "ticket.notfound"));
-            }
 
-            var payout = payoutClient.status(userId, session.getTicketId()).block();
-
-            if (payout != null && payout.getStatus() == PENDING) {
-                return Mono.just(new BonusGameTransferStatus(PurchaseStatus.IN_PROGRESS));
-            }
             return Mono.just(new BonusGameTransferStatus(PurchaseStatus.SUCCESS));
         });
     }
