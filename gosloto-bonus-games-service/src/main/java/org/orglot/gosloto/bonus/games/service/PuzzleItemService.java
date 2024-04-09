@@ -52,4 +52,10 @@ public class PuzzleItemService {
         Collections.shuffle(possiblePuzzleItems);
         return possiblePuzzleItems.stream().findFirst().orElse(null);
     }
+
+    public PuzzleItem getRandomNotUsed(Long userId) {
+        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId));
+        Collections.shuffle(possiblePuzzleItems);
+        return possiblePuzzleItems.stream().findFirst().orElse(null);
+    }
 }
