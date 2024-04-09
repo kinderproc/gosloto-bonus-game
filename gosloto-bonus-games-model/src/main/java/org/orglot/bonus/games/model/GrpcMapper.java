@@ -16,7 +16,6 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.bonus.games.model.response.PuzzleItemInfo;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
@@ -167,19 +166,25 @@ public class GrpcMapper {
     public static GameCompleteResult toGameCompleteResult(GameCompleteResultGrpc completeResultGrpc) {
         return GameCompleteResult.builder()
                 .prize(completeResultGrpc.getPrize())
+                .rewards(completeResultGrpc.getRewards().hasRewards() ?
+                        toReward(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
                 .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))
                 .error(completeResultGrpc.getError().hasValue() ? completeResultGrpc.getError().getValue() : null)
-                .reward(completeResultGrpc.getReward().hasValue() ? toReward(completeResultGrpc.getReward().getValue()) : null)
                 .build();
     }
 
-    public static Reward toReward(RewardGrpc rewardGrpc) {
-        PuzzleItemInfo puzzleItem = null;
-        if (rewardGrpc.getPuzzleItem().hasValue()) {
-            var puzzleItemGrpc = rewardGrpc.getPuzzleItem().getValue();
-            puzzleItem = PuzzleItemInfo.builder().puzzleItemId(puzzleItemGrpc.getPuzzleItemId()).url(puzzleItemGrpc.getUrl()).build();
+    public static List<Reward> toReward(List<RewardGrpc> rewardGrpc) {
+        if (Objects.isNull(rewardGrpc)) {
+            return Collections.emptyList();
         }
-        return Reward.builder().puzzleItem(puzzleItem).build();
+        return rewardGrpc.stream()
+                .map(rg -> Reward.builder()
+                        .id(rg.getId())
+                        .url(rg.getUrl())
+                        .value(rg.hasValue() ? rg.getValue().getValue() : null)
+                        .build()
+                )
+                .collect(Collectors.toList());
     }
 
     public static BonusGameTransferStatus toBonusGameTransferStatus(BonusGameTransferStatusGrpc bonusGameTransferStatusGrpc) {

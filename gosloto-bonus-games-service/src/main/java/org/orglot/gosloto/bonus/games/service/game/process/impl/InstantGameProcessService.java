@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
-import org.orglot.bonus.games.model.response.PuzzleItemInfo;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -71,7 +70,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
-        Reward reward = null;
+        List<Reward> reward = null;
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
             var prize = userSession.getPrize();
             if (Objects.isNull(prize)) {
@@ -89,21 +88,21 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
             }
             userSessionService.endUserSession(userSession.getUuid());
         }
-        return GameCompleteResult.builder().reward(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
+        return GameCompleteResult.builder().rewards(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 
-    private Reward setReward(UserSession userSession) {
+    private List<Reward> setReward(UserSession userSession) {
         var randomPuzzleItemNotUsed =
                 puzzleItemService.getRandomNotUsed(userSession.getUserId(), Game.valueOf(userSession.getGameType()));
         if (Objects.isNull(randomPuzzleItemNotUsed)) {
             return null;
         }
-        var reward = Reward.builder().puzzleItem(PuzzleItemInfo.builder()
-                .puzzleItemId(randomPuzzleItemNotUsed.getPuzzleItemId())
+        var reward = Reward.builder()
                 .url(randomPuzzleItemNotUsed.getUrl())
-                .build()
-        ).build();
+                .id(randomPuzzleItemNotUsed.getPuzzleItemId())
+                .value(null)
+                .build();
         userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
-        return reward;
+        return List.of(reward);
     }
 }

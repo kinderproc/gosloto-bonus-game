@@ -12,6 +12,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
@@ -28,10 +29,9 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
-import org.orglot.gosloto.bonus.games.grpc.NullablePuzzleItemInfoGrpc;
-import org.orglot.gosloto.bonus.games.grpc.NullableRewardGrpc;
-import org.orglot.gosloto.bonus.games.grpc.PuzzleItemInfoGrpc;
+import org.orglot.gosloto.bonus.games.grpc.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
+import org.orglot.gosloto.bonus.games.grpc.RewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
@@ -197,19 +197,34 @@ public class GrpcMapper {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
 
         }
-        if (Objects.nonNull(gameCompleteResult.getReward()) && Objects.nonNull(gameCompleteResult.getReward().getPuzzleItem())) {
-            gameCompleteResultGrpc.setReward(NullableRewardGrpc.newBuilder()
-                    .setValue(RewardGrpc.newBuilder()
-                            .setPuzzleItem(NullablePuzzleItemInfoGrpc.newBuilder().setValue(PuzzleItemInfoGrpc.newBuilder()
-                                            .setUrl(gameCompleteResult.getReward().getPuzzleItem().getUrl())
-                                            .setPuzzleItemId(gameCompleteResult.getReward().getPuzzleItem().getPuzzleItemId())
-                                            .build()
-                                    ).build()
-                            ).build()
-                    ).build()
+        if (CollectionUtils.isEmpty(gameCompleteResult.getRewards())) {
+            gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
+                    .setNull(NullValue.NULL_VALUE)
+                    .build()
             );
+        } else {
+            gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
+                    .setRewards(RewardsGrpc.newBuilder()
+                            .addAllReward(toRewardGrpcList(gameCompleteResult.getRewards()))
+                            .build())
+                    .build());
         }
         return gameCompleteResultGrpc.build();
+    }
+
+    public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
+        return rewards.stream()
+                .map(reward -> {
+                    var r = RewardGrpc.newBuilder().setId(reward.getId()).setUrl(reward.getUrl());
+                    if (Objects.nonNull(reward.getValue())) {
+                        r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
+                    } else {
+                        r.setValue(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+
+                    }
+                    return r.build();
+                })
+                .collect(Collectors.toList());
     }
 
     public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {

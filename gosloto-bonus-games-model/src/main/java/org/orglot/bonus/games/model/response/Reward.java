@@ -12,7 +12,15 @@ import lombok.Data;
 @AllArgsConstructor
 public class Reward {
     /**
-     * Информация об элементе пазла
+     * идентификатор награды
      */
-    private PuzzleItemInfo puzzleItem;
+    private String id;
+    /**
+     * ссылка на картинку награды
+     */
+    private String url;
+    /**
+     * ценность награды (необязательное поле)
+     */
+    private Integer value;
 }

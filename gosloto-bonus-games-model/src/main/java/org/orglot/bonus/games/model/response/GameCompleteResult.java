@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * Модель с результатом завершения бонусной игры
  */
@@ -32,7 +34,7 @@ public class GameCompleteResult {
     /**
      * Дополнительная награда
      */
-    private Reward reward;
+    private List<Reward> rewards;
 
     public GameCompleteResult(String error) {
         this.error = error;
