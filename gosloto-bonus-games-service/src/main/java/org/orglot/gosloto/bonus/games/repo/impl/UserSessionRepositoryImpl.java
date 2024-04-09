@@ -46,7 +46,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     @Override
     public Boolean updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId) {
         var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
-                "puzzleItemId", puzzleItemId));
+                "puzzle_item_id", puzzleItemId));
         return result > 0;
     }
 

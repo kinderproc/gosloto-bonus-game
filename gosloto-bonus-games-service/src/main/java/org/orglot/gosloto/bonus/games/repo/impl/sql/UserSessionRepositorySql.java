@@ -15,7 +15,7 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String UPDATE_PUZZLE_ITEM_ID = """
-            update users_sessions SET puzzleItemId = :puzzleItemId WHERE uuid = :uuid
+            update users_sessions SET puzzle_item_id = :puzzle_item_id WHERE uuid = :uuid
             """;
 
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE = """
