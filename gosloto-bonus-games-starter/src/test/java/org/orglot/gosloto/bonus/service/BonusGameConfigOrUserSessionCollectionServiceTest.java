@@ -24,6 +24,7 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
@@ -46,7 +47,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, BonusGameService.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
-        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
+        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class,
+        PurchaseService.class, PrizeService.class})
 public class BonusGameConfigOrUserSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -54,6 +56,8 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     BonusGameService bonusGameService;
     @Autowired
     PurchaseService purchaseService;
+    @Autowired
+    PrizeService prizeService;
     @Autowired
     GameConfigProperties gameConfigProperties;
     @MockBean
@@ -129,7 +133,6 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
         var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig, result.getGameConfig());
-
     }
 
 }

@@ -10,6 +10,7 @@ import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -28,10 +29,11 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     private final ScalePositionService scalePositionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
+    private final PrizeService prizeService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
-        return List.of(Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
+        return List.of().contains(game);
     }
 
     @Override
@@ -63,7 +65,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = 0;
+            Integer prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()), 1, 3);
             userSession.setPrize(prize);
             if (prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
