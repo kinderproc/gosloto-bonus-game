@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
-import org.jetbrains.annotations.NotNull;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -15,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.validation.constraints.NotNull;
 
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {

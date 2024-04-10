@@ -32,6 +32,10 @@ public class BonusGameConfigOrUserSession {
      */
     private AbstractGameConfig gameConfig;
 
+    public static BonusGameConfigOrUserSession empty() {
+       return BonusGameConfigOrUserSession.builder().build();
+    }
+
     public static BonusGameConfigOrUserSession buildWithSessionUUID(UUID sessionUUID) {
         return BonusGameConfigOrUserSession.builder()
                 .sessionUUID(sessionUUID)
@@ -46,4 +50,5 @@ public class BonusGameConfigOrUserSession {
 
                 .build();
     }
+
 }

@@ -16,4 +16,9 @@ public class BonusGameTransferStatus {
     public BonusGameTransferStatus(PurchaseStatus status) {
         this.status = status;
     }
+
+    public static BonusGameTransferStatus empty() {
+        return BonusGameTransferStatus.builder().build();
+    }
+
 }

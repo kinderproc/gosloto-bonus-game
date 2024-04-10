@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.end.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -14,6 +13,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import javax.validation.constraints.NotNull;
 
 @Service
 @RequiredArgsConstructor

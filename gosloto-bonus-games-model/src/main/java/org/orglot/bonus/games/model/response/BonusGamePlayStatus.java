@@ -40,4 +40,9 @@ public class BonusGamePlayStatus {
         this.prize = prize;
         this.sessionUUID = sessionUUID;
     }
+
+    public static BonusGamePlayStatus empty() {
+        return BonusGamePlayStatus.builder().build();
+    }
+
 }

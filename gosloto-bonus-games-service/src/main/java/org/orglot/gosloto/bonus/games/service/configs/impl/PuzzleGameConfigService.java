@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +37,7 @@ public class PuzzleGameConfigService implements GameConfigHandler {
     @Override
     public AbstractGameConfig getGameConfig(Game game, Long userId) {
         var cached = userPuzzleItemRedisRepository.get(userId, game);
-        if (cached != null) {
+        if (Objects.nonNull(cached)) {
             new PuzzleTypeGameConfig(cached, game.name());
         }
         var scalePositionsEnrichedPuzzleItem =

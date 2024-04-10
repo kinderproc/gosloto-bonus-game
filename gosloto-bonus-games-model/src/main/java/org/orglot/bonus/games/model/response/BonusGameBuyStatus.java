@@ -30,6 +30,10 @@ public class BonusGameBuyStatus {
         this.sessionUUID = sessionUUID;
     }
 
+    public static BonusGameBuyStatus empty() {
+        return BonusGameBuyStatus.builder().build();
+    }
+
     public static BonusGameBuyStatus error(String message) {
         return new BonusGameBuyStatus(message);
     }

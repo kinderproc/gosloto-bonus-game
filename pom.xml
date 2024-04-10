@@ -10,6 +10,7 @@
         <module>gosloto-bonus-games-model</module>
         <module>gosloto-bonus-games-service</module>
         <module>gosloto-bonus-games-starter</module>
+        <module>gosloto-bonus-games-grpc</module>
     </modules>
 
     <groupId>org.orglot</groupId>

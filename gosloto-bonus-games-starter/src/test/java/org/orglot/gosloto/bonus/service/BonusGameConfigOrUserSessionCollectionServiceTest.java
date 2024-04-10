@@ -23,9 +23,9 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
-import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.configs.impl.ModeGameConfigService;
@@ -46,14 +46,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 @EnableConfigurationProperties(value = GameConfigProperties.class)
-@SpringBootTest(classes = {BonusGameCollectionService.class, BonusGameService.class,
+@SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
         UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
 public class BonusGameConfigOrUserSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
     @Autowired
-    BonusGameService bonusGameService;
+    ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     @Autowired
     PurchaseService purchaseService;
     @MockBean
@@ -130,7 +130,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
                 GameModeResponse.builder().modeNumber(2).prices(List.of(27)).build(),
                 GameModeResponse.builder().modeNumber(3).prices(List.of(81)).build());
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
-        var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId).block();
+        var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig, result.getGameConfig());
 

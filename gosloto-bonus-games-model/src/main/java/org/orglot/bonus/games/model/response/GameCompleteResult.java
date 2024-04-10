@@ -11,4 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class GameCompleteResult {
     private Integer prize;
+
+    public static GameCompleteResult empty() {
+        return GameCompleteResult.builder().build();
+    }
 }

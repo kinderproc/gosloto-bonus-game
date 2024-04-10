@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.exception;
 import lombok.experimental.UtilityClass;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @UtilityClass
@@ -10,7 +11,7 @@ public class ExceptionUtils {
 
   public static Throwable getRootCause(Throwable throwable) {
     Throwable rootCause = throwable;
-    while (rootCause.getCause() != null && rootCause.getCause() != rootCause) {
+    while (Objects.nonNull(rootCause.getCause()) && rootCause.getCause() != rootCause) {
       rootCause = rootCause.getCause();
     }
     return rootCause;

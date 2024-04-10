@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Collections;
 import java.util.List;
 
 @Data
@@ -13,4 +14,8 @@ import java.util.List;
 @AllArgsConstructor
 public class AvailableBonusGames {
     private List<String> bonusGamesList;
+
+    public static AvailableBonusGames empty() {
+        return AvailableBonusGames.builder().bonusGamesList(Collections.emptyList()).build();
+    }
 }

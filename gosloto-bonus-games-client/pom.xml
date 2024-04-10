@@ -25,6 +25,11 @@
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
+            <artifactId>gosloto-bonus-games-grpc</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
             <artifactId>gosloto-grpc-starter</artifactId>
             <version>1.0.2.2</version>
         </dependency>
