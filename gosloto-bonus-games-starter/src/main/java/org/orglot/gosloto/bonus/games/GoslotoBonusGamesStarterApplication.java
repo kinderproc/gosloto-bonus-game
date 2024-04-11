@@ -1,6 +1,8 @@
 package org.orglot.gosloto.bonus.games;
 
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.starter.grpc.client.CommonGrpcClientInterceptorsAutoConfiguration;
+import org.orglot.gosloto.starter.grpc.server.CommonGrpcServerInterceptorsAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
@@ -19,7 +21,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         RedisReactiveAutoConfiguration.class,
         RabbitTracingAutoConfiguration.class,
         GrpcTracingAutoConfiguration.class,
-        TracingBatchKafkaAutoConfiguration.class
+        TracingBatchKafkaAutoConfiguration.class,
+        CommonGrpcClientInterceptorsAutoConfiguration.class,
+        CommonGrpcServerInterceptorsAutoConfiguration.class
 })
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 public class GoslotoBonusGamesStarterApplication {
