@@ -30,7 +30,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
-        return List.of(Game.SAPPER).contains(game);
+        return List.of(Game.MINESWEEPER).contains(game);
     }
 
     @Override
