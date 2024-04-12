@@ -117,9 +117,9 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     }
 
     @Test
-    public void getBonusGameStates_SAPPER() {
+    public void getBonusGameStates_MINESWEEPER() {
         var userId = 1L;
-        String gameType = "SAPPER";
+        String gameType = "MINESWEEPER";
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
                 .thenReturn(null);
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).build(),
@@ -129,7 +129,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig, result.getGameConfig());
-
     }
 
 }
