@@ -104,7 +104,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Override
     public Mono<GameCompleteResultGrpc> complete(BonusGameCompleteRequest request) {
-        return bonusGameService.completeBonusGame(UUID.fromString(request.getUuid()), request.getUserId(),
+        return reactiveBonusGameServiceImpl.completeBonusGame(UUID.fromString(request.getUuid()), request.getUserId(),
                         request.getIsWin().hasValue() ? request.getIsWin().getValue() : null, request.getMobile())
                 .map(GrpcMapper::toGameCompleteResultGrpc)
                 .switchIfEmpty(Mono.just(GameCompleteResultGrpc.getDefaultInstance()))
