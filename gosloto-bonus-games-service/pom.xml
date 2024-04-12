@@ -50,6 +50,10 @@
                 </exclusion>
                 <exclusion>
                     <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-payout-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
                     <artifactId>gosloto-purchase-models</artifactId>
                 </exclusion>
                 <exclusion>
@@ -137,6 +141,12 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-payout-client</artifactId>
             <version>1.0.19.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-tracing-starter</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
