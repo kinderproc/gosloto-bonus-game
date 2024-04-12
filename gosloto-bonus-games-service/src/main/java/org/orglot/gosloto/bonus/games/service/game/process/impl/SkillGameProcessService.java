@@ -27,7 +27,6 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
-    private final BetDataService betDataService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -63,7 +62,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
             Integer prize = Objects.nonNull(isWin) && isWin ?
-                    Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : 0;
+                    Integer.parseInt(BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF)
+                            .get(BetDataService.PRICE)) : 0;
             userSession.setPrize(prize);
             if (prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);

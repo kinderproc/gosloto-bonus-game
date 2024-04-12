@@ -7,7 +7,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
-import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -28,6 +28,8 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.LastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
@@ -73,7 +75,7 @@ public class GrpcMapper {
         return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
     }
 
-    public static BonusGameConfigOrUserSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrUserSession response) {
+    public static BonusGameConfigOrUserSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
         if (Objects.isNull(response)) {
             return BonusGameConfigOrUserSessionResponse.getDefaultInstance();
         }
@@ -82,9 +84,19 @@ public class GrpcMapper {
             bonusGameConfigOrUserSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
         }
         if (Objects.nonNull(response.getSessionUUID())) {
-            bonusGameConfigOrUserSessionResponse.setSessionUUID(NullableString.newBuilder()
-                    .setValue(response.getSessionUUID().toString())
-                    .build());
+            bonusGameConfigOrUserSessionResponse
+                    .setSessionUUID(NullableString.newBuilder().setValue(response.getSessionUUID().toString()).build());
+        }
+        if (Objects.nonNull(response.getLastSession())) {
+            var lastSession = response.getLastSession();
+            bonusGameConfigOrUserSessionResponse
+                    .setLastSession(NullableLastSession.newBuilder()
+                            .setValue(LastSession.newBuilder()
+                                    .setSessionUUID(lastSession.getSessionUUID().toString())
+                                    .setModeNumber(lastSession.getModeNumber())
+                                    .setPrice(lastSession.getPrice())
+                                    .build())
+                            .build());
         }
         if (Objects.nonNull(response.getScalePositionWithPuzzleItemList())) {
             bonusGameConfigOrUserSessionResponse

@@ -29,7 +29,6 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
     private final UserSessionService userSessionService;
     private final PrizeService prizeService;
-    private final BetDataService betDataService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
 
@@ -43,7 +42,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
         if (userSession.getSessionState() == SessionState.COMPLETED) {
             return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, userSession.getUuid());
         }
-        var bet = betDataService.fromJsonBetData(userSession.getBet());
+        var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
         var prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()), Integer.parseInt(bet.get(BetDataService.MODE)),
                 Integer.parseInt(bet.get(BetDataService.PRICE)));
         userSessionService.playUserSession(userSession.getUuid(), prize);

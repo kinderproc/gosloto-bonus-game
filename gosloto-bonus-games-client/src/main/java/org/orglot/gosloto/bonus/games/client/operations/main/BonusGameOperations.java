@@ -7,7 +7,7 @@ import org.orglot.bonus.games.model.response.ActiveBonusGames;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
-import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -22,7 +22,7 @@ public interface BonusGameOperations {
 
     Mono<ActiveBonusGames> getActiveBonusGames();
 
-    Mono<BonusGameConfigOrUserSession> getBonusGameConfig(long userId, String gameType);
+    Mono<BonusGameConfigOrLastSession> getBonusGameConfig(long userId, String gameType);
 
     Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy);
 

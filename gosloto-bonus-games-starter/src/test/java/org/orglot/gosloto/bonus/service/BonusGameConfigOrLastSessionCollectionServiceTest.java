@@ -21,7 +21,6 @@ import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
-import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
@@ -46,8 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
-        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
-public class BonusGameConfigOrUserSessionCollectionServiceTest {
+        UserSessionService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
+public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
     @Autowired
@@ -56,6 +55,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     PurchaseService purchaseService;
     @Autowired
     GameConfigProperties gameConfigProperties;
+
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean

@@ -3,22 +3,24 @@ package org.orglot.gosloto.bonus.games.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
-import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
-@Service
+@UtilityClass
 public class BetDataService {
+    public static final TypeReference<HashMap<String, String>> BET_DATA_TYPE_REF = new TypeReference<HashMap<String, String>>() { };
+
     public static final String PRICE = "price";
     public static final String MODE = "mode";
 
     public static final ObjectMapper mapper = new ObjectMapper();
 
-    public String toJsonBetData(Integer mode, Integer price) {
+    public static String toJsonBetData(Integer mode, Integer price) {
         Map<String, String> bet = new HashMap<>();
         bet.put(MODE, mode.toString());
         bet.put(PRICE, price.toString());
@@ -30,10 +32,9 @@ public class BetDataService {
         }
     }
 
-    public Map<String, String> fromJsonBetData(String betData) {
+    public static <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
         try {
-            log.info("betData {}", betData);
-            TypeReference<HashMap<String, String>> typeRef = new TypeReference<HashMap<String, String>>() { };
+            //TypeReference<HashMap<String, String>> typeRef = new TypeReference<HashMap<String, String>>() { };
             return mapper.readValue(betData, typeRef);
         } catch (JsonProcessingException e) {
             log.error("Error when parse bet from json: betdata {}", betData);

@@ -17,12 +17,18 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class BonusGameConfigOrUserSession {
+public class BonusGameConfigOrLastSession {
 
     /**
      * SessionUUID
      */
+    @Deprecated
     private UUID sessionUUID;
+
+    /**
+     * Данные о последней запущенной сессии бонусной игры
+     */
+    private LastSession lastSession;
 
     /**
      * Список позиций шкалы игры с подобранным элементом пазла
@@ -35,22 +41,22 @@ public class BonusGameConfigOrUserSession {
      */
     private AbstractGameConfig gameConfig;
 
-    public static BonusGameConfigOrUserSession empty() {
-       return BonusGameConfigOrUserSession.builder().build();
+    public static BonusGameConfigOrLastSession empty() {
+       return BonusGameConfigOrLastSession.builder().build();
     }
 
-    public static BonusGameConfigOrUserSession buildWithSessionUUID(UUID sessionUUID) {
-        return BonusGameConfigOrUserSession.builder()
+    public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price) {
+        return BonusGameConfigOrLastSession.builder()
+                .lastSession(LastSession.builder().sessionUUID(sessionUUID).modeNumber(mode).price(price).build())
                 .sessionUUID(sessionUUID)
                 .build();
     }
 
-    public static BonusGameConfigOrUserSession buildWithGameConfig(AbstractGameConfig gameConfig) {
-        return BonusGameConfigOrUserSession.builder()
+    public static BonusGameConfigOrLastSession buildWithGameConfig(AbstractGameConfig gameConfig) {
+        return BonusGameConfigOrLastSession.builder()
                 .gameConfig(gameConfig)
                 .scalePositionWithPuzzleItemList(gameConfig instanceof PuzzleTypeGameConfig ?
                         ((PuzzleTypeGameConfig) gameConfig).getScalePositionWithPuzzleItemList() : null)
-
                 .build();
     }
 

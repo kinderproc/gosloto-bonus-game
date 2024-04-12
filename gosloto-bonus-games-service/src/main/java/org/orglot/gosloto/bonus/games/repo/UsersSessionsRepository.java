@@ -5,6 +5,7 @@ import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -13,6 +14,10 @@ public interface UsersSessionsRepository {
   UserSession findByUserIdAndGameTypeAndSessionState(long userId,
                                                      @NonNull String gameType,
                                                      @NonNull String sessionState);
+
+  UserSession findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                        @NonNull String gameType,
+                                                        @NonNull List<String> sessionStates);
 
   Boolean updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 

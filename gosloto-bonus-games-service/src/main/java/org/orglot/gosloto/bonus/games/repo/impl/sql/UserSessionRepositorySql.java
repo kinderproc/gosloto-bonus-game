@@ -18,6 +18,11 @@ public final class UserSessionRepositorySql {
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
 
+    public static final String FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE = """
+            select * from users_sessions where game_type = :game_type and user_id = :user_id and not(session_state in(:session_states)) 
+            order by create_date desc
+            """;
+
     public static final String UPDATE_SESSION_TICKET = """
             update users_sessions set ticket_id = :ticket_id where uuid = :uuid
             """;
