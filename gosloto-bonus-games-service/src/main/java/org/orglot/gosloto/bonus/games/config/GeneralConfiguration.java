@@ -6,7 +6,6 @@ import org.orglot.gosloto.app.model.config.SiteConfigService;
 import org.orglot.gosloto.app.model.game.config.DefaultGameConfig;
 import org.orglot.gosloto.app.model.game.model.GameSiteModel;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
-import org.orglot.gosloto.bonus.client.config.BonusServiceClientConfiguration;
 import org.orglot.gosloto.commons.utils.DefaultProfileManager;
 import org.orglot.gosloto.commons.utils.ProfileManager;
 import org.orglot.gosloto.components.log.kafka.KafkaConfig;
@@ -31,7 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 //вероятно нужно пересмотреть подход
 @Import({GlobalModelClientConfiguration.class, PurchaseClientConfig.class, InvoiceRepositoryConfiguration.class,
         TicketServiceClientConfiguration.class, GoslotoMetricConfig.class, KafkaConfig.class,
-        PayoutReactiveClientConfiguration.class, BonusServiceClientConfiguration.class})
+        PayoutReactiveClientConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

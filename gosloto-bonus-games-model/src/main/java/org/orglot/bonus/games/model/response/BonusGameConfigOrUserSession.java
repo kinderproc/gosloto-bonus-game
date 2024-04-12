@@ -43,7 +43,6 @@ public class BonusGameConfigOrUserSession {
                 .gameConfig(gameConfig)
                 .scalePositionWithPuzzleItemList(gameConfig instanceof PuzzleTypeGameConfig ?
                         ((PuzzleTypeGameConfig) gameConfig).getScalePositionWithPuzzleItemList() : null)
-
                 .build();
     }
 }

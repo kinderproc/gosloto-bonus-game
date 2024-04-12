@@ -11,29 +11,29 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BonusGamePlayStatus {
-    private PurchaseStatus status;
+    private Status status;
     private String error;
     private Integer prize;
     private UUID sessionUUID;
     private Map<String, String> scale;
 
-    public BonusGamePlayStatus(PurchaseStatus status, String error) {
+    public BonusGamePlayStatus(Status status, String error) {
         this.status = status;
         this.error = error;
     }
 
-    public BonusGamePlayStatus(PurchaseStatus status, UUID sessionUUID) {
+    public BonusGamePlayStatus(Status status, UUID sessionUUID) {
         this.status = status;
         this.sessionUUID = sessionUUID;
     }
 
-    public BonusGamePlayStatus(PurchaseStatus status, UUID sessionUUID, Map<String, String> scale) {
+    public BonusGamePlayStatus(Status status, UUID sessionUUID, Map<String, String> scale) {
         this.status = status;
         this.sessionUUID = sessionUUID;
         this.scale = scale;
     }
 
-    public BonusGamePlayStatus(PurchaseStatus status, Integer prize, UUID sessionUUID) {
+    public BonusGamePlayStatus(Status status, Integer prize, UUID sessionUUID) {
         this.status = status;
         this.prize = prize;
         this.sessionUUID = sessionUUID;

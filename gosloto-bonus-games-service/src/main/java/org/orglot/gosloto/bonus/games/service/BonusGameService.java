@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service;
 
+import com.google.gson.Gson;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,8 +14,8 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
-import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
+import org.orglot.bonus.games.model.response.Status;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.app.model.shop.games.instant.InstantPlayData;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequest;
@@ -23,18 +24,31 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPub
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizeMessage;
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
+import org.orglot.gosloto.app.model.web.bet.BetRequest;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
+import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.states.GameStatesHandler;
 import org.orglot.gosloto.commons.Origin;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
+import org.orglot.gosloto.game.betdata.BetData;
 import org.orglot.gosloto.game.games.instant.InstantGameBetData;
+import org.orglot.gosloto.invoice.dto.Source;
+import org.orglot.gosloto.model.invoice.CustomerData;
+import org.orglot.gosloto.model.invoice.InvoiceStatus;
+import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
+import org.orglot.gosloto.model.purchase.PaymentServiceAndCategory;
+import org.orglot.gosloto.model.purchase.PurchaseServiceType;
 import org.orglot.gosloto.payout.client.reactive.PayoutReactiveClient;
+import org.orglot.gosloto.purchase.client.PurchaseClient;
+import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestMessage;
+import org.orglot.gosloto.purchase.models.invoice.request.InvoiceRequestStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -42,6 +56,7 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -53,20 +68,23 @@ import static org.orglot.gosloto.payout.models.grpc.PayoutStatusGrpc.PENDING;
 public class BonusGameService {
     private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
 
+    private final PurchaseClient purchaseClient;
     private final SiteSettings siteSettings;
     private final ScalePositionService scalePositionService;
     private final UsersSessionsRepository usersSessionsRepository;
     private final UserSessionService userSessionService;
+    private final Gson gson = new Gson();
     private final InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     private final InstantPlayPublisher instantPlayPublisher;
     private final TicketServiceClient ticketService;
     private final TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
+    private final UserSessionRedisRepository userSessionRedisRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final BetDataService betDataService;
     private final PayoutReactiveClient payoutClient;
     private final LogRepository logRepository;
-    private final PurchaseService purchaseService;
     private final List<GameStatesHandler> gameStatesHandlers;
-    private final BetDataService betDataService;
 
     @Deprecated
     public List<String> getAvailableBonusGames() {
@@ -87,8 +105,7 @@ public class BonusGameService {
      */
     public BonusGameConfigOrUserSession getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
         var game = Game.valueOf(gameType);
-        UserSession userSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType,
-                SessionState.START.name());
+        UserSession userSession = usersSessionsRepository.findByGameTypeAndSessionState(userId, game, SessionState.START);
         if (Objects.isNull(userSession)) {
             return BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId));
         }
@@ -114,85 +131,86 @@ public class BonusGameService {
     }
 
     public BonusGameBuyStatus buyGame(BonusGameBuy gameBuy) {
-        var gameType = gameBuy.getGameType();
-        var price = gameBuy.getPrice();
-
         var validate = validateGameBuy(gameBuy);
         if (StringUtils.isNotBlank(validate)) {
-            return BonusGameBuyStatus.error(validate);
+            return new BonusGameBuyStatus(Status.ERROR, validate);
         }
-        ScalePositionWithPuzzleItem scaleWithItem = null;
-        //TODO старая логика
-        if (Objects.nonNull(gameBuy.getNominalID())) {
-            scaleWithItem = getScaleWithItem(gameBuy);
-            if (scaleWithItem == null) {
-                return BonusGameBuyStatus.error("nominal not found");
-            }
-            if (StringUtils.isBlank(scaleWithItem.getPuzzleItemId())) {
-                return BonusGameBuyStatus.error("puzzle item is null");
-            }
-            var oldSession =
-                    usersSessionsRepository.findByUserIdAndPuzzleId(gameBuy.getUserId(), scaleWithItem.getPuzzleItemId());
-            if (oldSession != null) {
-                return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
-            }
-            price = scaleWithItem.getPrice();
-        } else {
-            var oldSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                    gameType, SessionState.START.name());
-            if (oldSession != null) {
-                return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
-            }
+        var scaleWithItem = getScaleWithItem(gameBuy);
+        if (scaleWithItem == null) {
+            return new BonusGameBuyStatus(Status.ERROR, "nominal not found");
+        }
+        if (StringUtils.isBlank(scaleWithItem.getPuzzleItemId())) {
+            return new BonusGameBuyStatus(Status.ERROR, "puzzle item is null");
+        }
+
+        var oldSession =
+                usersSessionsRepository.findByUserIdAndPuzzleId(gameBuy.getUserId(), scaleWithItem.getPuzzleItemId());
+        if (oldSession != null) {
+            return new BonusGameBuyStatus(Status.OK, oldSession.getUuid());
         }
 
         if (siteSettings.isPaymentsDisabled()) {
             log.warn("Payments disabled. gameBuy = {}", gameBuy);
-           return BonusGameBuyStatus.error("payments.disabled");
+            return new BonusGameBuyStatus(Status.ERROR, "payments.disabled");
         }
+        UserSessionRedis userSession = userSessionService.fillRedisSession(gameBuy, scaleWithItem.getPuzzleItemId(),
+                scaleWithItem.getNominalID(), scaleWithItem.getPrice());
 
-        var consumePointsResponse = purchaseService.consumePoints(gameBuy.getMobile(),
-                Game.valueOf(gameType), price);
-
-        if (Objects.nonNull(consumePointsResponse) && Objects.isNull(consumePointsResponse.getCode()) &&
-                Objects.isNull(consumePointsResponse.getMessage())) {
-            //TODO вынести в общую схему логики BetData
-            var bet = betDataService.getBetData(gameBuy.getMode(), price);
-
-            var uuid = userSessionService.createUserSession(gameType, gameBuy.getUserId(), bet,
-                    null, consumePointsResponse.getSapTransactionId(),
-                    Objects.nonNull(scaleWithItem) ? scaleWithItem.getNominalID() : null,
-                    Objects.nonNull(scaleWithItem) ? scaleWithItem.getPuzzleItemId() : null);
-            logRepository.log(new NewBonusGameSessionMessage(gameType, price, null,
-                    NewBonusGameSessionMessage.SessionState.CREATE));
-            return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
+        List<BetData> bets = betDataService.getBetData(gameBuy, scaleWithItem.getPrice());
+        Map<String, Object> extra = Map.of("v2", true, "bonusGameSessionUuid", userSession.getUuid().toString());
+        BetRequest betRequest = BetRequest
+                .forBets(Origin.valueOf(gameBuy.getOrigin()), Source.PURCHASE, bets, null, null, extra);
+        var registrationRequest = purchaseClient.invoiceRegistrationRequestOps()
+                .create(betRequest.getGameId(), gson.toJson(betRequest),
+                        CustomerData.idAndMobile(gameBuy.getUserId(), gameBuy.getMobile()),
+                        PaymentServiceAndCategory.valueOf(PurchaseServiceType.BONUS), extra);
+        if (!registrationRequest.isExisting()) {
+            purchaseClient.invoiceRequestPublisherOps()
+                    .register(new InvoiceRequestMessage(registrationRequest.getId(), betRequest.isRequiresResservtion()));
         }
-        return BonusGameBuyStatus.error(Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getMessage() : null);
+        userSession.setRegistrationRequestId(registrationRequest.getId());
+        userSessionRedisRepository.save(gameBuy.getUserId(), userSession.getUuid(), userSession);
+
+        return new BonusGameBuyStatus(Status.OK, userSession.getUuid());
     }
 
-    @Deprecated
     public BonusGameBuyStatus buyStatus(UUID sessionUUID, Long userId) {
-        UserSession userSession = userSessionService.findByUUIDAndUserId(sessionUUID, userId);
-        if (userSession != null) {
-            return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, userSession.getUuid());
+        UserSessionRedis redisSession = userSessionRedisRepository.get(userId, sessionUUID);
+
+        if (redisSession == null) {
+            return new BonusGameBuyStatus(Status.ERROR, "session not found");
         }
-        log.error("buyStatus: bad session {}", userSession);
-        return BonusGameBuyStatus.error("session not found");
+        if (!redisSession.getUserId().equals(userId)) {
+            return new BonusGameBuyStatus(Status.ERROR, "user required");
+        }
+        UserSession userSession = userSessionService.findByUUID(redisSession.getUuid());
+        if (userSession != null && userSession.getTicketId() != null) {
+            return new BonusGameBuyStatus(Status.OK, redisSession.getUuid());
+        }
+        if (redisSession.getInvoiceId() != null) {
+            return getByInvoice(redisSession);
+        } else if (redisSession.getRegistrationRequestId() != null) {
+            return getBuyStatusByReg(redisSession);
+        } else {
+            log.error("buyStatus: bad session {}", redisSession);
+            return new BonusGameBuyStatus(Status.ERROR, "session not found");
+        }
     }
 
     public BonusGamePlayStatus play(BonusGamePlay gamePlay) {
         var validate = validateGamePlay(gamePlay);
         if (StringUtils.isNotBlank(validate)) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, validate);
+            return new BonusGamePlayStatus(Status.ERROR, validate);
         }
         UserSession session = usersSessionsRepository.findByUUID(gamePlay.getSessionUUID());
         if (session == null) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "session not found");
+            return new BonusGamePlayStatus(Status.ERROR, "session not found");
         }
         if (session.getTicketId() == null) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "ticket.notfound");
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
         }
         if (session.getSessionState() == SessionState.COMPLETED) {
-            return new BonusGamePlayStatus(PurchaseStatus.SUCCESS, session.getUuid());
+            return new BonusGamePlayStatus(Status.OK, session.getUuid());
         }
         // TODO какая позиция должна быть
         int position = 0;
@@ -206,43 +224,43 @@ public class BonusGameService {
         instantPlayRequestRepoitory.save(request);
         instantPlayPublisher.publish(session.getTicketId(), gamePlay.getUserId(), Origin.valueOf(gamePlay.getOrigin()));
         ScalePosition scalePosition = scalePositionService.findById(session.getScalePositionId());
-        return new BonusGamePlayStatus(PurchaseStatus.SUCCESS, session.getUuid(), scalePosition.getScale());
+        return new BonusGamePlayStatus(Status.OK, session.getUuid(), scalePosition.getScale());
     }
 
     public BonusGamePlayStatus playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
         UserSession session = usersSessionsRepository.findByUUID(sessionUUID);
         if (session == null) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "session not found");
+            return new BonusGamePlayStatus(Status.ERROR, "session not found");
         }
         if (!session.getUserId().equals(userId)) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "user");
+            return new BonusGamePlayStatus(Status.ERROR, "user");
         }
         if (session.getTicketId() == null) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "ticket.notfound");
+            return new BonusGamePlayStatus(Status.ERROR, "ticket.notfound");
         }
         if (session.getSessionState() == SessionState.COMPLETED) {
-            return new BonusGamePlayStatus(PurchaseStatus.SUCCESS, session.getPrize(), sessionUUID);
+            return new BonusGamePlayStatus(Status.OK, session.getPrize(), sessionUUID);
         }
         InstantPlayRequest request = instantPlayRequestRepoitory.get(session.getTicketId());
         if (request == null || InstantPlayRequest.Status.ERROR.equals(request.getStatus())) {
             log.error("get InstantPlayRequest: {}", request);
             ticketService.waitingTicketOperations().invalidate(session.getUserId(), true);
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "request is null or status error");
+            return new BonusGamePlayStatus(Status.ERROR, "request is null or status error");
         }
         TicketDTO ticket = ticketService.ticketOperations().findByUserIdAndTicketId(userId, session.getTicketId(), true);
         if (ticket == null) {
-            return new BonusGamePlayStatus(PurchaseStatus.ERROR, "ticket is null");
+            return new BonusGamePlayStatus(Status.ERROR, "ticket is null");
         }
 
         if (InstantPlayRequest.Status.PENDING.equals(request.getStatus())) {
             if (request.isStale()) {
                 instantPlayRequestRepoitory.delete(request);
-                return new BonusGamePlayStatus(PurchaseStatus.ERROR, "request status pending");
+                return new BonusGamePlayStatus(Status.ERROR, "request status pending");
             }
-            return new BonusGamePlayStatus(PurchaseStatus.IN_PROGRESS, sessionUUID);
+            return new BonusGamePlayStatus(Status.PENDING, sessionUUID);
         }
         instantPlayRequestRepoitory.delete(request);
-        return new BonusGamePlayStatus(PurchaseStatus.SUCCESS, getTicketPrize(ticket), sessionUUID);
+        return new BonusGamePlayStatus(Status.OK, getTicketPrize(ticket), sessionUUID);
     }
 
     public boolean endBonusGame(BonusGameEnd bonusGameEnd) {
@@ -271,21 +289,21 @@ public class BonusGameService {
     public BonusGameTransferStatus transferStatus(UUID uuid, Long userId) {
         UserSession session = usersSessionsRepository.findByUUID(uuid);
         if (session == null) {
-            return new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found");
+            return new BonusGameTransferStatus(Status.ERROR, "session not found");
         }
         if (!session.getUserId().equals(userId)) {
-            return new BonusGameTransferStatus(PurchaseStatus.ERROR, "user");
+            return new BonusGameTransferStatus(Status.ERROR, "user");
         }
         if (session.getTicketId() == null) {
-            return new BonusGameTransferStatus(PurchaseStatus.ERROR, "ticket.notfound");
+            return new BonusGameTransferStatus(Status.ERROR, "ticket.notfound");
         }
 
         var payout = payoutClient.status(userId, session.getTicketId()).block();
 
         if (payout != null && payout.getStatus() == PENDING) {
-            return new BonusGameTransferStatus(PurchaseStatus.IN_PROGRESS);
+            return new BonusGameTransferStatus(Status.PENDING);
         }
-        return new BonusGameTransferStatus(PurchaseStatus.SUCCESS);
+        return new BonusGameTransferStatus(Status.OK);
     }
 
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
@@ -307,8 +325,11 @@ public class BonusGameService {
         if (gameBuy.getMobile() == null) {
             return "mobile required";
         }
-        if (gameBuy.getNominalID() == null && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
-            return "mode required";
+        if (gameBuy.getOrigin() == null) {
+            return "origin required";
+        }
+        if (gameBuy.getNominalID() == null) {
+            return "nominal id required";
         }
         if (gameBuy.getUserId() == null) {
             return "user required";
@@ -339,6 +360,36 @@ public class BonusGameService {
         return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
                 .plusDays(30)
                 .isBefore(LocalDateTime.now());
+    }
+
+    private BonusGameBuyStatus getByInvoice(UserSessionRedis session) {
+        var invoice = invoiceRepository.get(session.getInvoiceId());
+        if (invoice == null) {
+            log.error("onMessage: invoice is null, session={}", session);
+            return new BonusGameBuyStatus(Status.ERROR, "invoice not found");
+        }
+        if (InvoiceStatus.COMPLETE.equals(invoice.getStatus())) {
+            return new BonusGameBuyStatus(Status.OK, session.getUuid());
+        } else if (InvoiceStatus.ERROR.equals(invoice.getStatus())) {
+            return new BonusGameBuyStatus(Status.ERROR, "invoice error");
+        } else {
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        }
+    }
+
+    private BonusGameBuyStatus getBuyStatusByReg(UserSessionRedis session) {
+        var req = purchaseClient.invoiceRegistrationRequestOps()
+                .get(session.getRegistrationRequestId(), session.getMobile());
+        InvoiceRequestStatus status = req.getStatus();
+        if (status == InvoiceRequestStatus.NEW) {
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        } else if (status == InvoiceRequestStatus.OK) {
+            session.setInvoiceId(req.getInvoiceId());
+            userSessionRedisRepository.save(session.getUserId(), session.getUuid(), session);
+            return new BonusGameBuyStatus(Status.PENDING, session.getUuid());
+        } else {
+            return new BonusGameBuyStatus(Status.ERROR, session.getUuid());
+        }
     }
 
 }

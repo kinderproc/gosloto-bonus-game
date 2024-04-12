@@ -20,10 +20,6 @@ public class UserSessionService {
         return usersSessionsRepository.findByUUID(uuid);
     }
 
-    public UserSession findByUUIDAndUserId(UUID uuid, Long userId) {
-        return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
-    }
-
     public UserSessionRedis fillRedisSession(BonusGameBuy gameBuy, String puzzleItemId, Long nominalID, Integer price) {
         UserSessionRedis userSession = new UserSessionRedis();
         userSession.setUuid(UUID.randomUUID());
@@ -44,20 +40,6 @@ public class UserSessionService {
         userSession.setPuzzleItemId(rs.getPuzzleItemId());
         userSession.setScalePositionId(rs.getScalePositionId());
         userSession.setTicketId(ticketId);
-        return usersSessionsRepository.createUserSession(userSession);
-    }
-
-    public UUID createUserSession(String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                  Long scalePositionId, String puzzleItemId) {
-        UserSession userSession = new UserSession();
-        userSession.setUuid(UUID.randomUUID());
-        userSession.setGameType(gameType);
-        userSession.setUserId(userId);
-        userSession.setBet(bet);
-        userSession.setInvoiceId(invoiceId);
-        userSession.setSapTransactionId(sapTransactionId);
-        userSession.setPuzzleItemId(puzzleItemId);
-        userSession.setScalePositionId(scalePositionId);
         return usersSessionsRepository.createUserSession(userSession);
     }
 }
