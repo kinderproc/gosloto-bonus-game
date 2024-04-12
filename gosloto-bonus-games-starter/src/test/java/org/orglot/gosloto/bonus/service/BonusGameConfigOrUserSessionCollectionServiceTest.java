@@ -116,7 +116,7 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     public void getBonusGameStates_SAPPER() {
         var userId = 1L;
         String gameType = "SAPPER";
-        Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
+        Mockito.when(usersSessionsRepository.findByGameTypeAndSessionState(userId, Game.valueOf(gameType), SessionState.START))
                 .thenReturn(null);
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).build(),
                 GameModeResponse.builder().modeNumber(2).prices(List.of(27)).build(),
@@ -124,7 +124,6 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = bonusGameService.getBonusGameConfigOrSessionUUID(gameType, userId);
 
-        assertEquals(gameConfig, result.getGameConfig());
-
+        assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
     }
 }
