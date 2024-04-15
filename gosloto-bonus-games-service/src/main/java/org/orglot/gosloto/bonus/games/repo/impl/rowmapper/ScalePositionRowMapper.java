@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 public class ScalePositionRowMapper implements RowMapper<ScalePosition> {
     @Override
     public ScalePosition mapRow(ResultSet rs, int rowNum) throws SQLException {
+        if (rs.getRow() <= 0) {
+            return null;
+        }
         ScalePosition sp = new ScalePosition();
         sp.setId(rs.getLong("id"));
         sp.setPrice(rs.getInt("price"));
