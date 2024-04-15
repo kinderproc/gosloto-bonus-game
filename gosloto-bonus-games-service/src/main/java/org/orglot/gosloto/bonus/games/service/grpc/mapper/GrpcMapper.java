@@ -92,6 +92,7 @@ public class GrpcMapper {
             bonusGameConfigOrUserSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
                             .setValue(LastSession.newBuilder()
+                                    .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : null)
                                     .setSessionUUID(lastSession.getSessionUUID().toString())
                                     .setModeNumber(lastSession.getModeNumber())
                                     .setPrice(lastSession.getPrice())
@@ -122,7 +123,11 @@ public class GrpcMapper {
 
     public static List<GameModeResponseGrpc> toGameModeResponseGrpc(List<GameModeResponse> response) {
         return response.stream()
-                .map(mode -> GameModeResponseGrpc.newBuilder().addAllPrices(mode.getPrices()).setModeNumber(mode.getModeNumber()).build())
+                .map(mode -> GameModeResponseGrpc.newBuilder()
+                        .putAllScale(Objects.nonNull(mode.getScale()) ? mode.getScale() : null)
+                        .addAllPrices(mode.getPrices())
+                        .setModeNumber(mode.getModeNumber())
+                        .build())
                 .collect(Collectors.toList());
     }
 

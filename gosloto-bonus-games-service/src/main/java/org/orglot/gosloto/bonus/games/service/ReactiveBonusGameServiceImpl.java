@@ -15,6 +15,7 @@ import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -32,7 +33,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -49,6 +52,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final List<GameConfigHandler> gameConfigHandlers;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
     private final PuzzleGameConfigService puzzleGameConfigService;
+    private final ScalePositionService scalePositionService;
 
     @Deprecated
     public Flux<String> getAvailableBonusGames() {
@@ -80,7 +84,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 var isSupportGame = puzzleGameConfigService.supportedGame(Game.valueOf(gameType));
                 var mode = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.MODE));
                 var price = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.PRICE));
-                return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price));
+                var scale = Optional.ofNullable(scalePositionService.findByGameTypeAndPrice(game, price))
+                        .map(ScalePosition::getScale)
+                        .orElse(Map.of());
+                return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale));
             }
             usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
             return Mono.just(BonusGameConfigOrLastSession.buildWithGameConfig(getGameConfig(game, userId)));

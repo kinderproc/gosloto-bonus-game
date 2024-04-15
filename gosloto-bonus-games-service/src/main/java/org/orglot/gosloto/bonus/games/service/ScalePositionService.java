@@ -77,6 +77,10 @@ public class ScalePositionService {
         return scalePositionRepository.findById(scalePositionId);
     }
 
+    public ScalePosition findByGameTypeAndPrice(Game game, Integer price) {
+        return scalePositionRepository.findByGameTypeAndPrice(game.name(), price);
+    }
+
     private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, Map<Integer, PuzzleItem> possibleItems) {
         var puzzleItem = possibleItems.get(scalePosition.getPrice());
         if (Objects.nonNull(puzzleItem)) {

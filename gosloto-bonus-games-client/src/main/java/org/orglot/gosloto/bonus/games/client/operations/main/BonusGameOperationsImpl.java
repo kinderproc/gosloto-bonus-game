@@ -96,6 +96,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                                 .price(response.getLastSession().getValue().getPrice())
                                 .modeNumber(response.getLastSession().getValue().getModeNumber())
                                 .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
+                                .scale(response.getLastSession().getValue().getScaleMap())
                                 .build() : null)
                         .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
                                 GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)

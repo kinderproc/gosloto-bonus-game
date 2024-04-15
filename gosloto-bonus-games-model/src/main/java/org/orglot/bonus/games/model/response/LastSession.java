@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -27,5 +28,9 @@ public class LastSession {
      * Выбранная стоимость данного режима
      */
     private Integer price;
+    /**
+     * Шкала для игры, соответствующая цене (из конфига)
+     */
+    private Map<String,String> scale;
 
 }

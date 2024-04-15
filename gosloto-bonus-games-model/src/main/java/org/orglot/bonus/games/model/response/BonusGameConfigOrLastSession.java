@@ -8,6 +8,7 @@ import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -45,9 +46,15 @@ public class BonusGameConfigOrLastSession {
        return BonusGameConfigOrLastSession.builder().build();
     }
 
-    public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price) {
+    public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price,
+                                                                    Map<String, String> scale) {
         return BonusGameConfigOrLastSession.builder()
-                .lastSession(LastSession.builder().sessionUUID(sessionUUID).modeNumber(mode).price(price).build())
+                .lastSession(LastSession.builder()
+                        .sessionUUID(sessionUUID)
+                        .modeNumber(mode)
+                        .price(price)
+                        .scale(scale)
+                        .build())
                 .sessionUUID(sessionUUID)
                 .build();
     }

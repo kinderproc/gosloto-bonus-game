@@ -43,6 +43,7 @@ message LastSession {
   string sessionUUID = 1;
   int32 modeNumber = 2;
   int32 price = 3;
+  map<string, string> scale = 4;
 }
 message GameConfig {
   string gameType = 1;
@@ -53,6 +54,7 @@ message GameConfig {
 message GameModeResponseGrpc {
   int32 modeNumber = 1;
   repeated int32 prices = 2;
+  map<string, string> scale = 4;
 }
 
 message BonusGameBuyRequest {

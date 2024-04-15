@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Информация о режиме
@@ -23,4 +24,8 @@ public class GameModeResponse {
      * Выбранная стоимость данного режима
      */
     private List<Integer> prices;
+    /**
+     * Шкала для игры, соответствующая цене (из конфига)
+     */
+    private Map<String,String> scale;
 }

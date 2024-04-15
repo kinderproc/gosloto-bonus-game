@@ -62,7 +62,11 @@ public class GrpcMapper {
 
     public List<GameModeResponse> toModeList(List<GameModeResponseGrpc> modes) {
         return modes.stream()
-                .map(mode -> GameModeResponse.builder().modeNumber(mode.getModeNumber()).prices(mode.getPricesList()).build())
+                .map(mode -> GameModeResponse.builder()
+                        .modeNumber(mode.getModeNumber())
+                        .prices(mode.getPricesList())
+                        .scale(mode.getScaleMap())
+                        .build())
                 .collect(Collectors.toList());
     }
 
