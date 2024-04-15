@@ -84,7 +84,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 var isSupportGame = puzzleGameConfigService.supportedGame(Game.valueOf(gameType));
                 var mode = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.MODE));
                 var price = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.PRICE));
-                var scale = Optional.ofNullable(scalePositionService.findByGameTypeAndPrice(game, price))
+                var scale = isSupportGame ? null : Optional.ofNullable(scalePositionService.findByGameTypeAndPrice(game, price))
                         .map(ScalePosition::getScale)
                         .orElse(Map.of());
                 return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale));
