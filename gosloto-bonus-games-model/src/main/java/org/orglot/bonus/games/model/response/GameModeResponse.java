@@ -27,5 +27,5 @@ public class GameModeResponse {
     /**
      * Шкала для игры, соответствующая цене (из конфига)
      */
-    private Map<String,String> scale;
+    private Map<String, String> scale;
 }

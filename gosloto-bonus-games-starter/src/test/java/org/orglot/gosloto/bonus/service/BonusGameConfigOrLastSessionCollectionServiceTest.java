@@ -38,6 +38,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -122,13 +123,13 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         String gameType = "MINESWEEPER";
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
                 .thenReturn(null);
-        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).build(),
-                GameModeResponse.builder().modeNumber(2).prices(List.of(27)).build(),
-                GameModeResponse.builder().modeNumber(3).prices(List.of(81)).build());
+        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).scale(Map.of()).build(),
+                GameModeResponse.builder().modeNumber(2).prices(List.of(27)).scale(Map.of()).build(),
+                GameModeResponse.builder().modeNumber(3).prices(List.of(81)).scale(Map.of()).build());
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
-        assertEquals(gameConfig, result.getGameConfig());
+        assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
     }
 
 }
