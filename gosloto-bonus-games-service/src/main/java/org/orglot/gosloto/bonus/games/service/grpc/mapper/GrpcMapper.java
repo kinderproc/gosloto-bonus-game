@@ -44,6 +44,7 @@ import org.springframework.util.CollectionUtils;
 import java.sql.Date;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -92,7 +93,7 @@ public class GrpcMapper {
             bonusGameConfigOrUserSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
                             .setValue(LastSession.newBuilder()
-                                    .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : null)
+                                    .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
                                     .setSessionUUID(lastSession.getSessionUUID().toString())
                                     .setModeNumber(lastSession.getModeNumber())
                                     .setPrice(lastSession.getPrice())
