@@ -12,6 +12,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
@@ -30,6 +31,7 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
+import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
@@ -129,9 +131,17 @@ public class GrpcMapper {
     public static List<GameModeResponseGrpc> toGameModeResponseGrpc(List<GameModeResponse> response) {
         return response.stream()
                 .map(mode -> GameModeResponseGrpc.newBuilder()
-                        .putAllScale(Objects.nonNull(mode.getScale()) ? mode.getScale() : null)
-                        .addAllPrices(mode.getPrices())
+                        .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    private List<PriceAndScaleOfModeGrpc> toPriceAndScaleOfModeGrpcList(List<PriceAndScaleOfMode> priceAndScaleOfModes) {
+        return priceAndScaleOfModes.stream()
+                .map(priceAndScaleOfMode -> PriceAndScaleOfModeGrpc.newBuilder()
+                        .setPrice(priceAndScaleOfMode.getPrice())
+                        .putAllScale(priceAndScaleOfMode.getScale())
                         .build())
                 .collect(Collectors.toList());
     }

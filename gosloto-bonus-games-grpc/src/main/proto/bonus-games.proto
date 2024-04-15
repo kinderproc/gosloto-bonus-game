@@ -53,8 +53,12 @@ message GameConfig {
 
 message GameModeResponseGrpc {
   int32 modeNumber = 1;
-  repeated int32 prices = 2;
-  map<string, string> scale = 4;
+  repeated PriceAndScaleOfModeGrpc priceAndScale = 2;
+}
+
+message PriceAndScaleOfModeGrpc {
+  int32 price = 1;
+  map<string, string> scale = 2;
 }
 
 message BonusGameBuyRequest {

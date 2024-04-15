@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,8 +43,13 @@ public class ModeGameConfigService implements GameConfigHandler {
         List<GameModeResponse> gameModeResponseList = new ArrayList<>();
         modes.forEach((k, v) -> gameModeResponseList.add(GameModeResponse.builder()
                 .modeNumber(k)
-                .prices(v)
-                .scale(getScale(game, v.stream().findFirst().orElse(null)))
+                .priceAndScale(v.stream()
+                        .map(price -> PriceAndScaleOfMode.builder()
+                                .price(price)
+                                .scale(Objects.nonNull(scalePositionService.findByGameTypeAndPrice(game, price)) ?
+                                        scalePositionService.findByGameTypeAndPrice(game, price).getScale() : Map.of())
+                                .build())
+                        .collect(Collectors.toList()))
                 .build())
         );
         return new ModeTypeGameConfig(gameModeResponseList, game.name());

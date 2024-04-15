@@ -4,6 +4,7 @@ import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
 import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
@@ -123,9 +124,12 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         String gameType = "MINESWEEPER";
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
                 .thenReturn(null);
-        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).scale(Map.of()).build(),
-                GameModeResponse.builder().modeNumber(2).prices(List.of(27)).scale(Map.of()).build(),
-                GameModeResponse.builder().modeNumber(3).prices(List.of(81)).scale(Map.of()).build());
+        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1)
+                        .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(9).scale(Map.of()).build())).build(),
+                GameModeResponse.builder().modeNumber(2)
+                        .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(27).scale(Map.of()).build())).build(),
+                GameModeResponse.builder().modeNumber(3)
+                        .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(81).scale(Map.of()).build())).build());
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 

@@ -15,6 +15,7 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
@@ -32,6 +33,7 @@ import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
@@ -64,9 +66,18 @@ public class GrpcMapper {
         return modes.stream()
                 .map(mode -> GameModeResponse.builder()
                         .modeNumber(mode.getModeNumber())
-                        .prices(mode.getPricesList())
-                        .scale(mode.getScaleMap())
+                        .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
                         .build())
+                .collect(Collectors.toList());
+    }
+
+    private List<PriceAndScaleOfMode> toPriceAndScaleOfModeList(List<PriceAndScaleOfModeGrpc> priceAndScaleOfModeGrpcList) {
+        return priceAndScaleOfModeGrpcList.stream()
+                .map(priceAndScaleOfModeGrpc -> PriceAndScaleOfMode.builder()
+                        .price(priceAndScaleOfModeGrpc.getPrice())
+                        .scale(priceAndScaleOfModeGrpc.getScaleMap())
+                        .build()
+                )
                 .collect(Collectors.toList());
     }
 
