@@ -41,8 +41,8 @@ message NullableLastSession {
 
 message LastSession {
   string sessionUUID = 1;
-  int32 modeNumber = 2;
-  int32 price = 3;
+  NullableInt modeNumber = 2;
+  NullableInt price = 3;
   map<string, string> scale = 4;
 }
 message GameConfig {

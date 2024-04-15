@@ -93,8 +93,10 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                         .sessionUUID(response.getSessionUUID().hasValue() ? UUID.fromString(response.getSessionUUID().getValue()) : null)
                         .gameConfig(GrpcMapper.toAbstractGameConfig(response.getGameConfig()))
                         .lastSession(response.getLastSession().hasValue() ? LastSession.builder()
-                                .price(response.getLastSession().getValue().getPrice())
-                                .modeNumber(response.getLastSession().getValue().getModeNumber())
+                                .price(response.getLastSession().getValue().getPrice().hasValue() ?
+                                        response.getLastSession().getValue().getPrice().getValue() : null)
+                                .modeNumber(response.getLastSession().getValue().getModeNumber().hasValue() ?
+                                        response.getLastSession().getValue().getModeNumber().getValue() : null)
                                 .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
                                 .scale(response.getLastSession().getValue().getScaleMap())
                                 .build() : null)

@@ -95,8 +95,12 @@ public class GrpcMapper {
                             .setValue(LastSession.newBuilder()
                                     .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
                                     .setSessionUUID(lastSession.getSessionUUID().toString())
-                                    .setModeNumber(lastSession.getModeNumber())
-                                    .setPrice(lastSession.getPrice())
+                                    .setModeNumber(Objects.nonNull(lastSession.getModeNumber()) ?
+                                            NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build() :
+                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                                    .setPrice(Objects.nonNull(lastSession.getPrice()) ?
+                                            NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
+                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
                                     .build())
                             .build());
         }
