@@ -6,7 +6,7 @@ import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperations
 import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperationsImpl;
 import org.orglot.gosloto.bonus.games.client.operations.scale.positions.ScalePositionOperations;
 import org.orglot.gosloto.bonus.games.client.operations.scale.positions.ScalePositionOperationsImpl;
-import org.orglot.gosloto.starter.grpc.client.GrpcClient;
+import org.orglot.gosloto.grpc.starter.client.GrpcClient;
 
 import java.util.Objects;
 
