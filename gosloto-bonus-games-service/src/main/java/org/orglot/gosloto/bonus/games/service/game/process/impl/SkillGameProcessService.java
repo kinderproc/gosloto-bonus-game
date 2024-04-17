@@ -92,8 +92,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     }
 
     private List<Reward> setReward(UserSession userSession) {
-        var randomPuzzleItemNotUsed =
-                puzzleItemService.getRandomNotUsed(userSession.getUserId(), Game.valueOf(userSession.getGameType()));
+        var randomPuzzleItemNotUsed = puzzleItemService.getRandomNotUsed(userSession.getUserId());
         if (Objects.isNull(randomPuzzleItemNotUsed)) {
             return null;
         }
