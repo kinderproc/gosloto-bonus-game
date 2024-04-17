@@ -36,27 +36,33 @@ public class ScalePositionService {
      * @return список позиций шкалы с подобранным элементом пазла для конкретной игры
      */
     public Mono<ScalePositionsEnrichedPuzzleItem> getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
-        return Mono.defer(() -> {
-            Game game = Game.valueOf(gameType);
-            var scalePositions = scalePositionRepository.findByGameType(game).stream()
-                    .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList();
-            Map<Integer, PuzzleItem> itemsForScale = puzzleItemService.getItemsForScale(userId, game);
+        return scalePositionRepository.findByGameType(Game.valueOf(gameType))
+                .map(scalePositions -> scalePositions.stream()
+                        .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList())
+                .flatMap(scalePositions -> toScalePositionWithPuzzleItemList(scalePositions, userId, gameType))
+                .map(scalePositionWithPuzzleItemList -> {
+                    userPuzzleItemRedisRepository.save(userId, Game.valueOf(gameType), scalePositionWithPuzzleItemList);
+                    return ScalePositionsEnrichedPuzzleItem.builder()
+                            .gameType(gameType)
+                            .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
+                            .build();
+                });
 
-            List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
-            for (ScalePosition scalePosition : scalePositions) {
-                ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
-                if (Objects.nonNull(scalePositionWithPuzzleItem)) {
-                    scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
-                }
-            }
-            scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
-            userPuzzleItemRedisRepository.save(userId, game, scalePositionWithPuzzleItemList);
+    }
 
-            return Mono.just(ScalePositionsEnrichedPuzzleItem.builder()
-                    .gameType(game.name())
-                    .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
-                    .build());
-        });
+    private Mono<List<ScalePositionWithPuzzleItem>> toScalePositionWithPuzzleItemList(List<ScalePosition> scalePositions, Long userId, String gameType) {
+        return puzzleItemService.getItemsForScale(userId, Game.valueOf(gameType))
+                .map(itemsForScale -> {
+                    List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
+                    for (ScalePosition scalePosition : scalePositions) {
+                        ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
+                        if (Objects.nonNull(scalePositionWithPuzzleItem)) {
+                            scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
+                        }
+                    }
+                    scalePositionWithPuzzleItemList.sort(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice));
+                    return scalePositionWithPuzzleItemList;
+                });
     }
 
     public Mono<AllScalePositionsEnrichedPuzzleItem> getAllScalePositionsEnrichedPuzzleItem(long userId) {
@@ -69,15 +75,15 @@ public class ScalePositionService {
         });
     }
 
-    public int save(ScalePosition scalePosition) {
+    public Mono<Integer> save(ScalePosition scalePosition) {
         return scalePositionRepository.save(scalePosition);
     }
 
-    public ScalePosition findById(Long scalePositionId) {
+    public Mono<ScalePosition> findById(Long scalePositionId) {
         return scalePositionRepository.findById(scalePositionId);
     }
 
-    public ScalePosition findByGameTypeAndPrice(Game game, Integer price) {
+    public Mono<ScalePosition> findByGameTypeAndPrice(Game game, Integer price) {
         return scalePositionRepository.findByGameTypeAndPrice(game.name(), price);
     }
 

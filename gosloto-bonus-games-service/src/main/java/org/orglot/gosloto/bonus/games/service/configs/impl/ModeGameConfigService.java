@@ -6,17 +6,17 @@ import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,43 +26,38 @@ public class ModeGameConfigService implements GameConfigHandler {
     private final ScalePositionService scalePositionService;
 
     @Override
-    public boolean supportedGame(Game game) {
+    public Boolean supportedGame(Game game) {
         return List.of(Game.MINESWEEPER, Game.KUZMICH).contains(game);
     }
 
     /**
      * Получение конфигов по типу игры из свойств сервиса (games-config)
-     * @param game - тип игры
+     *
+     * @param game   - тип игры
      * @param userId - не используется
      * @return ModeTypeGameConfig
      */
     @Override
-    public AbstractGameConfig getGameConfig(Game game, Long userId) {
-        var gameConfig = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT));
-        var modes = gameConfig.getModes();
-        List<GameModeResponse> gameModeResponseList = new ArrayList<>();
-        modes.forEach((k, v) -> gameModeResponseList.add(GameModeResponse.builder()
-                .modeNumber(k)
-                .priceAndScale(v.stream()
-                        .map(price -> PriceAndScaleOfMode.builder()
-                                .price(price)
-                                .scale(Objects.nonNull(scalePositionService.findByGameTypeAndPrice(game, price)) ?
-                                        scalePositionService.findByGameTypeAndPrice(game, price).getScale() : Map.of())
-                                .build())
-                        .collect(Collectors.toList()))
-                .build())
-        );
-        return new ModeTypeGameConfig(gameModeResponseList, game.name());
+    public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
+        return Mono.just(gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes())
+                .flatMapMany(map -> Flux.fromIterable(map.entrySet()))
+                .flatMap(entry -> buildGameModeResponse(entry.getValue(), game, entry.getKey()))
+                .collectList()
+                .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
 
-    private Map<String, String> getScale(Game game, Integer price) {
-        if (Objects.isNull(price)) {
-            return Map.of();
-        }
-        var scalePosition = scalePositionService.findByGameTypeAndPrice(game, price);
-        if (Objects.isNull(scalePosition)) {
-            return Map.of();
-        }
-        return scalePositionService.findByGameTypeAndPrice(game, price).getScale();
+    private Mono<GameModeResponse> buildGameModeResponse(List<Integer> prices, Game game, Integer mode) {
+        return Flux.fromIterable(prices)
+                .flatMap(price -> scalePositionService.findByGameTypeAndPrice(game, price)
+                        .map(ScalePosition::getScale)
+                        .defaultIfEmpty(Map.of())
+                        .map(scale -> PriceAndScaleOfMode.builder()
+                                .price(price)
+                                .scale(scale)
+                                .build()
+                        ))
+                .collectList()
+                .map(priceAndScale -> GameModeResponse.builder().modeNumber(mode).priceAndScale(priceAndScale).build());
+
     }
 }

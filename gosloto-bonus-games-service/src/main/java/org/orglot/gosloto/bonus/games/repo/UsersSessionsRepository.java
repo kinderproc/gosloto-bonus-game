@@ -4,6 +4,7 @@ import lombok.NonNull;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,28 +12,26 @@ import java.util.UUID;
 @Repository
 public interface UsersSessionsRepository {
 
-  UserSession findByUserIdAndGameTypeAndSessionState(long userId,
-                                                     @NonNull String gameType,
-                                                     @NonNull String sessionState);
+    Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
+                                                             @NonNull String gameType,
+                                                             @NonNull String sessionState);
 
-  UserSession findByUserIdAndGameTypeAndSessionStateNot(long userId,
-                                                        @NonNull String gameType,
-                                                        @NonNull List<String> sessionStates);
+    Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                                @NonNull String gameType,
+                                                                @NonNull List<String> sessionStates);
 
-  Boolean updateSessionState(UUID uuid, @NonNull SessionState sessionState);
+    Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
-  UUID createUserSession(UserSession userSession);
+    Mono<UUID> createUserSession(UserSession userSession);
 
-  long updateUserSessionTicket(UUID uuid, long ticketId);
+    Mono<UserSession> findByUUID(UUID uuid);
 
-  UserSession findByUUID(UUID uuid);
+    Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId);
 
-  UserSession findByUUIDAndUserId(UUID uuid, Long userId);
+    Mono<UserSession> findByUserIdAndPuzzleId(long userId, String puzzleItemId);
 
-  UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId);
+    Mono<UserSession> findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price);
 
-  UserSession findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price);
-
-  Boolean updatePrizeAndStateByUUID(UUID uuid, Integer prize, @NonNull SessionState sessionState);
+    Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, Integer prize, @NonNull SessionState sessionState);
 
 }

@@ -8,10 +8,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Component
 public class PuzzleRepositoryImpl implements PuzzleRepository {
@@ -23,26 +23,24 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     }
 
     @Override
-    public Long save(Puzzle puzzle) {
-        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
-        namedParameterJdbcTemplate.update(PuzzleRepositorySql.save,
-                PuzzleRowMapper.toSqlParameterSource(puzzle),
-                keyHolder);
-        return (Long) keyHolder.getKeys().get("id");
+    public Mono<Long> save(Puzzle puzzle) {
+        return Mono.defer(() -> {
+            GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
+            namedParameterJdbcTemplate.update(PuzzleRepositorySql.SAVE,
+                    PuzzleRowMapper.toSqlParameterSource(puzzle),
+                    keyHolder);
+            return Mono.just((Long) keyHolder.getKeys().get("id"));
+        });
     }
 
     @Override
-    public Puzzle findById(Long id) {
-        return namedParameterJdbcTemplate.queryForObject(PuzzleRepositorySql.findById, Map.of("id", id), new PuzzleRowMapper());
+    public Mono<Puzzle> findById(Long id) {
+        return Mono.justOrEmpty(namedParameterJdbcTemplate.queryForObject(PuzzleRepositorySql.FIND_BY_ID, Map.of("id", id),
+                new PuzzleRowMapper()));
     }
 
     @Override
-    public List<Puzzle> findByIds(Set<Long> ids) {
-        return namedParameterJdbcTemplate.query(PuzzleRepositorySql.findByIds, Map.of("ids", ids), new PuzzleRowMapper());
-    }
-
-    @Override
-    public List<Puzzle> findAll() {
-        return namedParameterJdbcTemplate.query(PuzzleRepositorySql.findAll, new PuzzleRowMapper());
+    public Flux<Puzzle> findAll() {
+        return Flux.fromIterable(namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
     }
 }

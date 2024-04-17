@@ -23,10 +23,6 @@ public final class UserSessionRepositorySql {
             order by create_date desc
             """;
 
-    public static final String UPDATE_SESSION_TICKET = """
-            update users_sessions set ticket_id = :ticket_id where uuid = :uuid
-            """;
-
     public static final String FIND_BY_ID = "select * from users_sessions where uuid = :uuid";
 
     public static final String FIND_BY_ID_AND_USER_ID = "select * from users_sessions where uuid = :uuid and user_id = :user_id";
