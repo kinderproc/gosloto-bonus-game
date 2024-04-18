@@ -51,6 +51,7 @@ public class UserSessionService {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
 
     }
+
     public Mono<UUID> createUserSession(UserSessionRedis rs, long ticketId) {
         return Mono.defer(() -> {
             UserSession userSession = new UserSession();
@@ -66,18 +67,16 @@ public class UserSessionService {
 
     public Mono<UUID> createUserSession(String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
                                   Long scalePositionId, String puzzleItemId) {
-        return Mono.defer(() -> {
-            UserSession userSession = new UserSession();
-            userSession.setUuid(UUID.randomUUID());
-            userSession.setGameType(gameType);
-            userSession.setUserId(userId);
-            userSession.setBet(bet);
-            userSession.setInvoiceId(invoiceId);
-            userSession.setSapTransactionId(sapTransactionId);
-            userSession.setPuzzleItemId(puzzleItemId);
-            userSession.setScalePositionId(scalePositionId);
-            return usersSessionsRepository.createUserSession(userSession);
-        });
+        return usersSessionsRepository.createUserSession(UserSession.builder()
+                            .uuid(UUID.randomUUID())
+                            .gameType(gameType)
+                            .userId(userId)
+                            .bet(bet)
+                            .invoiceId(invoiceId)
+                            .sapTransactionId(sapTransactionId)
+                            .puzzleItemId(puzzleItemId)
+                            .scalePositionId(scalePositionId)
+                    .build());
     }
 
     public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {

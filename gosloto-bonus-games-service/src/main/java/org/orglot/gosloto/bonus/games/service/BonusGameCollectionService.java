@@ -8,7 +8,7 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.springframework.stereotype.Service;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.sql.Date;
 import java.util.Comparator;
@@ -23,13 +23,13 @@ public class BonusGameCollectionService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public Flux<BonusGameCollection> getUserCollection(Long userId) {
-        List<Puzzle> puzzles = puzzleRepository.findAll();
-        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId);
+    public Mono<List<BonusGameCollection>> getUserCollection(Long userId) {
+        List<Puzzle> puzzles = puzzleRepository.findAll().block();
+        List<PuzzleItemWithSessionCreateDate> puzzleItems = puzzleItemRepository.findAllByUserCompleted(userId).block();
         Map<Long, List<PuzzleItemWithSessionCreateDate>> itemsMap = puzzleItems.stream()
                 .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
 
-        return Flux.fromIterable(puzzles.stream().map(puzzle -> {
+        return Mono.just(puzzles.stream().map(puzzle -> {
                     BonusGameCollection collection = new BonusGameCollection();
                     collection.setPuzzleURL(puzzle.getUrl());
                     collection.setPuzzleID(puzzle.getId());

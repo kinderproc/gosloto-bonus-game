@@ -51,5 +51,4 @@ public class PuzzleGameConfigService implements GameConfigHandler {
                 .map(sortedList -> new PuzzleTypeGameConfig(sortedList, game.name()));
     }
 
-
 }

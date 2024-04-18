@@ -50,7 +50,8 @@ public class ScalePositionService {
 
     }
 
-    private Mono<List<ScalePositionWithPuzzleItem>> toScalePositionWithPuzzleItemList(List<ScalePosition> scalePositions, Long userId, String gameType) {
+    private Mono<List<ScalePositionWithPuzzleItem>> toScalePositionWithPuzzleItemList(List<ScalePosition> scalePositions, Long userId,
+                                                                                      String gameType) {
         return puzzleItemService.getItemsForScale(userId, Game.valueOf(gameType))
                 .map(itemsForScale -> {
                     List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();

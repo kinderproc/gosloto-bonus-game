@@ -32,7 +32,7 @@ public class DictionaryService {
         UploadResponse response = filesFeignClient.upload(List.of(picture), true);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
-        return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink()));
+        return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink())).block();
     }
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {

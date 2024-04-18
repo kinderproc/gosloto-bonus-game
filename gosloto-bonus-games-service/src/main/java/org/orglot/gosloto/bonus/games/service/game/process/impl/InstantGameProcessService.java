@@ -109,7 +109,11 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                 .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
                     }
                 })
-                .switchIfEmpty(Mono.just(GameCompleteResult.builder().prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build()));
+                .switchIfEmpty(Mono.just(GameCompleteResult.builder()
+                        .prize(userSession.getPrize())
+                        .status(PlayStatusResponse.SUCCESS)
+                        .build())
+                );
     }
 
 }

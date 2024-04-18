@@ -63,7 +63,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile)  {
+    public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile) {
             return Mono.just(userSession)
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {

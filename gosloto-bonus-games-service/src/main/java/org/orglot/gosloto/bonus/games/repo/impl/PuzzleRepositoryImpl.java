@@ -8,9 +8,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -40,7 +40,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     }
 
     @Override
-    public Flux<Puzzle> findAll() {
-        return Flux.fromIterable(namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
+    public Mono<List<Puzzle>> findAll() {
+        return Mono.just(namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
     }
 }

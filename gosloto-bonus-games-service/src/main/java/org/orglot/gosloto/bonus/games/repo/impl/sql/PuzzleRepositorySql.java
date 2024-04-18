@@ -12,7 +12,7 @@ public class PuzzleRepositorySql {
             select * from puzzle where id = :id 
             """;
 
-    public static String FIND_ALL = """
+    public static final String FIND_ALL = """
             select * from puzzle
             """;
 }

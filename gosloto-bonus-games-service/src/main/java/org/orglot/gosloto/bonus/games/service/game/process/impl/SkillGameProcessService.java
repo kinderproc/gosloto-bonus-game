@@ -51,7 +51,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
             if (SessionState.EXPIRED.equals(session.getSessionState())) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "request expired"));
             }
-            PlayStatusResponse status = SessionState.COMPLETED.equals(session.getSessionState()) ?  PlayStatusResponse.SUCCESS :
+            PlayStatusResponse status = SessionState.COMPLETED.equals(session.getSessionState()) ? PlayStatusResponse.SUCCESS :
                     PlayStatusResponse.IN_PROGRESS;
 
             return Mono.just(new BonusGamePlayStatus(status, session.getUuid()));

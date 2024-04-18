@@ -77,7 +77,6 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         });
     }
 
-
     @Override
     public Mono<UserSession> findByUUID(UUID sessionUUID) {
         return Mono.defer(() -> {
@@ -117,7 +116,6 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             return sessions.size() > 0 ? Mono.just(sessions.get(0)) : Mono.empty();
         });
     }
-
 
     @Override
     public Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, Integer prize, SessionState sessionState) {
