@@ -10,11 +10,12 @@
         <module>gosloto-bonus-games-model</module>
         <module>gosloto-bonus-games-service</module>
         <module>gosloto-bonus-games-starter</module>
+        <module>gosloto-bonus-games-grpc</module>
     </modules>
 
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>STLT-16089-SNAPSHOT</version>
+    <version>1.1.3.0</version>
 
     <parent>
         <groupId>org.orglot</groupId>
@@ -25,6 +26,16 @@
     <properties>
         <reactive.grpc.version>1.2.4</reactive.grpc.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>finch</groupId>
+                <artifactId>finch-json</artifactId>
+                <version>1.0.0.1</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>

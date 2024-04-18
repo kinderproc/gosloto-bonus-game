@@ -46,6 +46,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
      * @return список с наименованиями игр
      */
     @Override
+    @Deprecated
     public Mono<AvailableBonusGames> getAvailableBonusGames() {
         return bonusGameService.getAvailableBonusGames(Empty.getDefaultInstance())
                 .filter(AvailableBonusGamesResponse::hasBonusGamesList)
@@ -58,7 +59,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .map(NullableString::getValue)
                 .collectList()
                 .map(list -> AvailableBonusGames.builder().bonusGamesList(list).build())
-                .defaultIfEmpty(AvailableBonusGames.builder().bonusGamesList(Collections.emptyList()).build());
+                .defaultIfEmpty(AvailableBonusGames.empty());
     }
 
     /**
@@ -73,7 +74,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .map(gameType -> GameTypeResponse.builder().gameName(gameType.getGameName()).code(gameType.getCode()).build())
                 .collectList()
                 .map(games -> ActiveBonusGames.builder().games(games).build())
-                .defaultIfEmpty(ActiveBonusGames.builder().games(Collections.emptyList()).build());
+                .defaultIfEmpty(ActiveBonusGames.empty());
     }
 
     /**
@@ -94,7 +95,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                                 GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)
                         .build()
                 )
-                .defaultIfEmpty(BonusGameConfigOrUserSession.builder().build());
+                .defaultIfEmpty(BonusGameConfigOrUserSession.empty());
 
     }
 
@@ -107,7 +108,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy) {
         return bonusGameService.buy(GrpcMapper.toBonusGameBuyRequest(gameBuy))
                 .map(GrpcMapper::toBonusGameBuyStatus)
-                .defaultIfEmpty(BonusGameBuyStatus.builder().build());
+                .defaultIfEmpty(BonusGameBuyStatus.empty());
     }
 
     /**
@@ -120,7 +121,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, long userId) {
         return bonusGameService.buyStatus(GrpcMapper.toBonusGameBuyStatusRequest(sessionUUID, userId))
                 .map(GrpcMapper::toBonusGameBuyStatus)
-                .defaultIfEmpty(BonusGameBuyStatus.builder().build());
+                .defaultIfEmpty(BonusGameBuyStatus.empty());
     }
 
     /**
@@ -132,7 +133,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay) {
         return bonusGameService.play(GrpcMapper.toBonusGamePlayRequest(gamePlay))
                 .map(GrpcMapper::toBonusGamePlayStatus)
-                .defaultIfEmpty(BonusGamePlayStatus.builder().build());
+                .defaultIfEmpty(BonusGamePlayStatus.empty());
     }
 
     /**
@@ -145,7 +146,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
         return bonusGameService.playStatus(BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
                 .map(GrpcMapper::toBonusGamePlayStatus)
-                .defaultIfEmpty(BonusGamePlayStatus.builder().build());
+                .defaultIfEmpty(BonusGamePlayStatus.empty());
     }
 
     /**
@@ -169,7 +170,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<GameCompleteResult> bonusGameEnd(BonusGameEnd bonusGameEnd) {
         return bonusGameService.complete(GrpcMapper.toBonusGameCompleteRequest(bonusGameEnd))
                 .map(GrpcMapper::toGameCompleteResult)
-                .defaultIfEmpty(GameCompleteResult.builder().build());
+                .defaultIfEmpty(GameCompleteResult.empty());
     }
 
     /**
@@ -185,7 +186,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
         return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
                 .map(GrpcMapper::toBonusGameTransferStatus)
-                .defaultIfEmpty(BonusGameTransferStatus.builder().build());
+                .defaultIfEmpty(BonusGameTransferStatus.empty());
     }
 
 }

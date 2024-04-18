@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -22,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
+import javax.validation.constraints.NotNull;
 
 @Service
 @RequiredArgsConstructor
@@ -68,8 +68,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         List<Reward> reward = null;
 
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = setPrize(isWin, userSession);
-            reward = setReward(userSession);
+            Integer prize = getPrize(isWin, userSession);
+            reward = getReward(userSession);
 
             if (prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
@@ -84,16 +84,15 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         return GameCompleteResult.builder().rewards(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 
-    private Integer setPrize(Boolean isWin, UserSession userSession) {
+    private Integer getPrize(Boolean isWin, UserSession userSession) {
         Integer prize = Objects.nonNull(isWin) && isWin ?
                 Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : PrizeService.NO_WIN;
         userSession.setPrize(prize);
         return prize;
     }
 
-    private List<Reward> setReward(UserSession userSession) {
-        var randomPuzzleItemNotUsed =
-                puzzleItemService.getRandomNotUsed(userSession.getUserId(), Game.valueOf(userSession.getGameType()));
+    private List<Reward> getReward(UserSession userSession) {
+        var randomPuzzleItemNotUsed = puzzleItemService.getRandomNotUsed(userSession.getUserId());
         if (Objects.isNull(randomPuzzleItemNotUsed)) {
             return null;
         }

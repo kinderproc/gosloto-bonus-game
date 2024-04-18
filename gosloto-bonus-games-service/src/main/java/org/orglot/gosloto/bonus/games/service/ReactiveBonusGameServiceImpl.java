@@ -37,7 +37,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class BonusGameService implements ReactiveBonusGameService {
+public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
 
     private final UsersSessionsRepository usersSessionsRepository;
@@ -111,7 +111,7 @@ public class BonusGameService implements ReactiveBonusGameService {
             //TODO старая логика
             if (Objects.nonNull(gameBuy.getNominalID())) {
                 scaleWithItem = getScaleWithItem(gameBuy);
-                if (scaleWithItem == null) {
+                if (Objects.isNull(scaleWithItem)) {
                     return Mono.just(BonusGameBuyStatus.error("nominal not found"));
                 }
                 if (StringUtils.isBlank(scaleWithItem.getPuzzleItemId())) {
@@ -119,14 +119,14 @@ public class BonusGameService implements ReactiveBonusGameService {
                 }
                 var oldSession =
                         usersSessionsRepository.findByUserIdAndPuzzleId(gameBuy.getUserId(), scaleWithItem.getPuzzleItemId());
-                if (oldSession != null) {
+                if (Objects.nonNull(oldSession)) {
                     return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
                 }
                 price = scaleWithItem.getPrice();
             } else {
                 var oldSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
                         gameType, SessionState.START.name());
-                if (oldSession != null) {
+                if (Objects.nonNull(oldSession)) {
                     return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
                 }
             }
@@ -155,7 +155,7 @@ public class BonusGameService implements ReactiveBonusGameService {
     public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId) {
         return Mono.defer(() -> {
             UserSession userSession = userSessionService.findByUUIDAndUserId(sessionUUID, userId);
-            if (userSession != null) {
+            if (Objects.nonNull(userSession)) {
                 return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, userSession.getUuid()));
             }
             log.error("buyStatus: bad session {}", userSession);
@@ -213,7 +213,7 @@ public class BonusGameService implements ReactiveBonusGameService {
     public Mono<BonusGameTransferStatus> transferStatus(UUID uuid, Long userId) {
         return Mono.defer(() -> {
             UserSession session = usersSessionsRepository.findByUUID(uuid);
-            if (session == null) {
+            if (Objects.isNull(session)) {
                 return Mono.just(new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found"));
             }
             if (!session.getUserId().equals(userId)) {
@@ -227,7 +227,7 @@ public class BonusGameService implements ReactiveBonusGameService {
     private ScalePositionWithPuzzleItem getScaleWithItem(BonusGameBuy gameBuy) {
         var cachedNominal =
                 userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()));
-        if (cachedNominal != null) {
+        if (Objects.nonNull(cachedNominal)) {
             return cachedNominal.stream()
                     .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
                     .findFirst()
@@ -237,16 +237,16 @@ public class BonusGameService implements ReactiveBonusGameService {
     }
 
     private String validateGameBuy(BonusGameBuy gameBuy) {
-        if (gameBuy.getGameType() == null) {
+        if (Objects.isNull(gameBuy.getGameType())) {
             return "game type required";
         }
-        if (gameBuy.getMobile() == null) {
+        if (Objects.isNull(gameBuy.getMobile())) {
             return "mobile required";
         }
-        if (gameBuy.getNominalID() == null && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
+        if (Objects.isNull(gameBuy.getNominalID()) && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
             return "mode required";
         }
-        if (gameBuy.getUserId() == null) {
+        if (Objects.isNull(gameBuy.getUserId())) {
             return "user required";
         }
         return null;

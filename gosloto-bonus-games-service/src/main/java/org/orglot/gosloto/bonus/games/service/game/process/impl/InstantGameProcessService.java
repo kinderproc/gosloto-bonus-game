@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.PRIZE_NULL;
+import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
 @Service
 @RequiredArgsConstructor
@@ -77,11 +78,11 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 return GameCompleteResult.error(PRIZE_NULL);
             }
 
-            reward = setReward(userSession);
+            reward = getReward(userSession);
             if (userSession.getPrize() > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
                 if (!refill) {
-                    return GameCompleteResult.error("refill error");
+                    return GameCompleteResult.error(REFILL_ERROR);
                 }
                 logRepository.log(new NewBonusGameSessionMessage(userSession.getGameType(), null, userSession.getPrize(),
                         NewBonusGameSessionMessage.SessionState.COMPLETED));
@@ -91,7 +92,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
         return GameCompleteResult.builder().rewards(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 
-    private List<Reward> setReward(UserSession userSession) {
+    private List<Reward> getReward(UserSession userSession) {
         var randomPuzzleItemNotUsed =
                 puzzleItemService.getRandomNotUsed(userSession.getUserId());
         if (Objects.isNull(randomPuzzleItemNotUsed)) {
