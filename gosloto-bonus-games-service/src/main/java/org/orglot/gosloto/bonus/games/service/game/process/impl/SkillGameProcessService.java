@@ -30,7 +30,6 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
-    private final BetDataService betDataService;
     private final PuzzleItemService puzzleItemService;
 
     @Override
@@ -86,7 +85,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
 
     private Integer getPrize(Boolean isWin, UserSession userSession) {
         Integer prize = Objects.nonNull(isWin) && isWin ?
-                Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : PrizeService.NO_WIN;
+                Integer.parseInt(BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF)
+                        .get(BetDataService.PRICE)) : PrizeService.NO_WIN;
         userSession.setPrize(prize);
         return prize;
     }
