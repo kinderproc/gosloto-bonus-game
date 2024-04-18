@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -11,6 +10,7 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
+import javax.validation.constraints.NotNull;
 
 @Slf4j
 @Service

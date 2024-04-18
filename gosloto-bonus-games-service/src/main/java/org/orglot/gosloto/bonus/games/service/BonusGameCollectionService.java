@@ -29,13 +29,13 @@ public class BonusGameCollectionService {
         Map<Long, List<PuzzleItemWithSessionCreateDate>> itemsMap = puzzleItems.stream()
                 .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
 
-        var result = puzzles.stream().map(puzzle -> {
+        return Flux.fromIterable(puzzles.stream().map(puzzle -> {
                     BonusGameCollection collection = new BonusGameCollection();
                     collection.setPuzzleURL(puzzle.getUrl());
                     collection.setPuzzleID(puzzle.getId());
                     collection.setGameType(puzzle.getGameType().name());
                     var items = itemsMap.get(puzzle.getId());
-                    if (items != null) {
+                    if (Objects.nonNull(items)) {
                         collection.setCreateDate(getCreationDate(items));
                         collection.setPuzzleItems(items.stream()
                                 .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
@@ -44,15 +44,14 @@ public class BonusGameCollectionService {
                     }
                     return collection;
                 })
-                .sorted(Comparator.comparing((BonusGameCollection s) -> s.getPuzzleItems() != null ?
+                .sorted(Comparator.comparing((BonusGameCollection s) -> Objects.nonNull(s.getPuzzleItems()) ?
                                 s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
                         .thenComparing(BonusGameCollection::getPuzzleID, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
-        return Flux.fromIterable(result);
+                .collect(Collectors.toList()));
     }
 
     private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
-        if (puzzles != null) {
+        if (Objects.nonNull(puzzles)) {
             return puzzles.stream()
                     .filter(p -> Objects.nonNull(p.getSessionCreateDate()))
                     .sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))

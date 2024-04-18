@@ -20,7 +20,7 @@ public class PrizeService {
 
     public Integer getPrize(Game game, Integer mode, Integer price) {
         if (Objects.isNull(mode) || Objects.isNull(price)) {
-            log.error("Null price or mode values for get prize for game {}, mode {}, price {}", game.name(), mode, price);
+            log.warn("Null price or mode values for get prize for game {}, mode {}, price {}", game.name(), mode, price);
             return null;
         }
         var prizeRules = gameConfigProperties.getIndividual().get(game.name().toLowerCase()).getPrizeRules();
@@ -31,7 +31,7 @@ public class PrizeService {
                 .orElse(null);
 
         if (Objects.isNull(result)) {
-            log.error("Error when calculating for game {}, mode {}, price {}", game.name(), mode, price);
+            log.warn("Error when calculating for game {}, mode {}, price {}", game.name(), mode, price);
         }
         return result;
     }

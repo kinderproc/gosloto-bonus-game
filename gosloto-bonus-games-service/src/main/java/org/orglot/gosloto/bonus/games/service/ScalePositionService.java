@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -44,7 +45,7 @@ public class ScalePositionService {
             List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
             for (ScalePosition scalePosition : scalePositions) {
                 ScalePositionWithPuzzleItem scalePositionWithPuzzleItem = fillScalePosition(scalePosition, itemsForScale);
-                if (scalePositionWithPuzzleItem != null) {
+                if (Objects.nonNull(scalePositionWithPuzzleItem)) {
                     scalePositionWithPuzzleItemList.add(scalePositionWithPuzzleItem);
                 }
             }
@@ -78,7 +79,7 @@ public class ScalePositionService {
 
     private ScalePositionWithPuzzleItem fillScalePosition(ScalePosition scalePosition, Map<Integer, PuzzleItem> possibleItems) {
         var puzzleItem = possibleItems.get(scalePosition.getPrice());
-        if (puzzleItem != null) {
+        if (Objects.nonNull(puzzleItem)) {
             ScalePositionWithPuzzleItem item = new ScalePositionWithPuzzleItem();
             item.setNominalID(scalePosition.getId());
             item.setPrice(scalePosition.getPrice());

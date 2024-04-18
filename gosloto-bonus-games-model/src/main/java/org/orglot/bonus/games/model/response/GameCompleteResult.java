@@ -44,4 +44,8 @@ public class GameCompleteResult {
     public static GameCompleteResult error(String error) {
         return new GameCompleteResult(error);
     }
+
+    public static GameCompleteResult empty() {
+        return GameCompleteResult.builder().build();
+    }
 }
