@@ -73,7 +73,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
             var prize = userSession.getPrize();
             if (Objects.nonNull(prize) && prize > 0) {
-                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
+                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile, userSession.getUuid());
                 if (!refill) {
                     return GameCompleteResult.error(GameCompleteResult.REFILL_ERROR);
                 }

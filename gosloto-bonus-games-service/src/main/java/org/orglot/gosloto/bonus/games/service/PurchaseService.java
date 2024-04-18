@@ -54,7 +54,7 @@ public class PurchaseService {
     }
 
     public boolean refillBonus(Integer prize, String gameType, String mobile, UUID uuid) {
-        boolean result = false;
+        boolean result;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
