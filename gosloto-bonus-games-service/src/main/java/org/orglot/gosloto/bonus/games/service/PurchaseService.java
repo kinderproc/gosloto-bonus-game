@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -23,22 +24,22 @@ public class PurchaseService {
 
     //TODO вынести в конфиг
     private static final String PRODUCT_CODE = "29300";
-    private static final String EXTERNAL_ID_POSTFIX = "bonus_game";
     private static final String EXCLUDE = "http://";
+    private static final int COEFFICIENT = 100;
 
     private final BonusServiceClient bonusServiceClient;
 
-    public ConsumePointsResponse consumePoints(String mobile, Game game, Integer price) {
+    public ConsumePointsResponse consumePoints(String mobile, Game game, Integer price, UUID uuid) {
         var now = new Date();
         var consumeRequest = new ConsumePointsRequest();
         consumeRequest.setAccountId(mobile);
         consumeRequest.setTimestamp(now);
         consumeRequest.setItems(List.of(TicketItem.builder()
                 .productCode(PRODUCT_CODE)
-                .price(Long.valueOf(price))
+                .price(Long.valueOf(price) * COEFFICIENT)
                 .build()));
-        consumeRequest.setExternalTransactionId(buildExternalTransactionId(now, mobile));
-        consumeRequest.setDescription(String.valueOf(game.getCode()));
+        consumeRequest.setExternalTransactionId(uuid.toString());
+        consumeRequest.setDescription(game.name());
         consumeRequest.setAction(ConsumeAction.PAY);
         ConsumePointsResponse consumeResponse;
         try {
@@ -52,14 +53,13 @@ public class PurchaseService {
         return consumeResponse;
     }
 
-    public boolean refillBonus(Integer prize, String gameType, String mobile) {
-        var now = new Date();
+    public boolean refillBonus(Integer prize, String gameType, String mobile, UUID uuid) {
         boolean result = false;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
-                .amount(prize)
-                .description(Game.valueOf(gameType).getCode().toString())
-                .externalId(buildExternalTransactionId(now, mobile))
+                .amount(prize * COEFFICIENT)
+                .description(Game.valueOf(gameType).name())
+                .externalId(uuid.toString())
                 .reason(BonusRefillReason.ZBONUS_SHOP)
                 .build();
         try {
@@ -70,9 +70,5 @@ public class PurchaseService {
             return false;
         }
         return result;
-    }
-
-    private String buildExternalTransactionId(Date date, String mobile) {
-        return mobile + date + EXTERNAL_ID_POSTFIX;
     }
 }

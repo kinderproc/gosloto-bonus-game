@@ -177,7 +177,7 @@ games-сonfig:
         1: 9
         2: 27
         3: 81
-    kuzmich:
+    superkuzmich:
       gameCode: 2
       modes:
         1: 3, 9, 30, 90

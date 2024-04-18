@@ -66,7 +66,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                     Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : 0;
             userSession.setPrize(prize);
             if (prize > 0) {
-                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
+                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile, userSession.getUuid());
                 if (!refill) {
                     return GameCompleteResult.error(GameCompleteResult.REFILL_ERROR);
                 }

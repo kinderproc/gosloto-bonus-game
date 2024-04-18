@@ -35,7 +35,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(Game game) {
-        return List.of(Game.KUZMICH).contains(game);
+        return List.of(Game.SUPERKUZMICH).contains(game);
     }
 
     @Override
@@ -74,7 +74,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 return GameCompleteResult.error(PRIZE_NULL);
             }
             if (userSession.getPrize() > 0) {
-                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
+                var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile, userSession.getUuid());
                 if (!refill) {
                     return GameCompleteResult.error(REFILL_ERROR);
                 }
