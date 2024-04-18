@@ -12,6 +12,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
@@ -28,6 +29,9 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.NullableRewardsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
+import org.orglot.gosloto.bonus.games.grpc.RewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
@@ -43,6 +47,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.sql.Date;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -204,7 +209,34 @@ public class GrpcMapper {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
 
         }
+        if (CollectionUtils.isEmpty(gameCompleteResult.getRewards())) {
+            gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
+                    .setNull(NullValue.NULL_VALUE)
+                    .build()
+            );
+        } else {
+            gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
+                    .setRewards(RewardsGrpc.newBuilder()
+                            .addAllReward(toRewardGrpcList(gameCompleteResult.getRewards()))
+                            .build())
+                    .build());
+        }
         return gameCompleteResultGrpc.build();
+    }
+
+    public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
+        return rewards.stream()
+                .map(reward -> {
+                    var r = RewardGrpc.newBuilder().setId(reward.getId()).setUrl(reward.getUrl());
+                    if (Objects.nonNull(reward.getValue())) {
+                        r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
+                    } else {
+                        r.setValue(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+
+                    }
+                    return r.build();
+                })
+                .collect(Collectors.toList());
     }
 
     public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {
@@ -229,8 +261,11 @@ public class GrpcMapper {
         int nanos = (int) ((milliseconds % 1000) * 1000000);
         return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
     }
-    
+
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
+        if (Objects.isNull(items)) {
+            return Collections.emptyList();
+        }
         return items.stream()
                 .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())
                 .collect(Collectors.toList());

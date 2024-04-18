@@ -9,6 +9,7 @@ import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -18,16 +19,20 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import javax.validation.constraints.NotNull;
 
 @Service
 @RequiredArgsConstructor
 public class PuzzleGameProcessService implements BonusGameProcessHandler {
 
+    private static final Integer FIRST_MODE = 1;
+
     private final UserSessionService userSessionService;
     private final ScalePositionService scalePositionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
+    private final PrizeService prizeService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -63,15 +68,17 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     @Override
     public GameCompleteResult endBonusGame(UserSession userSession, Boolean isWin, String mobile) {
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = 0;
+            ScalePosition scalePosition = scalePositionService.findById(userSession.getScalePositionId());
+
+            Integer prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()), FIRST_MODE, scalePosition.getPrice());
             userSession.setPrize(prize);
-            if (prize > 0) {
+            if (Objects.nonNull(prize) && prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
                 if (!refill) {
                     return GameCompleteResult.error(GameCompleteResult.REFILL_ERROR);
                 }
-                logRepository.log(new NewBonusGameSessionMessage(userSession.getGameType(),
-                        null, prize, NewBonusGameSessionMessage.SessionState.COMPLETED));
+                logRepository.log(new NewBonusGameSessionMessage(userSession.getGameType(), null, prize,
+                        NewBonusGameSessionMessage.SessionState.COMPLETED));
             }
             userSessionService.endUserSession(userSession.getUuid(), prize);
         }
