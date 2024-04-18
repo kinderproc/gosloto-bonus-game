@@ -77,7 +77,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 return GameCompleteResult.error(PRIZE_NULL);
             }
 
-            reward = setReward(userSession);
+            reward = getReward(userSession);
             if (userSession.getPrize() > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
                 if (!refill) {
@@ -91,7 +91,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
         return GameCompleteResult.builder().rewards(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 
-    private List<Reward> setReward(UserSession userSession) {
+    private List<Reward> getReward(UserSession userSession) {
         var randomPuzzleItemNotUsed =
                 puzzleItemService.getRandomNotUsed(userSession.getUserId());
         if (Objects.isNull(randomPuzzleItemNotUsed)) {

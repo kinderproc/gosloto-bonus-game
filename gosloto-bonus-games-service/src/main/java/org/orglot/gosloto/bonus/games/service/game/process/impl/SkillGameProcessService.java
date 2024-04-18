@@ -68,8 +68,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         List<Reward> reward = null;
 
         if (!SessionState.COMPLETED.equals(userSession.getSessionState())) {
-            Integer prize = setPrize(isWin, userSession);
-            reward = setReward(userSession);
+            Integer prize = getPrize(isWin, userSession);
+            reward = getReward(userSession);
 
             if (prize > 0) {
                 var refill = purchaseService.refillBonus(prize, userSession.getGameType(), mobile);
@@ -84,14 +84,14 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         return GameCompleteResult.builder().rewards(reward).prize(userSession.getPrize()).status(PlayStatusResponse.SUCCESS).build();
     }
 
-    private Integer setPrize(Boolean isWin, UserSession userSession) {
+    private Integer getPrize(Boolean isWin, UserSession userSession) {
         Integer prize = Objects.nonNull(isWin) && isWin ?
                 Integer.parseInt(betDataService.fromJsonBetData(userSession.getBet()).get(BetDataService.PRICE)) : PrizeService.NO_WIN;
         userSession.setPrize(prize);
         return prize;
     }
 
-    private List<Reward> setReward(UserSession userSession) {
+    private List<Reward> getReward(UserSession userSession) {
         var randomPuzzleItemNotUsed = puzzleItemService.getRandomNotUsed(userSession.getUserId());
         if (Objects.isNull(randomPuzzleItemNotUsed)) {
             return null;
