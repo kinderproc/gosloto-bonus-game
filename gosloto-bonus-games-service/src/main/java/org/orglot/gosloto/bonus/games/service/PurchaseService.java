@@ -26,6 +26,8 @@ public class PurchaseService {
     private static final String PRODUCT_CODE = "29300";
     private static final String EXCLUDE = "http://";
     private static final int COEFFICIENT = 100;
+    private static final String ACCRUE_POSTFIX = "_ACCRUE";
+    private static final String CONSUME_POSTFIX = "_CONSUME";
 
     private final BonusServiceClient bonusServiceClient;
 
@@ -38,7 +40,7 @@ public class PurchaseService {
                 .productCode(PRODUCT_CODE)
                 .price(Long.valueOf(price) * COEFFICIENT)
                 .build()));
-        consumeRequest.setExternalTransactionId(uuid.toString());
+        consumeRequest.setExternalTransactionId(uuid.toString() + CONSUME_POSTFIX);
         consumeRequest.setDescription(game.name());
         consumeRequest.setAction(ConsumeAction.PAY);
         ConsumePointsResponse consumeResponse;
@@ -59,7 +61,7 @@ public class PurchaseService {
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
                 .description(Game.valueOf(gameType).name())
-                .externalId(uuid.toString())
+                .externalId(uuid.toString() + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.ZBONUS_SHOP)
                 .build();
         try {
