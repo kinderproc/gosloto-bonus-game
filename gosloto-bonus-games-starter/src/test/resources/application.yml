@@ -193,19 +193,177 @@ games-config:
           mode: 1
           price: 3
           prize: 6
-          interval: 3000
+          intervalBegin: 1
+          intervalEnd: 3000
         2:
           mode: 1
           price: 9
           prize: 18
-          interval: 3000
+          intervalBegin: 1
+          intervalEnd: 3000
         3:
           mode: 1
           price: 30
           prize: 54
-          interval: 3000
+          intervalBegin: 1
+          intervalEnd: 3000
         4:
           mode: 1
           price: 90
           prize: 144
-          interval: 3000
+          intervalBegin: 1
+          intervalEnd: 3000
+    sweets_carnival:
+      gameCode: 3
+      modes:
+        1: 3, 9, 27, 90
+      prizeRules:
+        1:
+          mode: 1
+          price: 3
+          prize: 4
+          intervalBegin: 1
+          intervalEnd: 5000
+        2:
+          mode: 1
+          price: 3
+          prize: 12
+          intervalBegin: 5001
+          intervalEnd: 5500
+        3:
+          mode: 1
+          price: 3
+          prize: 20
+          intervalBegin: 5501
+          intervalEnd: 5600
+        4:
+          mode: 1
+          price: 9
+          prize: 12
+          intervalBegin: 1
+          intervalEnd: 5000
+        5:
+          mode: 1
+          price: 9
+          prize: 36
+          intervalBegin: 5001
+          intervalEnd: 5500
+        6:
+          mode: 1
+          price: 9
+          prize: 60
+          intervalBegin: 5501
+          intervalEnd: 5600
+        7:
+          mode: 1
+          price: 27
+          prize: 40
+          intervalBegin: 1
+          intervalEnd: 5000
+        8:
+          mode: 1
+          price: 27
+          prize: 120
+          intervalBegin: 5001
+          intervalEnd: 5500
+        9:
+          mode: 1
+          price: 27
+          prize: 200
+          intervalBegin: 5501
+          intervalEnd: 5600
+        10:
+          mode: 1
+          price: 90
+          prize: 120
+          intervalBegin: 1
+          intervalEnd: 5000
+        11:
+          mode: 1
+          price: 90
+          prize: 360
+          intervalBegin: 5001
+          intervalEnd: 5500
+        12:
+          mode: 1
+          price: 90
+          prize: 600
+          intervalBegin: 5501
+          intervalEnd: 5600
+    lucky_charge:
+      gameCode: 4
+      modes:
+        1: 3, 9, 27, 90
+      prizeRules:
+        1:
+          mode: 1
+          price: 3
+          prize: 3
+          intervalBegin: 1
+          intervalEnd: 5000
+        2:
+          mode: 1
+          price: 3
+          prize: 9
+          intervalBegin: 5001
+          intervalEnd: 5500
+        3:
+          mode: 1
+          price: 3
+          prize: 15
+          intervalBegin: 5501
+          intervalEnd: 5600
+        4:
+          mode: 1
+          price: 9
+          prize: 9
+          intervalBegin: 1
+          intervalEnd: 5000
+        5:
+          mode: 1
+          price: 9
+          prize: 27
+          intervalBegin: 5001
+          intervalEnd: 5500
+        6:
+          mode: 1
+          price: 9
+          prize: 45
+          intervalBegin: 5501
+          intervalEnd: 5600
+        7:
+          mode: 1
+          price: 27
+          prize: 30
+          intervalBegin: 1
+          intervalEnd: 5000
+        8:
+          mode: 1
+          price: 27
+          prize: 90
+          intervalBegin: 5001
+          intervalEnd: 5500
+        9:
+          mode: 1
+          price: 27
+          prize: 150
+          intervalBegin: 5501
+          intervalEnd: 5600
+        10:
+          mode: 1
+          price: 90
+          prize: 90
+          intervalBegin: 1
+          intervalEnd: 5000
+        11:
+          mode: 1
+          price: 90
+          prize: 270
+          intervalBegin: 5001
+          intervalEnd: 5500
+        12:
+          mode: 1
+          price: 90
+          prize: 450
+          intervalBegin: 5501
+          intervalEnd: 5600

@@ -7,6 +7,7 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -17,16 +18,20 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 import javax.validation.constraints.NotNull;
 
 @Service
 @RequiredArgsConstructor
 public class PuzzleGameProcessService implements BonusGameProcessHandler {
 
+    private static final Integer FIRST_MODE = 1;
+
     private final UserSessionService userSessionService;
     private final ScalePositionService scalePositionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
+    private final PrizeService prizeService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -67,11 +72,13 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
             return Mono.just(userSession)
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {
-                        Integer prize = 0;
+                        scalePositionService.findById(userSession.getScalePositionId())
+                        Integer prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()), FIRST_MODE, scalePosition.getPrice());
                         if (prize > 0) {
                             return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
                                     .filter(refillSuccess -> refillSuccess)
                                     .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
+                                    .switchIfEmpty(GameCompleteResult.error(GameCompleteResult.REFILL_ERROR))
                                     .doOnNext(endUserSession ->
                                             logRepository.log(new NewBonusGameSessionMessage(
                                                     session.getGameType(), null, prize,

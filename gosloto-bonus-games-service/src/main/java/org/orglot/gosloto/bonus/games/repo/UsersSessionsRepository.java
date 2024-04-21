@@ -34,4 +34,6 @@ public interface UsersSessionsRepository {
 
     Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, Integer prize, @NonNull SessionState sessionState);
 
+    Mono<Boolean> updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId);
+
 }

@@ -4,11 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -27,6 +30,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
+    private final PuzzleItemService puzzleItemService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -63,9 +67,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         return Mono.just(userSession)
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
-                    int prize = Objects.nonNull(isWin) && isWin ?
-                            Integer.parseInt(BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF)
-                                    .get(BetDataService.PRICE)) : 0;
+                    int prize = getPrize(isWin, userSession);
+                    reward = getReward(userSession);
                     if (prize > 0) {
                         return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
                                 .filter(refillSuccess -> refillSuccess)
@@ -76,7 +79,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
+                                .switchIfEmpty(GameCompleteResult.error(GameCompleteResult.REFILL_ERROR))
+                                .thenReturn(GameCompleteResult.builder().prize(prize).rewards(reward).status(PlayStatusResponse.SUCCESS).build());
                     } else {
                         return userSessionService.endUserSession(session.getUuid(), prize)
                                 .doOnNext(endUserSession ->
@@ -84,7 +88,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
+                                .thenReturn(GameCompleteResult.builder().prize(prize).rewards(reward).status(PlayStatusResponse.SUCCESS).build());
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
@@ -92,5 +96,25 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 );
+    }
+    private Integer getPrize(Boolean isWin, UserSession userSession) {
+        Integer prize = Objects.nonNull(isWin) && isWin ?
+                Integer.parseInt(BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF)
+                        .get(BetDataService.PRICE)) : PrizeService.NO_WIN;
+        userSession.setPrize(prize);
+        return prize;
+    }
+    private List<Reward> getReward(UserSession userSession) {
+        var randomPuzzleItemNotUsed = puzzleItemService.getRandomNotUsed(userSession.getUserId());
+        if (Objects.isNull(randomPuzzleItemNotUsed)) {
+            return null;
+        }
+        var reward = Reward.builder()
+                .url(randomPuzzleItemNotUsed.getUrl())
+                .id(randomPuzzleItemNotUsed.getPuzzleItemId())
+                .value(null)
+                .build();
+        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
+        return List.of(reward);
     }
 }

@@ -34,11 +34,23 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
      */
     @Override
     public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, Game game) {
-        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
+        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
                 Map.of("user_id", userId,
                         "game_type", game.name()),
                 new PuzzleItemRowMapper()));
 
+    }
+
+    /**
+     * limit - минимальное кол-во (51) для того чтобы точно получить итемы из 3 разных пазлов
+     * @param userId
+     * @return
+     */
+    @Override
+    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId) {
+        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
+                Map.of("user_id", userId),
+                new PuzzleItemRowMapper());
     }
 
     @Override

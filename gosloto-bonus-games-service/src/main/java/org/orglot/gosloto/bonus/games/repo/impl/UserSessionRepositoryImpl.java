@@ -60,6 +60,15 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
+    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId) {
+        return Mono.defer(() -> {
+            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
+                "puzzle_item_id", puzzleItemId));
+            return Mono.just(result > 0);
+        });
+    }
+
+    @Override
     public Mono<UUID> createUserSession(UserSession us) {
         return Mono.defer(() -> {
             Map<String, Object> map = new HashMap<>();

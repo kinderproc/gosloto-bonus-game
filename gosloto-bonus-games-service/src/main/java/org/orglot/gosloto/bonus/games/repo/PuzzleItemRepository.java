@@ -13,6 +13,8 @@ public interface PuzzleItemRepository {
 
     Mono<List<PuzzleItem>> findAllByUserNotUsed(Long scalePosition, Game game);
 
+    Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId);
+
     Mono<PuzzleItem> findById(String id);
 
     Mono<List<PuzzleItemWithSessionCreateDate>> findAllByUserCompleted(Long userId);

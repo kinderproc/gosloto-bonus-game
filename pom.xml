@@ -27,6 +27,16 @@
         <reactive.grpc.version>1.2.4</reactive.grpc.version>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>finch</groupId>
+                <artifactId>finch-json</artifactId>
+                <version>1.0.0.1</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>org.projectlombok</groupId>

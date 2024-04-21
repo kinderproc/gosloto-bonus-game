@@ -4,12 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -31,6 +33,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final PrizeService prizeService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
+    private final PuzzleItemService puzzleItemService;
 
     @Override
     public boolean supportedGame(Game game) {
@@ -82,6 +85,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
                     Integer prize = session.getPrize();
+                    reward = getReward(userSession);
+
                     if (Objects.isNull(prize)) {
                         return Mono.just(GameCompleteResult.error(PRIZE_NULL));
                     }
@@ -96,7 +101,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build())
+                                .thenReturn(GameCompleteResult.builder().rewards(reward).prize(prize).status(PlayStatusResponse.SUCCESS).build())
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
                     } else {
                         return userSessionService.endUserSession(session.getUuid())
@@ -106,7 +111,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
+                                .thenReturn(GameCompleteResult.builder().rewards(reward).prize(prize).status(PlayStatusResponse.SUCCESS).build());
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
@@ -114,6 +119,21 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 );
+    }
+
+    private List<Reward> getReward(UserSession userSession) {
+        var randomPuzzleItemNotUsed =
+                puzzleItemService.getRandomNotUsed(userSession.getUserId());
+        if (Objects.isNull(randomPuzzleItemNotUsed)) {
+            return null;
+        }
+        var reward = Reward.builder()
+                .url(randomPuzzleItemNotUsed.getUrl())
+                .id(randomPuzzleItemNotUsed.getPuzzleItemId())
+                .value(null)
+                .build();
+        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
+        return List.of(reward);
     }
 
 }

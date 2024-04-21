@@ -15,6 +15,7 @@ import java.util.Random;
 @Service
 @RequiredArgsConstructor
 public class PrizeService {
+
     public static final int NO_WIN = 0;
     private static final int RANDOM_MIN = 1;
     private static final int RANDOM_LIMIT = 9999;
@@ -58,5 +59,4 @@ public class PrizeService {
         }
         return false;
     }
-
 }

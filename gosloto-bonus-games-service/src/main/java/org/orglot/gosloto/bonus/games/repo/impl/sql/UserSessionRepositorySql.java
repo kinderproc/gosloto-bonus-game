@@ -14,6 +14,10 @@ public final class UserSessionRepositorySql {
             update users_sessions SET session_state = :session_state WHERE uuid = :uuid
             """;
 
+    public static final String UPDATE_PUZZLE_ITEM_ID = """
+            update users_sessions SET puzzle_item_id = :puzzle_item_id WHERE uuid = :uuid
+            """;
+
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
