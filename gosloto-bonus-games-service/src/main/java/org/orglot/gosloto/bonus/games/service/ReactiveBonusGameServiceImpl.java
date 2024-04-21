@@ -128,33 +128,34 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
         return Mono.defer(() -> {
-            var validate = validateGameBuy(gameBuy);
-            if (StringUtils.isNotBlank(validate)) {
-                return Mono.just(BonusGameBuyStatus.error(validate));
-            }
+                    var validate = validateGameBuy(gameBuy);
+                    if (StringUtils.isNotBlank(validate)) {
+                        return Mono.just(BonusGameBuyStatus.error(validate));
+                    }
 
-            //TODO старая логика
-            if (Objects.nonNull(gameBuy.getNominalID())) {
-                return getScaleWithItem(gameBuy)
-                        .flatMap(scalePositionWithPuzzleItem -> {
-                            if (StringUtils.isBlank(scalePositionWithPuzzleItem.getPuzzleItemId())) {
-                                return Mono.just(BonusGameBuyStatus.error("puzzle item is null"));
-                            }
-                            return userSessionService.findByUserIdAndPuzzleId(gameBuy.getUserId(),
-                                            scalePositionWithPuzzleItem.getPuzzleItemId())
-                                    .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                    .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, scalePositionWithPuzzleItem.getPrice(),
-                                            scalePositionWithPuzzleItem.getNominalID(), scalePositionWithPuzzleItem.getPuzzleItemId()));
-                        })
-                        .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"));
-            } else {
-                return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                        Game.valueOf(gameBuy.getGameType()), SessionState.START)
-                        .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                        .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null));
+                    //TODO старая логика
+                    if (Objects.nonNull(gameBuy.getNominalID())) {
+                        return getScaleWithItem(gameBuy)
+                                .flatMap(scalePositionWithPuzzleItem -> {
+                                    if (StringUtils.isBlank(scalePositionWithPuzzleItem.getPuzzleItemId())) {
+                                        return Mono.just(BonusGameBuyStatus.error("puzzle item is null"));
+                                    }
+                                    return userSessionService.findByUserIdAndPuzzleId(gameBuy.getUserId(),
+                                                    scalePositionWithPuzzleItem.getPuzzleItemId())
+                                            .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+                                            .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, scalePositionWithPuzzleItem.getPrice(),
+                                                    scalePositionWithPuzzleItem.getNominalID(), scalePositionWithPuzzleItem.getPuzzleItemId()));
+                                })
+                                .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"));
+                    } else {
+                        return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
+                                        Game.valueOf(gameBuy.getGameType()), SessionState.START)
+                                .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+                                .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null));
 
-            }
-        });
+                    }
+                })
+                .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
     }
 
     public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
@@ -191,6 +192,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+                .doOnRequest(req -> log.info("sessionUUID {}, userId {}", sessionUUID, userId))
                 .flatMap(userSession -> {
                     var game = Game.valueOf(userSession.getGameType());
                     var handler = bonusGameProcessHandlers.stream()
@@ -217,7 +219,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
-                .doOnRequest(us -> log.debug("endBonusGame: sessionUUID={}, userId={}", sessionUUID, userId))
+                .doOnRequest(us -> log.debug("endBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin))
                 .flatMap(userSession -> {
                     var game = Game.valueOf(userSession.getGameType());
                     var handler = bonusGameProcessHandlers.stream()
