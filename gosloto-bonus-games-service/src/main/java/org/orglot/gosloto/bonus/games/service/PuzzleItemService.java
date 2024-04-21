@@ -45,15 +45,13 @@ public class PuzzleItemService {
                 });
     }
 
-    public PuzzleItem getRandomNotUsed(Long userId, Game game) {
-        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId, game));
-        Collections.shuffle(possiblePuzzleItems);
-        return possiblePuzzleItems.stream().findFirst().orElse(null);
-    }
-
-    public PuzzleItem getRandomNotUsed(Long userId) {
-        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId));
-        Collections.shuffle(possiblePuzzleItems);
-        return possiblePuzzleItems.stream().findFirst().orElse(null);
+    public Mono<PuzzleItem> getRandomNotUsed(Long userId) {
+        return puzzleItemRepository.findAllByUserNotUsed(userId)
+                .flatMap(possiblePuzzleItems -> {
+                    var puzzleItemList = new ArrayList<>(possiblePuzzleItems);
+                    Collections.shuffle(puzzleItemList);
+                    var possiblePuzzleItem = possiblePuzzleItems.stream().findFirst();
+                    return possiblePuzzleItem.map(Mono::just).orElseGet(Mono::empty);
+                });
     }
 }

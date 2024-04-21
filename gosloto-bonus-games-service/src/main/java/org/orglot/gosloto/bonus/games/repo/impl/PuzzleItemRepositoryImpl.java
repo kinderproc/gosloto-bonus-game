@@ -50,7 +50,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId) {
         return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
                 Map.of("user_id", userId),
-                new PuzzleItemRowMapper());
+                new PuzzleItemRowMapper()));
     }
 
     @Override

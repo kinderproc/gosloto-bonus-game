@@ -18,8 +18,9 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
-import java.util.Objects;
 import javax.validation.constraints.NotNull;
+
+import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
 @Service
 @RequiredArgsConstructor
@@ -72,30 +73,34 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
             return Mono.just(userSession)
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {
-                        scalePositionService.findById(userSession.getScalePositionId())
-                        Integer prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()), FIRST_MODE, scalePosition.getPrice());
-                        if (prize > 0) {
-                            return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
-                                    .filter(refillSuccess -> refillSuccess)
-                                    .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
-                                    .switchIfEmpty(GameCompleteResult.error(GameCompleteResult.REFILL_ERROR))
-                                    .doOnNext(endUserSession ->
-                                            logRepository.log(new NewBonusGameSessionMessage(
-                                                    session.getGameType(), null, prize,
-                                                    NewBonusGameSessionMessage.SessionState.COMPLETED
-                                            ))
-                                    )
-                                    .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
-                        } else {
-                            return userSessionService.endUserSession(session.getUuid(), prize)
-                                    .doOnNext(endUserSession ->
-                                            logRepository.log(new NewBonusGameSessionMessage(
-                                                    session.getGameType(), null, prize,
-                                                    NewBonusGameSessionMessage.SessionState.COMPLETED
-                                            ))
-                                    )
-                                    .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
-                        }
+                        var prizeMono = scalePositionService.findById(userSession.getScalePositionId())
+                                .map(scalePosition -> prizeService.getPrize(Game.valueOf(userSession.getGameType()),
+                                        FIRST_MODE, scalePosition.getPrice()));
+                        return prizeMono.flatMap(prize -> {
+                            if (prize > 0) {
+                                return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
+                                        .filter(refillSuccess -> refillSuccess)
+                                        .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
+                                        .doOnNext(endUserSession ->
+                                                logRepository.log(new NewBonusGameSessionMessage(
+                                                        session.getGameType(), null, prize,
+                                                        NewBonusGameSessionMessage.SessionState.COMPLETED
+                                                ))
+                                        )
+                                        .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build())
+                                        .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
+                            } else {
+                                return userSessionService.endUserSession(session.getUuid(), prize)
+                                        .doOnNext(endUserSession ->
+                                                logRepository.log(new NewBonusGameSessionMessage(
+                                                        session.getGameType(), null, prize,
+                                                        NewBonusGameSessionMessage.SessionState.COMPLETED
+                                                ))
+                                        )
+                                        .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
+                            }
+                        });
+
                     })
                     .switchIfEmpty(Mono.just(GameCompleteResult.builder()
                             .prize(userSession.getPrize())

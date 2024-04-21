@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Objects;
 import javax.validation.constraints.NotNull;
 
+import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
+
 @Service
 @RequiredArgsConstructor
 public class SkillGameProcessService implements BonusGameProcessHandler {
@@ -68,7 +70,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
                     int prize = getPrize(isWin, userSession);
-                    reward = getReward(userSession);
+                    var reward = getReward(userSession);
                     if (prize > 0) {
                         return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
                                 .filter(refillSuccess -> refillSuccess)
@@ -79,8 +81,12 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .switchIfEmpty(GameCompleteResult.error(GameCompleteResult.REFILL_ERROR))
-                                .thenReturn(GameCompleteResult.builder().prize(prize).rewards(reward).status(PlayStatusResponse.SUCCESS).build());
+                                .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                                        .rewards(rewards)
+                                        .prize(prize)
+                                        .status(PlayStatusResponse.SUCCESS)
+                                        .build()))
+                                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
                     } else {
                         return userSessionService.endUserSession(session.getUuid(), prize)
                                 .doOnNext(endUserSession ->
@@ -88,7 +94,11 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().prize(prize).rewards(reward).status(PlayStatusResponse.SUCCESS).build());
+                                .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                                        .rewards(rewards)
+                                        .prize(prize)
+                                        .status(PlayStatusResponse.SUCCESS)
+                                        .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
@@ -97,6 +107,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                         .build())
                 );
     }
+
     private Integer getPrize(Boolean isWin, UserSession userSession) {
         Integer prize = Objects.nonNull(isWin) && isWin ?
                 Integer.parseInt(BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF)
@@ -104,17 +115,17 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         userSession.setPrize(prize);
         return prize;
     }
-    private List<Reward> getReward(UserSession userSession) {
-        var randomPuzzleItemNotUsed = puzzleItemService.getRandomNotUsed(userSession.getUserId());
-        if (Objects.isNull(randomPuzzleItemNotUsed)) {
-            return null;
-        }
-        var reward = Reward.builder()
-                .url(randomPuzzleItemNotUsed.getUrl())
-                .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                .value(null)
-                .build();
-        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
-        return List.of(reward);
+
+    private Mono<List<Reward>> getReward(UserSession userSession) {
+        return puzzleItemService.getRandomNotUsed(userSession.getUserId())
+                .flatMap(randomPuzzleItemNotUsed -> {
+                    var reward = Reward.builder()
+                            .url(randomPuzzleItemNotUsed.getUrl())
+                            .id(randomPuzzleItemNotUsed.getPuzzleItemId())
+                            .value(null)
+                            .build();
+                    return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
+                            .map(result -> List.of(reward));
+                });
     }
 }

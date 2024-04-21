@@ -85,7 +85,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
                     Integer prize = session.getPrize();
-                    reward = getReward(userSession);
+                    var reward = getReward(userSession);
 
                     if (Objects.isNull(prize)) {
                         return Mono.just(GameCompleteResult.error(PRIZE_NULL));
@@ -101,7 +101,11 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().rewards(reward).prize(prize).status(PlayStatusResponse.SUCCESS).build())
+                                .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                                                .rewards(rewards)
+                                                .prize(prize)
+                                                .status(PlayStatusResponse.SUCCESS)
+                                                .build()))
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
                     } else {
                         return userSessionService.endUserSession(session.getUuid())
@@ -111,7 +115,11 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
-                                .thenReturn(GameCompleteResult.builder().rewards(reward).prize(prize).status(PlayStatusResponse.SUCCESS).build());
+                                .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                                                .rewards(rewards)
+                                                .prize(prize)
+                                                .status(PlayStatusResponse.SUCCESS)
+                                                .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
@@ -121,19 +129,17 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 );
     }
 
-    private List<Reward> getReward(UserSession userSession) {
-        var randomPuzzleItemNotUsed =
-                puzzleItemService.getRandomNotUsed(userSession.getUserId());
-        if (Objects.isNull(randomPuzzleItemNotUsed)) {
-            return null;
-        }
-        var reward = Reward.builder()
-                .url(randomPuzzleItemNotUsed.getUrl())
-                .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                .value(null)
-                .build();
-        userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId());
-        return List.of(reward);
+    private Mono<List<Reward>> getReward(UserSession userSession) {
+        return puzzleItemService.getRandomNotUsed(userSession.getUserId())
+                .flatMap(randomPuzzleItemNotUsed -> {
+                    var reward = Reward.builder()
+                            .url(randomPuzzleItemNotUsed.getUrl())
+                            .id(randomPuzzleItemNotUsed.getPuzzleItemId())
+                            .value(null)
+                            .build();
+                    return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
+                            .map(result -> List.of(reward));
+                });
     }
 
 }
