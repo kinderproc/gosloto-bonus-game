@@ -8,6 +8,7 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,7 +33,8 @@ public class PuzzleItemService {
     public Mono<Map<Integer, PuzzleItem>> getItemsForScale(Long userId, Game game) {
         return puzzleItemRepository.findAllByUserNotUsed(userId, game)
                 .map(possiblePuzzleItems -> {
-                    Collections.shuffle(possiblePuzzleItems);
+                    var puzzleItemList = new ArrayList<>(possiblePuzzleItems);
+                    Collections.shuffle(puzzleItemList);
                     Map<Integer, PuzzleItem> puzzleItems = new HashMap<>();
                     priceToPuzzleItems.forEach((key, value) -> {
                         possiblePuzzleItems.stream()

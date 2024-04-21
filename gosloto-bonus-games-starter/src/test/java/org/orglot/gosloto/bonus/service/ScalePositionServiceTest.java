@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.service;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.RepeatedTest;
 import org.mockito.Mockito;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -23,6 +24,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {ScalePositionService.class, PuzzleItemService.class})
@@ -66,7 +70,7 @@ public class ScalePositionServiceTest {
 
         Mockito.when(scalePositionRepository.findByGameType(Game.SWEETS_CARNIVAL))
                 .thenReturn(Mono.just(List.of(new ScalePosition(1, Game.SWEETS_CARNIVAL.name(), 3,
-                        Map.of("3", "3", "5", "9", "10", "15")),
+                                Map.of("3", "3", "5", "9", "10", "15")),
                         new ScalePosition(2, Game.SWEETS_CARNIVAL.name(), 9,
                                 Map.of("3", "9", "5", "27", "10", "45")),
                         new ScalePosition(3, Game.SWEETS_CARNIVAL.name(), 30,
@@ -77,26 +81,30 @@ public class ScalePositionServiceTest {
 
         // mockPuzzles1 Есть пазлы для всех номиналов
         var s = scalePositionService
-                .getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L);
-        // assertEquals(s.map(sp -> sp.getGameType()), Mono.just(Game.SWEETS_CARNIVAL.name()));
-        // assertEquals(Mono.just(4), s.map(sp -> sp.getScalePositionWithPuzzleItemList()).map(list -> list.size()));
-        // assertEquals(Mono.just(4), s.map(sp -> sp.getScalePositionWithPuzzleItemList())
-        //         .flatMapMany(items -> Flux.fromIterable(items)).filter(item -> StringUtils.isNotBlank(item.getUrl())).collectList()
-        //                 .map(list -> list.size()));
+                .getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
 
-        // s.getScalePositionWithPuzzleItemList().forEach(item -> {
-        //     assertTrue(priceToPuzzleItems.get(item.getPrice()).contains(Integer.valueOf(item.getPuzzleItemId().split("_")[1])));
-        // });
-        //
-        // // mockPuzzles2 Есть пазлы подходящие только для одного номинала с id = 4
-        // s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
-        // assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
-        // assertEquals(1, s.getScalePositionWithPuzzleItemList().size());
-        // assertEquals(1, s.getScalePositionWithPuzzleItemList().stream()
-        //         .filter(item -> StringUtils.isNotBlank(item.getUrl())).toList().size());
-        //
-        // assertEquals(4, s.getScalePositionWithPuzzleItemList().stream()
-        //         .filter(item -> StringUtils.isNotBlank(item.getUrl())).findFirst().get().getNominalID());
+        assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
+        assertEquals(4, s.getScalePositionWithPuzzleItemList().size());
+
+        assertEquals(4, s.getScalePositionWithPuzzleItemList().stream()
+                .filter(item -> StringUtils.isNotBlank(item.getUrl()))
+                .toList()
+                .size()
+        );
+
+        s.getScalePositionWithPuzzleItemList().forEach(item -> {
+            assertTrue(priceToPuzzleItems.get(item.getPrice()).contains(Integer.valueOf(item.getPuzzleItemId().split("_")[1])));
+        });
+
+        // mockPuzzles2 Есть пазлы подходящие только для одного номинала с id = 4
+        s = scalePositionService.getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
+        assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
+        assertEquals(1, s.getScalePositionWithPuzzleItemList().size());
+        assertEquals(1, s.getScalePositionWithPuzzleItemList().stream()
+                .filter(item -> StringUtils.isNotBlank(item.getUrl())).toList().size());
+
+        assertEquals(4, s.getScalePositionWithPuzzleItemList().stream()
+                .filter(item -> StringUtils.isNotBlank(item.getUrl())).findFirst().get().getNominalID());
 
     }
 }
