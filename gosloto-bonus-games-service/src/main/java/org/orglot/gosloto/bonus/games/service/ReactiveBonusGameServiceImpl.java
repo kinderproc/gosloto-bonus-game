@@ -143,8 +143,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                     return userSessionService.findByUserIdAndPuzzleId(gameBuy.getUserId(),
                                                     scalePositionWithPuzzleItem.getPuzzleItemId())
                                             .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                            .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, scalePositionWithPuzzleItem.getPrice(),
-                                                    scalePositionWithPuzzleItem.getNominalID(), scalePositionWithPuzzleItem.getPuzzleItemId()));
+                                            .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy,
+                                                    scalePositionWithPuzzleItem.getPrice(),
+                                                    scalePositionWithPuzzleItem.getNominalID(),
+                                                    scalePositionWithPuzzleItem.getPuzzleItemId()));
                                 })
                                 .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"));
                     } else {
