@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -40,7 +41,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> play(UserSession session) {
+    public Mono<BonusGamePlayStatus> play(@NonNull UserSession session) {
         return Mono.just(session).flatMap(userSession -> {
             if (userSession.getSessionState() == SessionState.COMPLETED) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, userSession.getUuid()));
@@ -52,7 +53,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> playStatus(UserSession userSession) {
+    public Mono<BonusGamePlayStatus> playStatus(@NonNull UserSession userSession) {
         return Mono.just(userSession).flatMap(session -> {
             if (SessionState.EXPIRED.equals(session.getSessionState())) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "request expired"));
@@ -65,7 +66,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, String mobile) {
         return Mono.just(userSession)
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {

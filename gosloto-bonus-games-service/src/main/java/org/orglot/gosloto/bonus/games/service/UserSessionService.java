@@ -65,10 +65,10 @@ public class UserSessionService {
         });
     }
 
-    public Mono<UUID> createUserSession(String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
+    public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
                                   Long scalePositionId, String puzzleItemId) {
         return usersSessionsRepository.createUserSession(UserSession.builder()
-                            .uuid(UUID.randomUUID())
+                            .uuid(newUUID)
                             .gameType(gameType)
                             .userId(userId)
                             .bet(bet)

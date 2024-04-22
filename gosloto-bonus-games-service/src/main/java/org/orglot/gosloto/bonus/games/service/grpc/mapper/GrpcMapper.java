@@ -281,7 +281,7 @@ public class GrpcMapper {
         int nanos = (int) ((milliseconds % 1000) * 1000000);
         return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
     }
-
+    
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
         if (Objects.isNull(items)) {
             return Collections.emptyList();

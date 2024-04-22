@@ -164,14 +164,16 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                                                      @NotNull Integer price,
                                                                      Long nominalID,
                                                                      String puzzleItemId) {
+        var newUUID = UUID.randomUUID();
+
         return Mono.just(purchaseService.consumePoints(gameBuy.getMobile(),
-                        Game.valueOf(gameBuy.getGameType()), price))
+                        Game.valueOf(gameBuy.getGameType()), price, newUUID))
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
                         var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
 
-                        return userSessionService.createUserSession(gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
+                        return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
                                         consumePointsResponse.getSapTransactionId(), nominalID, puzzleItemId)
                                 .map(uuid -> {
                                     logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, null,

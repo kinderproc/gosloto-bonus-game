@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -41,7 +42,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> play(UserSession userSession) {
+    public Mono<BonusGamePlayStatus> play(@NonNull UserSession userSession) {
         return Mono.just(userSession)
                 .flatMap(session -> {
                     if (session.getSessionState() == SessionState.COMPLETED) {
@@ -63,7 +64,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> playStatus(UserSession session) {
+    public Mono<BonusGamePlayStatus> playStatus(@NonNull UserSession session) {
         return Mono.just(session).map(userSession -> {
             var uuid = userSession.getUuid();
             if (SessionState.EXPIRED.equals(userSession.getSessionState())) {
@@ -80,7 +81,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, String mobile) {
         return Mono.just(userSession)
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
@@ -141,5 +142,4 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                             .map(result -> List.of(reward));
                 });
     }
-
 }

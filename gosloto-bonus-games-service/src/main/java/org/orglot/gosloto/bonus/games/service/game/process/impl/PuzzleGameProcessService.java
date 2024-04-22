@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
@@ -45,10 +46,13 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
             if (session.getSessionState() == SessionState.COMPLETED) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
             } else {
-                return userSessionService.updateState(session.getUuid(), SessionState.IN_PROGRESS)
-                        .then(scalePositionService.findById(session.getScalePositionId()))
-                        .map(scalePosition ->
-                                new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getUuid(), scalePosition.getScale()));
+                return scalePositionService.findById(userSession.getScalePositionId())
+                        .flatMap(scalePosition -> {
+                                    var prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()),
+                                            FIRST_MODE, scalePosition.getPrice());
+                                      return   userSessionService.playUserSession(userSession.getUuid(), prize)
+                                    .map(result -> new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getUuid(), scalePosition.getScale()));
+                        });
             }
         });
     }
@@ -59,7 +63,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
             if (SessionState.EXPIRED.equals(session.getSessionState())) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "request expired"));
             } else if (SessionState.IN_PROGRESS.equals(session.getSessionState())) {
-                return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getUuid()));
+                return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
             } else if (SessionState.COMPLETED.equals(session.getSessionState())) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getPrize(), session.getUuid()));
             } else {
@@ -73,11 +77,8 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
             return Mono.just(userSession)
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {
-                        var prizeMono = scalePositionService.findById(userSession.getScalePositionId())
-                                .map(scalePosition -> prizeService.getPrize(Game.valueOf(userSession.getGameType()),
-                                        FIRST_MODE, scalePosition.getPrice()));
-                        return prizeMono.flatMap(prize -> {
-                            if (prize > 0) {
+                            var prize = session.getPrize();
+                            if (Objects.nonNull(prize) &&prize> 0) {
                                 return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
                                         .filter(refillSuccess -> refillSuccess)
                                         .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
@@ -99,9 +100,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
                                         )
                                         .thenReturn(GameCompleteResult.builder().prize(prize).status(PlayStatusResponse.SUCCESS).build());
                             }
-                        });
-
-                    })
+                        })
                     .switchIfEmpty(Mono.just(GameCompleteResult.builder()
                             .prize(userSession.getPrize())
                             .status(PlayStatusResponse.SUCCESS)
