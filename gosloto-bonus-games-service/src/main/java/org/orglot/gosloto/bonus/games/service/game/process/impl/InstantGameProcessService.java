@@ -93,7 +93,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     }
 
                     if (prize > 0) {
-                        return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
+                        return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->

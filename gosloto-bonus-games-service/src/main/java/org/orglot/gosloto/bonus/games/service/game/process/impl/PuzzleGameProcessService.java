@@ -50,8 +50,9 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
                         .flatMap(scalePosition -> {
                                     var prize = prizeService.getPrize(Game.valueOf(userSession.getGameType()),
                                             FIRST_MODE, scalePosition.getPrice());
-                                      return   userSessionService.playUserSession(userSession.getUuid(), prize)
-                                    .map(result -> new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getUuid(), scalePosition.getScale()));
+                                      return userSessionService.playUserSession(userSession.getUuid(), prize)
+                                    .map(result -> new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getUuid(),
+                                            scalePosition.getScale()));
                         });
             }
         });
@@ -78,8 +79,8 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {
                             var prize = session.getPrize();
-                            if (Objects.nonNull(prize) &&prize> 0) {
-                                return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile))
+                            if (Objects.nonNull(prize) && prize > 0) {
+                                return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                         .filter(refillSuccess -> refillSuccess)
                                         .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
                                         .doOnNext(endUserSession ->
