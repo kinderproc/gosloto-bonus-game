@@ -49,10 +49,10 @@ public class UserSessionService {
         return usersSessionsRepository.createUserSession(userSession);
     }
 
-    public UUID createUserSession(String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
+    public UUID createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
                                   Long scalePositionId, String puzzleItemId) {
         UserSession userSession = new UserSession();
-        userSession.setUuid(UUID.randomUUID());
+        userSession.setUuid(newUUID);
         userSession.setGameType(gameType);
         userSession.setUserId(userId);
         userSession.setBet(bet);
@@ -65,6 +65,10 @@ public class UserSessionService {
 
     public Boolean updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
+    }
+
+    public Boolean updatePuzzleItemId(@NotNull UUID uuid, @NotNull String puzzleItemId) {
+        return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
     }
 
     public Boolean playUserSession(UUID uuid, Integer prize) {

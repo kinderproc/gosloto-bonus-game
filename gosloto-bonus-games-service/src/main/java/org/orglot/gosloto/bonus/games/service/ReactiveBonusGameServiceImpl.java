@@ -142,15 +142,16 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 }
             }
 
+            var newUUID = UUID.randomUUID();
             var consumePointsResponse = purchaseService.consumePoints(gameBuy.getMobile(),
-                    Game.valueOf(gameType), price);
+                    Game.valueOf(gameType), price, newUUID);
 
             if (Objects.nonNull(consumePointsResponse) && Objects.isNull(consumePointsResponse.getCode()) &&
                     Objects.isNull(consumePointsResponse.getMessage())) {
                 //TODO вынести в общую схему логики BetData
                 var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
 
-                var uuid = userSessionService.createUserSession(gameType, gameBuy.getUserId(), bet,
+                var uuid = userSessionService.createUserSession(newUUID, gameType, gameBuy.getUserId(), bet,
                         null, consumePointsResponse.getSapTransactionId(),
                         Objects.nonNull(scaleWithItem) ? scaleWithItem.getNominalID() : null,
                         Objects.nonNull(scaleWithItem) ? scaleWithItem.getPuzzleItemId() : null);

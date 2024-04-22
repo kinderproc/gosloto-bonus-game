@@ -12,6 +12,8 @@ public interface PuzzleItemRepository {
 
     List<PuzzleItem> findAllByUserNotUsed(Long scalePosition, Game game);
 
+    List<PuzzleItem> findAllByUserNotUsed(Long userId);
+
     PuzzleItem findById(String id);
 
     List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId);

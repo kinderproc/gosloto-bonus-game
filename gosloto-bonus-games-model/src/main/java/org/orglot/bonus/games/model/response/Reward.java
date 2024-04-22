@@ -1,0 +1,26 @@
+package org.orglot.bonus.games.model.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+
+/**
+ * Дополнительная награда
+ */
+@Data
+@Builder
+@AllArgsConstructor
+public class Reward {
+    /**
+     * идентификатор награды
+     */
+    private String id;
+    /**
+     * ссылка на картинку награды
+     */
+    private String url;
+    /**
+     * ценность награды (необязательное поле)
+     */
+    private Integer value;
+}
