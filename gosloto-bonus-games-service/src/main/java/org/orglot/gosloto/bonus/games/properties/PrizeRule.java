@@ -7,5 +7,6 @@ public class PrizeRule {
     private Integer mode;
     private Integer price;
     private Integer prize;
-    private Integer interval;
+    private Integer intervalBegin;
+    private Integer intervalEnd;
 }

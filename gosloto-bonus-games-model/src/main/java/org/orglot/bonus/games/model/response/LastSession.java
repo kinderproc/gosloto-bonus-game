@@ -1,0 +1,31 @@
+package org.orglot.bonus.games.model.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.UUID;
+
+/**
+ * Данные о последней запущенной сессии бонусной игры
+ */
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class LastSession {
+    /**
+     * UUID сессии
+     */
+    private UUID sessionUUID;
+    /**
+     * Номер режима игры
+     */
+    private Integer modeNumber;
+    /**
+     * Выбранная стоимость данного режима
+     */
+    private Integer price;
+
+}

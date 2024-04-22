@@ -1,10 +1,12 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import lombok.NonNull;
+import org.jetbrains.annotations.NotNull;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -14,7 +16,13 @@ public interface UsersSessionsRepository {
                                                      @NonNull String gameType,
                                                      @NonNull String sessionState);
 
+  UserSession findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                        @NonNull String gameType,
+                                                        @NonNull List<String> sessionStates);
+
   Boolean updateSessionState(UUID uuid, @NonNull SessionState sessionState);
+
+  Boolean updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId);
 
   UUID createUserSession(UserSession userSession);
 

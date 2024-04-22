@@ -32,22 +32,34 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
      */
     @Override
     public List<PuzzleItem> findAllByUserNotUsed(Long userId, Game game) {
-        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserNotCompleted,
+        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
                 Map.of("user_id", userId,
                         "game_type", game.name()),
                 new PuzzleItemRowMapper());
     }
 
+    /**
+     * limit - минимальное кол-во (51) для того чтобы точно получить итемы из 3 разных пазлов
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<PuzzleItem> findAllByUserNotUsed(Long userId) {
+        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
+                Map.of("user_id", userId),
+                new PuzzleItemRowMapper());
+    }
+
     @Override
     public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
-            return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
-                    Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
-                    new PuzzleItemWithSessionCreateDateRowMapper());
+        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_COMPLETED,
+                Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
+                new PuzzleItemWithSessionCreateDateRowMapper());
     }
 
     @Override
     public void save(PuzzleItem puzzleItem) {
-        namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.save,
+        namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.SAVE,
                 Map.of("puzzle_item_id", puzzleItem.getPuzzleItemId(),
                         "puzzle_id", puzzleItem.getPuzzleId(),
                         "url", puzzleItem.getUrl()
@@ -56,7 +68,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     @Override
     public PuzzleItem findById(String id) {
-        return namedParameterJdbcTemplate.queryForObject(PuzzleItemRepositorySql.findById,
+        return namedParameterJdbcTemplate.queryForObject(PuzzleItemRepositorySql.FIND_BY_ID,
                 Map.of("puzzle_item_id", id),
                 new PuzzleItemRowMapper());
     }

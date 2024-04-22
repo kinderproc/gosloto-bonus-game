@@ -21,8 +21,8 @@ import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
-import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
@@ -46,14 +46,17 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
-        UserSessionService.class, BetDataService.class, ModeGameConfigService.class, PuzzleGameConfigService.class, PurchaseService.class})
-public class BonusGameConfigOrUserSessionCollectionServiceTest {
+        UserSessionService.class, ModeGameConfigService.class, PuzzleGameConfigService.class,
+        PurchaseService.class, PrizeService.class})
+public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
     @Autowired
     ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     @Autowired
     PurchaseService purchaseService;
+    @Autowired
+    PrizeService prizeService;
     @Autowired
     GameConfigProperties gameConfigProperties;
     @MockBean
@@ -117,9 +120,9 @@ public class BonusGameConfigOrUserSessionCollectionServiceTest {
     }
 
     @Test
-    public void getBonusGameStates_SAPPER() {
+    public void getBonusGameStates_MINESWEEPER() {
         var userId = 1L;
-        String gameType = "SAPPER";
+        String gameType = "MINESWEEPER";
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
                 .thenReturn(null);
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).prices(List.of(9)).build(),

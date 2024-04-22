@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
-import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -20,6 +20,7 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
+import org.orglot.gosloto.bonus.games.service.configs.impl.PuzzleGameConfigService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -47,7 +48,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final PurchaseService purchaseService;
     private final List<GameConfigHandler> gameConfigHandlers;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
-    private final BetDataService betDataService;
+    private final PuzzleGameConfigService puzzleGameConfigService;
 
     @Deprecated
     public Flux<String> getAvailableBonusGames() {
@@ -66,21 +67,24 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
      * @param userId   - идентификатор пользователя
      * @return UUID активной сессии или возможные ставки игры
      */
-    public Mono<BonusGameConfigOrUserSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
+    public Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
         return Mono.defer(() -> {
             var game = Game.valueOf(gameType);
-            UserSession userSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType,
-                    SessionState.START.name());
+            UserSession userSession = usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType,
+                    List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name()));
             if (Objects.isNull(userSession)) {
-                return Mono.just(BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId)));
+                return Mono.just(BonusGameConfigOrLastSession.buildWithGameConfig(getGameConfig(game, userId)));
             }
             if (!isUserSessionExpired(userSession)) {
-                return Mono.just(BonusGameConfigOrUserSession.buildWithSessionUUID(userSession.getUuid()));
+                var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+                var isSupportGame = puzzleGameConfigService.supportedGame(Game.valueOf(gameType));
+                var mode = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.MODE));
+                var price = isSupportGame ? null : Integer.parseInt(bet.get(BetDataService.PRICE));
+                return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price));
             }
             usersSessionsRepository.updateSessionState(userSession.getUuid(), SessionState.EXPIRED);
-            return Mono.just(BonusGameConfigOrUserSession.buildWithGameConfig(getGameConfig(game, userId)));
+            return Mono.just(BonusGameConfigOrLastSession.buildWithGameConfig(getGameConfig(game, userId)));
         });
-
     }
 
     /**
@@ -138,7 +142,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
             if (Objects.nonNull(consumePointsResponse) && Objects.isNull(consumePointsResponse.getCode()) &&
                     Objects.isNull(consumePointsResponse.getMessage())) {
                 //TODO вынести в общую схему логики BetData
-                var bet = betDataService.toJsonBetData(gameBuy.getMode(), price);
+                var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
 
                 var uuid = userSessionService.createUserSession(newUUID, gameType, gameBuy.getUserId(), bet,
                         null, consumePointsResponse.getSapTransactionId(),

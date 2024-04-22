@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * Модель с результатом завершения бонусной игры
  */
@@ -29,6 +31,10 @@ public class GameCompleteResult {
      * Заполняется в случае наличии ошибки при оплате (PlayStatusResponse = ERROR)
      */
     private String error;
+    /**
+     * Дополнительная награда
+     */
+    private List<Reward> rewards;
 
     public GameCompleteResult(String error) {
         this.error = error;

@@ -11,7 +11,7 @@ public enum Game {
     SWEETS_CARNIVAL("Карнавал сладостей", 3, true),
     LUCKY_CHARGE("Заряд удачи", 4, true),
     TREASURE_ISLAND("Остров сокровищ", 5, false),
-    SAPPER("Сапер", 1, true),
+    MINESWEEPER("Сапер", 1, true),
     SUPERKUZMICH("Кузьмич", 2, false);
 
     private String name;

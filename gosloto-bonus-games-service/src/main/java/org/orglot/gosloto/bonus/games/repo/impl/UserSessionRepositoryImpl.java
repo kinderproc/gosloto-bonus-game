@@ -37,9 +37,26 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
+    public UserSession findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                                 @NonNull String gameType,
+                                                                 @NonNull List<String> sessionStates) {
+        var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE,
+                Map.of("user_id", userId, "game_type", gameType, "session_states", sessionStates),
+                new UserSessionRowMapper());
+        return list.size() > 0 ? list.get(0) : null;
+    }
+
+    @Override
     public Boolean updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
         var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE, Map.of("uuid", uuid,
                 "session_state", sessionState.name()));
+        return result > 0;
+    }
+
+    @Override
+    public Boolean updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId) {
+        var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
+                "puzzle_item_id", puzzleItemId));
         return result > 0;
     }
 

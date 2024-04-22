@@ -60,6 +60,10 @@ public class UserSession {
      */
     private String sapTransactionId;
     /**
+     * Дополнительная награда
+     */
+    private String reward;
+    /**
      * дата создания
      */
     private Date createDate;

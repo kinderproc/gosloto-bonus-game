@@ -11,11 +11,12 @@ import org.orglot.bonus.games.model.response.ActiveBonusGames;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
-import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameTypeResponse;
+import org.orglot.bonus.games.model.response.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.ActiveBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
@@ -86,16 +87,21 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
      * @return UUID активной сессии или возможные ставки игры (конфигурации)
      */
     @Override
-    public Mono<BonusGameConfigOrUserSession> getBonusGameConfig(long userId, @NotNull String gameType) {
+    public Mono<BonusGameConfigOrLastSession> getBonusGameConfig(long userId, @NotNull String gameType) {
         return bonusGameService.getBonusGameConfig(GetBonusGameConfigRequest.newBuilder().setGameType(gameType).setUserId(userId).build())
-                .map(response -> BonusGameConfigOrUserSession.builder()
+                .map(response -> BonusGameConfigOrLastSession.builder()
                         .sessionUUID(response.getSessionUUID().hasValue() ? UUID.fromString(response.getSessionUUID().getValue()) : null)
                         .gameConfig(GrpcMapper.toAbstractGameConfig(response.getGameConfig()))
+                        .lastSession(response.getLastSession().hasValue() ? LastSession.builder()
+                                .price(response.getLastSession().getValue().getPrice())
+                                .modeNumber(response.getLastSession().getValue().getModeNumber())
+                                .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
+                                .build() : null)
                         .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
                                 GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)
                         .build()
                 )
-                .defaultIfEmpty(BonusGameConfigOrUserSession.empty());
+                .defaultIfEmpty(BonusGameConfigOrLastSession.empty());
 
     }
 

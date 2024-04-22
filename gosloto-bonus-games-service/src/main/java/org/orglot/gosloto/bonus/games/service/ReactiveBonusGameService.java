@@ -3,7 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.NonNull;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
-import org.orglot.bonus.games.model.response.BonusGameConfigOrUserSession;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.gosloto.bonus.games.model.Game;
@@ -17,7 +17,7 @@ public interface ReactiveBonusGameService {
 
     Flux<Game> getActiveBonusGames();
 
-    Mono<BonusGameConfigOrUserSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId);
+    Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId);
 
     Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy);
 
