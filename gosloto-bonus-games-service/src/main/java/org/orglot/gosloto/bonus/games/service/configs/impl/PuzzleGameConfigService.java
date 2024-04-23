@@ -23,7 +23,7 @@ public class PuzzleGameConfigService implements GameConfigHandler {
 
     @Override
     public Boolean supportedGame(Game game) {
-        return List.of(Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
+        return List.of().contains(game);
     }
 
     /**

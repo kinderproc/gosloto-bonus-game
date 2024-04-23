@@ -37,7 +37,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
-        return List.of(Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
+        return List.of().contains(game);
     }
 
     @Override

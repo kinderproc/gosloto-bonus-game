@@ -27,7 +27,7 @@ public class ModeGameConfigService implements GameConfigHandler {
 
     @Override
     public Boolean supportedGame(Game game) {
-        return List.of(Game.MINESWEEPER, Game.SUPERKUZMICH).contains(game);
+        return List.of(Game.MINESWEEPER, Game.SUPERKUZMICH, Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
     }
 
     /**
