@@ -80,7 +80,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                     }
                     return processExistAndNotExpiredUserSession(userSession);
                 })
-                .switchIfEmpty(buildWithGameConfig(gameType, userId));
+                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType, userId)));
     }
 
     private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType, Long userId) {
@@ -94,13 +94,13 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
         if (puzzleGameConfigService.supportedGame(Game.valueOf(userSession.getGameType()))) {
+            return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), null, null, null));
+        } else {
             var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
             var mode = Integer.parseInt(bet.get(BetDataService.MODE));
             var price = Integer.parseInt(bet.get(BetDataService.PRICE));
             return getScale(userSession.getGameType(), price)
                     .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale));
-        } else {
-            return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), null, null, null));
         }
     }
 
@@ -143,17 +143,17 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                     return userSessionService.findByUserIdAndPuzzleId(gameBuy.getUserId(),
                                                     scalePositionWithPuzzleItem.getPuzzleItemId())
                                             .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                            .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy,
+                                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy,
                                                     scalePositionWithPuzzleItem.getPrice(),
                                                     scalePositionWithPuzzleItem.getNominalID(),
-                                                    scalePositionWithPuzzleItem.getPuzzleItemId()));
+                                                    scalePositionWithPuzzleItem.getPuzzleItemId())));
                                 })
                                 .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"));
                     } else {
                         return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
                                         Game.valueOf(gameBuy.getGameType()), SessionState.START)
                                 .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                .switchIfEmpty(consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null));
+                                .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null)));
 
                     }
                 })

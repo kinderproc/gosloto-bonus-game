@@ -38,7 +38,7 @@ public class PuzzleGameConfigService implements GameConfigHandler {
     public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
         return userPuzzleItemRedisRepository.get(userId, game)
                 .map(cached -> new PuzzleTypeGameConfig(cached, game.name()))
-                .switchIfEmpty(buildPuzzleTypeGameConfig(game, userId));
+                .switchIfEmpty(Mono.defer(() -> buildPuzzleTypeGameConfig(game, userId)));
 
     }
 
