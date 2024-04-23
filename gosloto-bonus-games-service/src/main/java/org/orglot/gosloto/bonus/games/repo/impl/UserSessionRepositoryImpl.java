@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.validation.constraints.NotNull;
 
+@Slf4j
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
@@ -46,6 +48,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE,
                     Map.of("user_id", userId, "game_type", gameType, "session_states", sessionStates),
                     new UserSessionRowMapper());
+            log.info("list: {}", list);
             return list.size() > 0 ? Mono.just(list.get(0)) : Mono.empty();
         });
     }
