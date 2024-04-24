@@ -43,7 +43,8 @@ message LastSession {
   string sessionUUID = 1;
   NullableInt modeNumber = 2;
   NullableInt price = 3;
-  map<string, string> scale = 4;
+  int32 prize = 4;
+  map<string, string> scale = 5;
 }
 message GameConfig {
   string gameType = 1;

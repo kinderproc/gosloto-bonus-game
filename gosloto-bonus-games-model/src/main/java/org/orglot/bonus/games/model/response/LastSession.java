@@ -29,6 +29,10 @@ public class LastSession {
      */
     private Integer price;
     /**
+     * Приз, который может выиграть пользователь (предрасчитанный)
+     */
+    private Integer prize;
+    /**
      * Шкала для игры, соответствующая цене (из конфига)
      */
     private Map<String, String> scale;

@@ -66,17 +66,18 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                  Long scalePositionId, String puzzleItemId) {
+                                        Long scalePositionId, String puzzleItemId, Integer prize) {
         return usersSessionsRepository.createUserSession(UserSession.builder()
-                            .uuid(newUUID)
-                            .gameType(gameType)
-                            .userId(userId)
-                            .bet(bet)
-                            .invoiceId(invoiceId)
-                            .sapTransactionId(sapTransactionId)
-                            .puzzleItemId(puzzleItemId)
-                            .scalePositionId(scalePositionId)
-                    .build());
+                .uuid(newUUID)
+                .gameType(gameType)
+                .userId(userId)
+                .bet(bet)
+                .invoiceId(invoiceId)
+                .sapTransactionId(sapTransactionId)
+                .puzzleItemId(puzzleItemId)
+                .scalePositionId(scalePositionId)
+                .prize(prize)
+                .build());
     }
 
     public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
@@ -87,8 +88,8 @@ public class UserSessionService {
         return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
     }
 
-    public Mono<Boolean> playUserSession(UUID uuid, Integer prize) {
-        return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.IN_PROGRESS);
+    public Mono<Boolean> playUserSession(UUID uuid) {
+        return usersSessionsRepository.updateSessionState(uuid, SessionState.IN_PROGRESS);
     }
 
     public Mono<Boolean> endUserSession(UUID uuid, Integer prize) {

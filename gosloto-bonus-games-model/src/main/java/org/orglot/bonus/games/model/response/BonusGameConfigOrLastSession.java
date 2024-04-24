@@ -47,12 +47,13 @@ public class BonusGameConfigOrLastSession {
     }
 
     public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price,
-                                                                    Map<String, String> scale) {
+                                                                    Map<String, String> scale, Integer prize) {
         return BonusGameConfigOrLastSession.builder()
                 .lastSession(LastSession.builder()
                         .sessionUUID(sessionUUID)
                         .modeNumber(mode)
                         .price(price)
+                        .prize(prize)
                         .scale(scale)
                         .build())
                 .sessionUUID(sessionUUID)
