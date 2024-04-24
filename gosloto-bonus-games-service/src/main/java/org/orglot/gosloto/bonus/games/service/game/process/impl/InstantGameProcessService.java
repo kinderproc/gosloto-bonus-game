@@ -10,8 +10,6 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.service.BetDataService;
-import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -33,7 +31,6 @@ import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ER
 public class InstantGameProcessService implements BonusGameProcessHandler {
 
     private final UserSessionService userSessionService;
-    private final PrizeService prizeService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final PuzzleItemService puzzleItemService;
@@ -41,45 +38,6 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     @Override
     public boolean supportedGame(Game game) {
         return List.of(Game.SUPERKUZMICH, Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
-    }
-
-    @Override
-    public Mono<BonusGamePlayStatus> play(@NonNull UserSession userSession) {
-        return Mono.just(userSession)
-                .flatMap(session -> {
-                    if (session.getSessionState() == SessionState.COMPLETED) {
-                        return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
-                    }
-
-                    return Mono.just(session.getBet())
-                            .map(betJson -> BetDataService.fromJsonBetData(betJson, BetDataService.BET_DATA_TYPE_REF))
-                            .map(bet -> {
-                                int mode = Integer.parseInt(bet.get(BetDataService.MODE));
-                                int price = Integer.parseInt(bet.get(BetDataService.PRICE));
-                                return prizeService.getPrize(Game.valueOf(session.getGameType()), mode, price);
-                            })
-                            .flatMap(prize ->
-                                    userSessionService.playUserSession(session.getUuid(), prize)
-                                            .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, prize, session.getUuid()))
-                            );
-                });
-    }
-
-    @Override
-    public Mono<BonusGamePlayStatus> playStatus(@NonNull UserSession session) {
-        return Mono.just(session).map(userSession -> {
-            var uuid = userSession.getUuid();
-            if (SessionState.EXPIRED.equals(userSession.getSessionState())) {
-                return new BonusGamePlayStatus(PlayStatusResponse.ERROR, "request expired");
-            }
-            if (SessionState.IN_PROGRESS.equals(userSession.getSessionState())) {
-                return new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, uuid);
-            }
-            if (SessionState.COMPLETED.equals(userSession.getSessionState())) {
-                return new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, uuid);
-            }
-            return new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, userSession.getPrize(), uuid);
-        });
     }
 
     @Override
@@ -105,13 +63,12 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                                                .rewards(rewards)
-                                                .prize(prize)
-                                                .status(PlayStatusResponse.SUCCESS)
-                                                .build()))
+                                        .rewards(rewards)
+                                        .prize(prize)
+                                        .status(PlayStatusResponse.SUCCESS)
+                                        .build()))
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
                                 .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
-
                     } else {
                         return userSessionService.endUserSession(session.getUuid())
                                 .doOnNext(endUserSession ->
@@ -121,10 +78,10 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                                                .rewards(rewards)
-                                                .prize(prize)
-                                                .status(PlayStatusResponse.SUCCESS)
-                                                .build()));
+                                        .rewards(rewards)
+                                        .prize(prize)
+                                        .status(PlayStatusResponse.SUCCESS)
+                                        .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
@@ -133,7 +90,6 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                         .build())
                 )
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
-
     }
 
     private Mono<List<Reward>> getReward(UserSession userSession) {

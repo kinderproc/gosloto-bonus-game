@@ -84,6 +84,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             map.put("bet", us.getBet());
             map.put("invoice_id", us.getInvoiceId());
             map.put("sap_transaction_id", us.getSapTransactionId());
+            map.put("prize", us.getPrize());
             int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, map);
             return res == 1 ? us.getUuid() : null;
         });

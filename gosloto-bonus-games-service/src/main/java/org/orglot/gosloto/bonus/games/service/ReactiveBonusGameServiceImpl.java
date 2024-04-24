@@ -51,6 +51,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
     private final PuzzleGameConfigService puzzleGameConfigService;
     private final ScalePositionService scalePositionService;
+    private final PrizeService prizeService;
 
     @Deprecated
     public Flux<String> getAvailableBonusGames() {
@@ -95,13 +96,15 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
         if (puzzleGameConfigService.supportedGame(Game.valueOf(userSession.getGameType()))) {
-            return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), null, null, null));
+            return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), null, null, null,
+                    null));
         } else {
             var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
             var mode = Integer.parseInt(bet.get(BetDataService.MODE));
             var price = Integer.parseInt(bet.get(BetDataService.PRICE));
             return getScale(userSession.getGameType(), price)
-                    .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale));
+                    .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
+                            userSession.getPrize()));
         }
     }
 
@@ -115,8 +118,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     /**
      * Временное решение с хэндлерами далее для всех игр будет возвращаться только ModeTypeGameConfig
      *
-     * @param gameType
-     * @param userId
+     * @param gameType - тип игры
+     * @param userId - id пользователя
      * @return возможные ставки игры
      */
     private Mono<AbstractGameConfig> getGameConfig(Game gameType, Long userId) {
@@ -171,18 +174,17 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                                                      Long nominalID,
                                                                      String puzzleItemId) {
         var newUUID = UUID.randomUUID();
-
         return Mono.just(purchaseService.consumePoints(gameBuy.getMobile(),
                         Game.valueOf(gameBuy.getGameType()), price, newUUID))
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
                         var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
-
+                        var prize = prizeService.getPrize(Game.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
                         return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
-                                        consumePointsResponse.getSapTransactionId(), nominalID, puzzleItemId)
+                                        consumePointsResponse.getSapTransactionId(), nominalID, puzzleItemId, prize)
                                 .map(uuid -> {
-                                    logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, null,
+                                    logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize,
                                             NewBonusGameSessionMessage.SessionState.CREATE));
                                     return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
                                 });
@@ -202,33 +204,31 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .doOnError(error -> log.error("Error when buyStatus: {}", error.getMessage()));
     }
 
+    private Mono<BonusGamePlayStatus> play(UserSession session) {
+        if (SessionState.COMPLETED.equals(session.getSessionState())) {
+            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
+        }
+        if (SessionState.EXPIRED.equals(session.getSessionState())) {
+            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+        }
+        if (SessionState.IN_PROGRESS.equals(session.getSessionState())) {
+            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        }
+        return userSessionService.playUserSession(session.getUuid())
+                .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+    }
+
     public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .doOnRequest(req -> log.info("sessionUUID {}, userId {}", sessionUUID, userId))
-                .flatMap(userSession -> {
-                    var game = Game.valueOf(userSession.getGameType());
-                    var handler = bonusGameProcessHandlers.stream()
-                            .filter(h -> h.supportedGame(game))
-                            .findFirst()
-                            .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-                    return handler.play(userSession);
-                })
-                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"))
-                .doOnError(error -> log.error("Error when play: {}", error.getMessage()));
+                .flatMap(this::play)
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
     }
 
     public Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
-                .flatMap(userSession -> {
-                    var game = Game.valueOf(userSession.getGameType());
-                    var handler = bonusGameProcessHandlers.stream()
-                            .filter(h -> h.supportedGame(game))
-                            .findFirst()
-                            .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-                    return handler.playStatus(userSession);
-                })
-                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"))
-                .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
+                .flatMap(this::play)
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
     }
 
     public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {

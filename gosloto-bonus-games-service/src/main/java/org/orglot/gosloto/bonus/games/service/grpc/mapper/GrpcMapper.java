@@ -108,6 +108,7 @@ public class GrpcMapper {
                                     .setPrice(Objects.nonNull(lastSession.getPrice()) ?
                                             NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
                                             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                                    .setPrize(lastSession.getPrize())
                                     .build())
                             .build());
         }

@@ -100,6 +100,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                                 .modeNumber(response.getLastSession().getValue().getModeNumber().hasValue() ?
                                         response.getLastSession().getValue().getModeNumber().getValue() : null)
                                 .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
+                                .prize(response.getLastSession().getValue().getPrize())
                                 .scale(response.getLastSession().getValue().getScaleMap())
                                 .build() : null)
                         .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
