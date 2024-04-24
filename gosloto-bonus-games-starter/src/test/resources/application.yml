@@ -367,3 +367,188 @@ games-config:
           prize: 450
           intervalBegin: 5501
           intervalEnd: 5600
+prize-calculation:
+  configs:
+    -
+      id: 1
+      ranges:
+        -
+          interval-end: 3000
+          prize-type: BONUS
+          count: 6
+    -
+      id: 2
+      ranges:
+        -
+          interval-end: 3000
+          prize-type: BONUS
+          count: 18
+    -
+      id: 3
+      ranges:
+        -
+          interval-end: 3000
+          prize-type: BONUS
+          count: 54
+    -
+      id: 4
+      ranges:
+        -
+          interval-end: 3000
+          prize-type: BONUS
+          count: 144
+    -
+      id: 5
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 4
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 12
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 20
+    -
+      id: 6
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 12
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 36
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 60
+    -
+      id: 7
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 40
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 120
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 200
+    -
+      id: 8
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 120
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 360
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 600
+    -
+      id: 9
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 3
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 9
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 15
+    -
+      id: 10
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 9
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 27
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 45
+    -
+      id: 11
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 30
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 90
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 150
+    -
+      id: 12
+      ranges:
+        -
+          interval-end: 5000
+          prize-type: BONUS
+          count: 90
+        -
+          interval-end: 5500
+          prize-type: BONUS
+          count: 270
+        -
+          interval-end: 5600
+          prize-type: BONUS
+          count: 450
+    -
+      id: 13
+      ranges:
+        -
+          interval-end: 10000
+          prize-type: BONUS
+          count: 3
+    -
+      id: 14
+      ranges:
+        -
+          interval-end: 10000
+          prize-type: BONUS
+          count: 9
+    -
+      id: 15
+      ranges:
+        -
+          interval-end: 10000
+          prize-type: BONUS
+          count: 27
+    -
+      id: 16
+      ranges:
+        -
+          interval-end: 10000
+          prize-type: BONUS
+          count: 81
+    -
+      id: 17
+      ranges:
+        -
+          interval-end: 10000
+          prize-type: RANDOM_PUZZLE_ITEM_NOT_USED
+          count: 1
