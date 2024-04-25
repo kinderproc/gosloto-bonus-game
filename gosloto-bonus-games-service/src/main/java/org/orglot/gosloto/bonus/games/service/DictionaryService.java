@@ -49,13 +49,13 @@ public class DictionaryService {
             item.setPuzzleId(puzzleId);
             item.setPuzzleItemId(puzzleItemId);
             item.setUrl(fileInfo.getPublicLink());
-            puzzleItemRepository.save(item);
+            puzzleItemRepository.save(item).subscribe();
         }
     }
 
     public void uploadNominalScale(NominalScale nominalScale) {
         Map<String, String> scale = nominalScale.getScale().stream()
                 .collect(Collectors.toMap(s -> s.getMark().toString(), s -> s.getPrice().toString()));
-        scalePositionService.save(new ScalePosition(nominalScale.getGameType(), nominalScale.getPrice(), scale));
+        scalePositionService.save(new ScalePosition(nominalScale.getGameType(), nominalScale.getPrice(), scale)).subscribe();
     }
 }
