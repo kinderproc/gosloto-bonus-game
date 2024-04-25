@@ -68,6 +68,14 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-global-configs-client</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-tracing-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.projectreactor.netty</groupId>
+                    <artifactId>reactor-netty-http</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
