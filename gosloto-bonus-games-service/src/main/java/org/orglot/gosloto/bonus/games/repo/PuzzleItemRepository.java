@@ -15,8 +15,6 @@ public interface PuzzleItemRepository {
 
     Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId);
 
-    Mono<PuzzleItem> findById(String id);
-
     Mono<List<PuzzleItemWithSessionCreateDate>> findAllByUserCompleted(Long userId);
 
     Mono<Void> save(PuzzleItem puzzleItem);

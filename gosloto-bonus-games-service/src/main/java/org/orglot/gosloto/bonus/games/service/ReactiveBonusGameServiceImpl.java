@@ -80,7 +80,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                     }
                     return processExistAndNotExpiredUserSession(userSession);
                 })
-                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType, userId)));
+                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType, userId)))
+                .doOnError(error -> log.error("Error when getBonusGameConfigOrSessionUUID: {}", error.getMessage()));
     }
 
     private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType, Long userId) {
@@ -107,7 +108,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private Mono<Map<String, String>> getScale(String gameType, Integer price) {
         return scalePositionService.findByGameTypeAndPrice(Game.valueOf(gameType), price)
                 .map(ScalePosition::getScale)
-                .defaultIfEmpty(Map.of());
+                .defaultIfEmpty(Map.of())
+                .doOnError(error -> log.error("Error when getScale: {}", error.getMessage()));
     }
 
     /**
@@ -146,15 +148,19 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                             .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy,
                                                     scalePositionWithPuzzleItem.getPrice(),
                                                     scalePositionWithPuzzleItem.getNominalID(),
-                                                    scalePositionWithPuzzleItem.getPuzzleItemId())));
+                                                    scalePositionWithPuzzleItem.getPuzzleItemId())))
+                                            .doOnError(error -> log.error("Error when buyGame puzzle: {}",
+                                                    error.getMessage()));
+
                                 })
-                                .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"));
+                                .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"))
+                                .doOnError(error -> log.error("Error when buyGame puzzle: {}", error.getMessage()));
                     } else {
                         return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
                                         Game.valueOf(gameBuy.getGameType()), SessionState.START)
                                 .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null)));
-
+                                .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null)))
+                                .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
                     }
                 })
                 .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
@@ -184,14 +190,16 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                         return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
                     }
                 })
-                .defaultIfEmpty(BonusGameBuyStatus.error(null));
+                .defaultIfEmpty(BonusGameBuyStatus.error(null))
+                .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
     }
 
     @Deprecated
     public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .map(userSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, userSession.getUuid()))
-                .defaultIfEmpty(BonusGameBuyStatus.error("session not found"));
+                .defaultIfEmpty(BonusGameBuyStatus.error("session not found"))
+                .doOnError(error -> log.error("Error when buyStatus: {}", error.getMessage()));
     }
 
     public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
@@ -205,7 +213,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                             .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
                     return handler.play(userSession);
                 })
-                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"))
+                .doOnError(error -> log.error("Error when play: {}", error.getMessage()));
     }
 
     public Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
@@ -218,7 +227,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                             .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
                     return handler.playStatus(userSession);
                 })
-                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"))
+                .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
     }
 
     public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
@@ -243,7 +253,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                     }
                     return new BonusGameTransferStatus(PurchaseStatus.SUCCESS);
                 })
-                .defaultIfEmpty(new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found"));
+                .defaultIfEmpty(new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found"))
+                .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
     }
 
     private Mono<ScalePositionWithPuzzleItem> getScaleWithItem(BonusGameBuy gameBuy) {

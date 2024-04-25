@@ -24,23 +24,23 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
 
     @Override
     public Mono<Long> save(Puzzle puzzle) {
-        return Mono.defer(() -> {
+        return Mono.fromCallable(() -> {
             GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
             namedParameterJdbcTemplate.update(PuzzleRepositorySql.SAVE,
                     PuzzleRowMapper.toSqlParameterSource(puzzle),
                     keyHolder);
-            return Mono.just((Long) keyHolder.getKeys().get("id"));
+            return (Long) keyHolder.getKeys().get("id");
         });
     }
 
     @Override
     public Mono<Puzzle> findById(Long id) {
-        return Mono.justOrEmpty(namedParameterJdbcTemplate.queryForObject(PuzzleRepositorySql.FIND_BY_ID, Map.of("id", id),
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.queryForObject(PuzzleRepositorySql.FIND_BY_ID, Map.of("id", id),
                 new PuzzleRowMapper()));
     }
 
     @Override
     public Mono<List<Puzzle>> findAll() {
-        return Mono.just(namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
     }
 }

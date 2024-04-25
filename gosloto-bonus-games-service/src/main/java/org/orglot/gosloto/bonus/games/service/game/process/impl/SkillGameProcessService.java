@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -26,6 +27,7 @@ import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SkillGameProcessService implements BonusGameProcessHandler {
@@ -87,7 +89,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                         .prize(prize)
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()))
-                                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
+                                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
+                                .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
                     } else {
                         return userSessionService.endUserSession(session.getUuid(), prize)
                                 .doOnNext(endUserSession ->
@@ -106,7 +109,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                         .prize(userSession.getPrize())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
-                );
+                )
+                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
     }
 
     private Integer getPrize(Boolean isWin, UserSession userSession) {

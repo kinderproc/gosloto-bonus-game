@@ -34,7 +34,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
      */
     @Override
     public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, Game game) {
-        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
                 Map.of("user_id", userId,
                         "game_type", game.name()),
                 new PuzzleItemRowMapper()));
@@ -48,35 +48,27 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
      */
     @Override
     public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId) {
-        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
                 Map.of("user_id", userId),
                 new PuzzleItemRowMapper()));
     }
 
     @Override
     public Mono<List<PuzzleItemWithSessionCreateDate>> findAllByUserCompleted(Long userId) {
-        return Mono.just(namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_COMPLETED,
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_COMPLETED,
                 Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
                 new PuzzleItemWithSessionCreateDateRowMapper()));
     }
 
     @Override
     public Mono<Void> save(PuzzleItem puzzleItem) {
-        return Mono.defer(() -> {
+        return Mono.fromCallable(() -> {
             namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.SAVE,
                     Map.of("puzzle_item_id", puzzleItem.getPuzzleItemId(),
                             "puzzle_id", puzzleItem.getPuzzleId(),
                             "url", puzzleItem.getUrl()
                     ));
-            return Mono.never();
+            return null;
         });
     }
-
-    @Override
-    public Mono<PuzzleItem> findById(String id) {
-        return Mono.justOrEmpty(namedParameterJdbcTemplate.queryForObject(PuzzleItemRepositorySql.FIND_BY_ID,
-                Map.of("puzzle_item_id", id),
-                new PuzzleItemRowMapper()));
-    }
-
 }

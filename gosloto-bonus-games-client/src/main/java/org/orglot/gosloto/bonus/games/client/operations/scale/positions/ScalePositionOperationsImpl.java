@@ -27,7 +27,8 @@ public class ScalePositionOperationsImpl implements ScalePositionOperations {
                         .setUserId(userId)
                         .build())
                 .map(GrpcMapper::toScalePositionsEnrichedPuzzleItem)
-                .defaultIfEmpty(ScalePositionsEnrichedPuzzleItem.builder().build());
+                .defaultIfEmpty(ScalePositionsEnrichedPuzzleItem.builder().build())
+                .doOnError(error -> log.error("Error when getScalePositionsEnrichedPuzzleItem: {}", error.getMessage()));
     }
 
     @Override
@@ -35,6 +36,7 @@ public class ScalePositionOperationsImpl implements ScalePositionOperations {
         return scalePositionService.getAllScalePositionsEnrichedPuzzleItem(
                 GetAllScalePositionsEnrichedPuzzleItemRequest.newBuilder().setUserId(userId).build())
                 .map(GrpcMapper::toAllScalePositionsEnrichedPuzzleItem)
-                .defaultIfEmpty(AllScalePositionsEnrichedPuzzleItem.builder().build());
+                .defaultIfEmpty(AllScalePositionsEnrichedPuzzleItem.builder().build())
+                .doOnError(error -> log.error("Error when getAllScalePositionsEnrichedPuzzleItem: {}", error.getMessage()));
     }
 }

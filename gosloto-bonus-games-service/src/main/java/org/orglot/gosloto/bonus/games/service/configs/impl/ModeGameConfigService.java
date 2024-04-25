@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ModeGameConfigService implements GameConfigHandler {
@@ -51,6 +53,7 @@ public class ModeGameConfigService implements GameConfigHandler {
                 .flatMap(price -> scalePositionService.findByGameTypeAndPrice(game, price)
                         .map(ScalePosition::getScale)
                         .defaultIfEmpty(Map.of())
+                        .doOnError(error -> log.error("Error when buildGameModeResponse: {}", error.getMessage()))
                         .map(scale -> PriceAndScaleOfMode.builder()
                                 .price(price)
                                 .scale(scale)
