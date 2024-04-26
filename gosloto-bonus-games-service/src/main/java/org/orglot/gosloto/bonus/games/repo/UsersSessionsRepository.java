@@ -21,7 +21,7 @@ public interface UsersSessionsRepository {
 
   Boolean updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
-  Boolean updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId);
+  Boolean updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId);
 
   UUID createUserSession(UserSession userSession);
 
