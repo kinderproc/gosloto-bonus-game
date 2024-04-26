@@ -145,5 +145,4 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
         assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
     }
-
 }

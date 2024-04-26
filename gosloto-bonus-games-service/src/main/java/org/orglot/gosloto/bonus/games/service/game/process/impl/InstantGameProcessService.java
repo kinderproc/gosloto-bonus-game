@@ -95,7 +95,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     }
 
                     if (prize > 0) {
-                        return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
+                        return Mono.fromCallable(() ->
+                                        purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->
@@ -142,7 +143,6 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     var reward = Reward.builder()
                             .url(randomPuzzleItemNotUsed.getUrl())
                             .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .value(null)
                             .build();
                     return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
                             .map(result -> List.of(reward));

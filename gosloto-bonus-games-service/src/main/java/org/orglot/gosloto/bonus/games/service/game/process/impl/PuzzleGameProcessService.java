@@ -24,8 +24,12 @@ import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
+/**
+ * Сервис для поддержки старой логики
+ */
 @Slf4j
 @Service
+@Deprecated
 @RequiredArgsConstructor
 public class PuzzleGameProcessService implements BonusGameProcessHandler {
 
@@ -37,13 +41,16 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     private final LogRepository logRepository;
     private final PrizeService prizeService;
 
+    /**
+     * Пока все старые игры перенесены на новую логику, но этот сервис пока не удаляю, удалится после успешного релиза
+     */
     @Override
     public boolean supportedGame(@NotNull Game game) {
         return List.of().contains(game);
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> play(UserSession userSession) {
+    public Mono<BonusGamePlayStatus> play(@NotNull UserSession userSession) {
         return Mono.just(userSession).flatMap(session -> {
             if (session.getSessionState() == SessionState.COMPLETED) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
@@ -61,7 +68,7 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGamePlayStatus> playStatus(UserSession userSession) {
+    public Mono<BonusGamePlayStatus> playStatus(@NotNull UserSession userSession) {
         return Mono.just(userSession).flatMap(session -> {
             if (SessionState.EXPIRED.equals(session.getSessionState())) {
                 return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "request expired"));
@@ -76,18 +83,18 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile) {
+    public Mono<GameCompleteResult> completeBonusGame(@NotNull UserSession userSession, Boolean isWin, String mobile) {
             return Mono.just(userSession)
                     .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                     .flatMap(session -> {
                             var prize = session.getPrize();
                             if (Objects.nonNull(prize) && prize > 0) {
-                                return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
+                                return Mono.fromCallable(() ->
+                                                purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                         .filter(refillSuccess -> refillSuccess)
                                         .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), prize))
                                         .doOnNext(endUserSession ->
-                                                logRepository.log(new NewBonusGameSessionMessage(
-                                                        session.getGameType(), null, prize,
+                                                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prize,
                                                         NewBonusGameSessionMessage.SessionState.COMPLETED
                                                 ))
                                         )
@@ -111,6 +118,5 @@ public class PuzzleGameProcessService implements BonusGameProcessHandler {
                             .build())
                     )
                     .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
-
     }
 }

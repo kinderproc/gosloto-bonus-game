@@ -171,9 +171,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                                                      Long nominalID,
                                                                      String puzzleItemId) {
         var newUUID = UUID.randomUUID();
-
-        return Mono.just(purchaseService.consumePoints(gameBuy.getMobile(),
-                        Game.valueOf(gameBuy.getGameType()), price, newUUID))
+        return Mono.fromCallable(() ->
+                        purchaseService.consumePoints(gameBuy.getMobile(), Game.valueOf(gameBuy.getGameType()), price, newUUID))
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
@@ -232,8 +231,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
 
     public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
+        log.debug("completeBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin);
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
-                .doOnRequest(us -> log.debug("endBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin))
                 .flatMap(userSession -> {
                     var game = Game.valueOf(userSession.getGameType());
                     var handler = bonusGameProcessHandlers.stream()
@@ -241,7 +240,9 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                             .findFirst()
                             .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
                     return handler.completeBonusGame(userSession, isWin, mobile);
-                });
+                })
+                .defaultIfEmpty(GameCompleteResult.error("session not found"))
+                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
     }
 
     @Deprecated

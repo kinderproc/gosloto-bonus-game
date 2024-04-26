@@ -36,7 +36,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE,
                     Map.of("user_id", userId, "game_type", gameType, "session_state", sessionState),
                     new UserSessionRowMapper());
-            return list.size() == 1 ? list.get(0) : null;
+            return list.size() > 0 ? list.get(0) : null;
         });
     }
 
@@ -72,7 +72,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<UUID> createUserSession(UserSession us) {
+    public Mono<UUID> createUserSession(@NotNull UserSession us) {
         return Mono.fromCallable(() -> {
             Map<String, Object> map = new HashMap<>();
             map.put("uuid", us.getUuid());
