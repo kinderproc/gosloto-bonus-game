@@ -205,17 +205,13 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
 
     private Mono<BonusGamePlayStatus> play(UserSession session) {
-        if (SessionState.COMPLETED.equals(session.getSessionState())) {
-            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
-        }
-        if (SessionState.EXPIRED.equals(session.getSessionState())) {
-            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
-        }
-        if (SessionState.IN_PROGRESS.equals(session.getSessionState())) {
-            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
-        }
-        return userSessionService.playUserSession(session.getUuid())
-                .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        return switch (session.getSessionState()) {
+            case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
+            case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+            case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+            default -> userSessionService.playUserSession(session.getUuid())
+                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        };
     }
 
     public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
