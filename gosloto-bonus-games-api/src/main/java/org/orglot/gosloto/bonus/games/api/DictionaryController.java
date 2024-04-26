@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.api.mapper;
+package org.orglot.gosloto.bonus.games.api;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.request.NominalScale;

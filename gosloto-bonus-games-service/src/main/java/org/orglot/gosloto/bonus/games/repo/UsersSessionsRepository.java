@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import lombok.NonNull;
-import org.jetbrains.annotations.NotNull;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;

@@ -5,6 +5,10 @@ import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.grpc.starter.client.CommonGrpcClientInterceptorsAutoConfiguration;
+import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
+import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
+import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
 import org.orglot.gosloto.starter.grpc.client.CommonGrpcClientInterceptorsAutoConfiguration;
 import org.orglot.gosloto.starter.grpc.server.CommonGrpcServerInterceptorsAutoConfiguration;
 import org.springframework.boot.SpringApplication;
@@ -21,13 +25,15 @@ import org.springframework.cloud.sleuth.autoconfig.instrument.redis.TraceRedisAu
         ValidationAutoConfiguration.class,
         SecurityAutoConfiguration.class,
         RedisReactiveAutoConfiguration.class,
-        CommonGrpcClientInterceptorsAutoConfiguration.class,
+        RabbitTracingAutoConfiguration.class,
+        GrpcTracingAutoConfiguration.class,
+        TracingBatchKafkaAutoConfiguration.class,
         CommonGrpcServerInterceptorsAutoConfiguration.class,
         GrpcClientMetricAutoConfiguration.class,
         GrpcServerMetricAutoConfiguration.class,
         GrpcServerAutoConfiguration.class,
         GrpcServerFactoryAutoConfiguration.class,
-        TraceRedisAutoConfiguration.class
+        CommonGrpcClientInterceptorsAutoConfiguration.class
 })
 @EnableConfigurationProperties(value = GameConfigProperties.class)
 public class GoslotoBonusGamesStarterApplication {
