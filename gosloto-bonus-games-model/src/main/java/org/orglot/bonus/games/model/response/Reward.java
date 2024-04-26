@@ -12,6 +12,10 @@ import lombok.Data;
 @AllArgsConstructor
 public class Reward {
     /**
+     * тип награды
+     */
+    private PrizeType type;
+    /**
      * идентификатор награды
      */
     private String id;

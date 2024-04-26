@@ -5,14 +5,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
-import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
-import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -34,7 +33,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
-    private final PuzzleItemService puzzleItemService;
+    private final RewardService rewardService;
 
     @Override
     public boolean supportedGame(@NotNull Game game) {
@@ -47,7 +46,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
                     int prize = getPrize(isWin, userSession);
-                    var reward = getReward(userSession);
+                    var reward = rewardService.getAndApplyRewards(userSession, mobile);
                     if (prize > 0) {
                         return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
@@ -95,16 +94,4 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         return prize;
     }
 
-    private Mono<List<Reward>> getReward(UserSession userSession) {
-        return puzzleItemService.getRandomNotUsed(userSession.getUserId())
-                .flatMap(randomPuzzleItemNotUsed -> {
-                    var reward = Reward.builder()
-                            .url(randomPuzzleItemNotUsed.getUrl())
-                            .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .value(null)
-                            .build();
-                    return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .map(result -> List.of(reward));
-                });
-    }
 }

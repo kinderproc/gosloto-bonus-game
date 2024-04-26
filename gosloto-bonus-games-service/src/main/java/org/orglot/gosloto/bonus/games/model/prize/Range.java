@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.model.prize;
 
 import lombok.Data;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 
 /**

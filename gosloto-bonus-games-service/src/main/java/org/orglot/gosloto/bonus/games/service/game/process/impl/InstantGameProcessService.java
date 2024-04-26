@@ -3,15 +3,13 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
-import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
-import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -33,7 +31,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
-    private final PuzzleItemService puzzleItemService;
+    private final RewardService rewardService;
 
     @Override
     public boolean supportedGame(Game game) {
@@ -46,14 +44,15 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
                     Integer prize = session.getPrize();
-                    var reward = getReward(userSession);
+                    var reward = rewardService.getAndApplyRewards(userSession, mobile);
 
                     if (Objects.isNull(prize)) {
                         return Mono.just(GameCompleteResult.error(PRIZE_NULL));
                     }
 
                     if (prize > 0) {
-                        return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
+                        return Mono.fromCallable(() ->
+                                        purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->
@@ -92,16 +91,4 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
     }
 
-    private Mono<List<Reward>> getReward(UserSession userSession) {
-        return puzzleItemService.getRandomNotUsed(userSession.getUserId())
-                .flatMap(randomPuzzleItemNotUsed -> {
-                    var reward = Reward.builder()
-                            .url(randomPuzzleItemNotUsed.getUrl())
-                            .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .value(null)
-                            .build();
-                    return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .map(result -> List.of(reward));
-                });
-    }
 }

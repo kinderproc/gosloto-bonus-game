@@ -2,13 +2,13 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.response.PrizeType;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
-import org.orglot.gosloto.bonus.games.model.prize.PrizeType;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
-import org.orglot.gosloto.bonus.games.properties.PrizeRule;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 @Slf4j
@@ -82,34 +83,90 @@ public class PrizeService {
             prizeCalculationConfig.setRanges(newRanges);
             prizeCalculationConfigList.add(prizeCalculationConfig);
         });
-        log.info(prizeCalculationConfigList.toString());
+        log.info("Init prize calculation config: {}", prizeCalculationConfigList);
     }
 
-    public Integer getPrize(Game game, Integer mode, Integer price) {
-        if (Objects.isNull(mode) || Objects.isNull(price)) {
-            log.warn("Null price or mode values for get prize for game {}, mode {}, price {}", game.name(), mode, price);
+    /**
+     * Расчет приза (бонусных баллов) по номеру режима, цене и типу игры, используя имеющийся конфиг
+     * @param game тип игры
+     * @param modeNumber номер режима
+     * @param price цена
+     * @return количество бонусных баллов
+     */
+    public Integer getPrize(Game game, Integer modeNumber, Integer price) {
+       var prizeRandomIds = getRandomIds(game, modeNumber, price, true);
+
+        if (Objects.isNull(prizeRandomIds)) {
+            log.warn("Null prizeRandomIds for get rewards. Game {}, mode {}, price {}", game.name(), modeNumber, price);
             return null;
         }
 
-        var prizeRules = gameConfigProperties.getIndividual().get(game.name().toLowerCase()).getPrizeRules();
-        List<PrizeRule> rules = prizeRules.values().stream()
-                .filter(value -> mode.equals(value.getMode()) && price.equals(value.getPrice()))
-                .toList();
-        var result = calculatePrize(rules);
-        if (Objects.isNull(result)) {
-            log.warn("Error when calculating for game {}, mode {}, price {}", game.name(), mode, price);
-        }
-        return result;
+        return prizeRandomIds.stream().map(randomId -> {
+            var prizeCalculationConfig = prizeCalculationProperties.getConfigs().stream()
+                    .filter(config -> randomId.equals(config.getId()))
+                    .findFirst()
+                    .orElse(null);
+            if (Objects.isNull(prizeCalculationConfig)) {
+                log.warn("Null prizeCalculationConfig for get prize");
+                return null;
+            }
+            var range = calculateRange(prizeCalculationConfig.getRanges());
+            return Objects.nonNull(range) ? range.getCount() : NO_WIN;
+        }).findFirst().orElse(NO_WIN);
     }
 
-    private Integer calculatePrize(List<PrizeRule> rules) {
+    public List<Reward> getRewards(Game game, Integer modeNumber, Integer price) {
+        var rewardRandomIds = getRandomIds(game, modeNumber, price, false);
+
+        if (Objects.isNull(rewardRandomIds)) {
+            log.warn("Null rewardRandomIds for get rewards. Game {}, mode {}, price {}", game.name(), modeNumber, price);
+            return null;
+        }
+
+        return rewardRandomIds.stream().map(randomId -> {
+            var prizeCalculationConfig = prizeCalculationProperties.getConfigs().stream()
+                    .filter(config -> randomId.equals(config.getId()))
+                    .findFirst()
+                    .orElse(null);
+            if (Objects.isNull(prizeCalculationConfig)) {
+                log.warn("Null prizeCalculationConfig for get rewards");
+                return null;
+            }
+            var range = calculateRange(prizeCalculationConfig.getRanges());
+
+            return Objects.nonNull(range) ? buildReward(range) : null;
+        }).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    private Reward buildReward(Range range) {
+        return switch (range.getPrizeType()) {
+            case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED).build();
+            case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
+            case EMPTY -> null;
+        };
+    }
+
+    private List<Integer> getRandomIds(Game game, Integer modeNumber, Integer price, boolean isPrize) {
+        var modeData = gameConfigProperties.getIndividual().get(game.name()).getModes().stream()
+                .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrices().contains(price))
+                .findFirst()
+                .orElse(null);
+
+        if (Objects.isNull(modeData) || Objects.isNull(modeData.getRandomPrizeId())) {
+            log.warn("Null modeData or null randomPrizeId for get prize. Game {}, mode {}, price {}", game.name(), modeNumber, price);
+            return null;
+        }
+
+        return isPrize ? List.of(modeData.getRandomPrizeId()) : modeData.getRandomRewardIds();
+    }
+
+    private Range calculateRange(List<Range> rules) {
         var randomNumber = getRandomNumber();
         return rules.stream()
                 .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getIntervalBegin(), rule.getIntervalEnd()) ? rule : null)
                 .filter(Objects::nonNull)
                 .findFirst()
-                .map(PrizeRule::getPrize)
-                .orElse(NO_WIN);
+                .orElse(null);
     }
 
     private int getRandomNumber() {
@@ -117,9 +174,6 @@ public class PrizeService {
     }
 
     private boolean checkIfNumberIsWithinInterval(int randomNumber, int begin, int end) {
-        if (randomNumber >= begin && randomNumber <= end) {
-            return true;
-        }
-        return false;
+        return randomNumber >= begin && randomNumber <= end;
     }
 }

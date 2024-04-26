@@ -41,9 +41,10 @@ public class ModeGameConfigService implements GameConfigHandler {
      */
     @Override
     public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
+        log.info(gameConfigProperties.toString());
         return Mono.just(gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes())
-                .flatMapMany(map -> Flux.fromIterable(map.entrySet()))
-                .flatMap(entry -> buildGameModeResponse(entry.getValue(), game, entry.getKey()))
+                .flatMapMany(Flux::fromIterable)
+                .flatMap(mode -> buildGameModeResponse(mode.getPrices(), game, mode.getId()))
                 .collectList()
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
@@ -61,6 +62,5 @@ public class ModeGameConfigService implements GameConfigHandler {
                         ))
                 .collectList()
                 .map(priceAndScale -> GameModeResponse.builder().modeNumber(mode).priceAndScale(priceAndScale).build());
-
     }
 }

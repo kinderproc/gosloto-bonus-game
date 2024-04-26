@@ -12,7 +12,7 @@ public class PrizeCalculationConfig {
     /**
      * Идентификатор списка интервалов
      */
-    private Long id;
+    private Integer id;
     /**
      * Список интервалов
      */

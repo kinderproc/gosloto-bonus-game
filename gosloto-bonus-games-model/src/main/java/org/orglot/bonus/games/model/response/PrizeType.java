@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.model.prize;
+package org.orglot.bonus.games.model.response;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
