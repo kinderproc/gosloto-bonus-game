@@ -15,7 +15,7 @@
 
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.6.0</version>
+    <version>STLT-15558-SNAPSHOT</version>
 
     <parent>
         <groupId>org.orglot</groupId>
@@ -25,6 +25,7 @@
 
     <properties>
         <reactive.grpc.version>1.2.4</reactive.grpc.version>
+        <lettuce.version>6.3.2.RELEASE</lettuce.version>
     </properties>
 
     <dependencyManagement>
@@ -33,6 +34,11 @@
                 <groupId>finch</groupId>
                 <artifactId>finch-json</artifactId>
                 <version>1.0.0.1</version>
+            </dependency>
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-core</artifactId>
+                <version>3.4.31</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
