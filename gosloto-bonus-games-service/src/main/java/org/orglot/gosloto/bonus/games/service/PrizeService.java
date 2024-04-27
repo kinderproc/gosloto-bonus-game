@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
@@ -147,7 +148,7 @@ public class PrizeService {
     }
 
     private List<Integer> getRandomIds(Game game, Integer modeNumber, Integer price, boolean isPrize) {
-        var modeData = gameConfigProperties.getIndividual().get(game.name()).getModes().stream()
+        var modeData = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrices().contains(price))
                 .findFirst()
                 .orElse(null);
