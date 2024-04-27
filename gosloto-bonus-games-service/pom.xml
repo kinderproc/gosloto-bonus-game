@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>STLT-16318-SNAPSHOT</version>
+        <version>1.1.8.1</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -50,6 +50,10 @@
                 </exclusion>
                 <exclusion>
                     <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-payout-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
                     <artifactId>gosloto-purchase-models</artifactId>
                 </exclusion>
                 <exclusion>
@@ -68,12 +72,20 @@
                     <groupId>org.orglot</groupId>
                     <artifactId>gosloto-global-configs-client</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-tracing-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.projectreactor.netty</groupId>
+                    <artifactId>reactor-netty-http</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-games</artifactId>
-            <version>1.0.25.0</version>
+            <version>1.0.29.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
@@ -83,7 +95,7 @@
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-cache-starter</artifactId>
-            <version>1.0.1.2</version>
+            <version>1.0.2.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
