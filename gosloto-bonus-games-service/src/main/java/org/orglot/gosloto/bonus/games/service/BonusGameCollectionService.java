@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
+import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
@@ -12,6 +13,7 @@ import reactor.core.publisher.Mono;
 import java.sql.Date;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -27,27 +29,29 @@ public class BonusGameCollectionService {
                             var itemsMap = data.getT2().stream()
                                     .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));
                             return data.getT1().stream()
-                                    .map(puzzle -> {
-                                        BonusGameCollection collection = new BonusGameCollection();
-                                        collection.setPuzzleURL(puzzle.getUrl());
-                                        collection.setPuzzleID(puzzle.getId());
-                                        collection.setGameType(puzzle.getGameType().name());
-                                        var items = itemsMap.get(puzzle.getId());
-                                        if (Objects.nonNull(items)) {
-                                            collection.setCreateDate(getCreationDate(items));
-                                            collection.setPuzzleItems(items.stream()
-                                                    .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
-                                                    .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
-                                                    .collect(Collectors.toList()));
-                                        }
-                                        return collection;
-                                    })
+                                    .map(puzzle -> buildCollection(puzzle, itemsMap))
                                     .sorted(Comparator.comparing((BonusGameCollection s) -> Objects.nonNull(s.getPuzzleItems()) ?
                                                     s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
                                             .thenComparing(BonusGameCollection::getPuzzleID,
                                                     Comparator.nullsLast(Comparator.naturalOrder())))
                                     .collect(Collectors.toList());
                         });
+    }
+
+    private BonusGameCollection buildCollection(Puzzle puzzle, Map<Long, List<PuzzleItemWithSessionCreateDate>> itemsMap) {
+        BonusGameCollection collection = new BonusGameCollection();
+        collection.setPuzzleURL(puzzle.getUrl());
+        collection.setPuzzleID(puzzle.getId());
+        collection.setGameType(puzzle.getGameType().name());
+        var items = itemsMap.get(puzzle.getId());
+        if (Objects.nonNull(items)) {
+            collection.setCreateDate(getCreationDate(items));
+            collection.setPuzzleItems(items.stream()
+                    .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                    .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
+                    .collect(Collectors.toList()));
+        }
+        return collection;
     }
 
     private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
