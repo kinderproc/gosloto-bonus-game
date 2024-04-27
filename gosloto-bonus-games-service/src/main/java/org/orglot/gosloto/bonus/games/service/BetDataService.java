@@ -34,7 +34,6 @@ public class BetDataService {
 
     public static <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
         try {
-            //TypeReference<HashMap<String, String>> typeRef = new TypeReference<HashMap<String, String>>() { };
             return mapper.readValue(betData, typeRef);
         } catch (JsonProcessingException e) {
             log.error("Error when parse bet from json: betdata {}", betData);

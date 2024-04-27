@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.Reward;
@@ -23,6 +24,7 @@ import java.util.Objects;
 import static org.orglot.bonus.games.model.response.GameCompleteResult.PRIZE_NULL;
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InstantGameProcessService implements BonusGameProcessHandler {
@@ -50,7 +52,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     }
 
                     if (prize > 0) {
-                        return Mono.just(purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
+                        return Mono.fromCallable(() ->
+                                        purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->
@@ -60,11 +63,13 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                                        .rewards(rewards)
-                                        .prize(prize)
-                                        .status(PlayStatusResponse.SUCCESS)
-                                        .build()))
-                                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)));
+                                                .rewards(rewards)
+                                                .prize(prize)
+                                                .status(PlayStatusResponse.SUCCESS)
+                                                .build()))
+                                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
+                                .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
+
                     } else {
                         return userSessionService.endUserSession(session.getUuid())
                                 .doOnNext(endUserSession ->
@@ -74,17 +79,19 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                                        .rewards(rewards)
-                                        .prize(prize)
-                                        .status(PlayStatusResponse.SUCCESS)
-                                        .build()));
+                                                .rewards(rewards)
+                                                .prize(prize)
+                                                .status(PlayStatusResponse.SUCCESS)
+                                                .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
                         .prize(userSession.getPrize())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
-                );
+                )
+                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+
     }
 
     private Mono<List<Reward>> getReward(UserSession userSession) {
@@ -93,7 +100,6 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     var reward = Reward.builder()
                             .url(randomPuzzleItemNotUsed.getUrl())
                             .id(randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .value(null)
                             .build();
                     return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
                             .map(result -> List.of(reward));

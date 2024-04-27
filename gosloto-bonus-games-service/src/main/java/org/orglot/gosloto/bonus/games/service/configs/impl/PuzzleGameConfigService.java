@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
@@ -14,6 +15,7 @@ import reactor.core.publisher.Mono;
 import java.util.Comparator;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PuzzleGameConfigService implements GameConfigHandler {
@@ -38,8 +40,8 @@ public class PuzzleGameConfigService implements GameConfigHandler {
     public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
         return userPuzzleItemRedisRepository.get(userId, game)
                 .map(cached -> new PuzzleTypeGameConfig(cached, game.name()))
-                .switchIfEmpty(Mono.defer(() -> buildPuzzleTypeGameConfig(game, userId)));
-
+                .switchIfEmpty(Mono.defer(() -> buildPuzzleTypeGameConfig(game, userId)))
+                .doOnError(error -> log.error("Error when getGameConfig: {}", error.getMessage()));
     }
 
     private Mono<? extends PuzzleTypeGameConfig> buildPuzzleTypeGameConfig(Game game, Long userId) {
