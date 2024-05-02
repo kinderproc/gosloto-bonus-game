@@ -117,7 +117,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
                         new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
                                 new java.sql.Date(new Date().getTime())))));
 
-        var collection = bonusGameCollectionService.getUserCollection(1L).collectList().block();
+        var collection = bonusGameCollectionService.getUserCollection(1L).block();
         assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
