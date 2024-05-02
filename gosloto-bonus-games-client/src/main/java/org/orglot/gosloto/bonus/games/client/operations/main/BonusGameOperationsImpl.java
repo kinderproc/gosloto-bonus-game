@@ -60,7 +60,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .map(NullableString::getValue)
                 .collectList()
                 .map(list -> AvailableBonusGames.builder().bonusGamesList(list).build())
-                .defaultIfEmpty(AvailableBonusGames.empty());
+                .defaultIfEmpty(AvailableBonusGames.empty())
+                .doOnError(error -> log.error("Error when getAvailableBonusGames: {}", error.getMessage()));
     }
 
     /**
@@ -75,7 +76,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                 .map(gameType -> GameTypeResponse.builder().gameName(gameType.getGameName()).code(gameType.getCode()).build())
                 .collectList()
                 .map(games -> ActiveBonusGames.builder().games(games).build())
-                .defaultIfEmpty(ActiveBonusGames.empty());
+                .defaultIfEmpty(ActiveBonusGames.empty())
+                .doOnError(error -> log.error("Error when getActiveBonusGames: {}", error.getMessage()));
     }
 
     /**
@@ -104,8 +106,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
                                 GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)
                         .build()
                 )
-                .defaultIfEmpty(BonusGameConfigOrLastSession.empty());
-
+                .defaultIfEmpty(BonusGameConfigOrLastSession.empty())
+                .doOnError(error -> log.error("Error when getBonusGameConfig: {}", error.getMessage()));
     }
 
     /**
@@ -117,7 +119,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy) {
         return bonusGameService.buy(GrpcMapper.toBonusGameBuyRequest(gameBuy))
                 .map(GrpcMapper::toBonusGameBuyStatus)
-                .defaultIfEmpty(BonusGameBuyStatus.empty());
+                .defaultIfEmpty(BonusGameBuyStatus.empty())
+                .doOnError(error -> log.error("Error when buy: {}", error.getMessage()));
     }
 
     /**
@@ -130,7 +133,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, long userId) {
         return bonusGameService.buyStatus(GrpcMapper.toBonusGameBuyStatusRequest(sessionUUID, userId))
                 .map(GrpcMapper::toBonusGameBuyStatus)
-                .defaultIfEmpty(BonusGameBuyStatus.empty());
+                .defaultIfEmpty(BonusGameBuyStatus.empty())
+                .doOnError(error -> log.error("Error when buyStatus: {}", error.getMessage()));
     }
 
     /**
@@ -142,7 +146,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay) {
         return bonusGameService.play(GrpcMapper.toBonusGamePlayRequest(gamePlay))
                 .map(GrpcMapper::toBonusGamePlayStatus)
-                .defaultIfEmpty(BonusGamePlayStatus.empty());
+                .defaultIfEmpty(BonusGamePlayStatus.empty())
+                .doOnError(error -> log.error("Error when play: {}", error.getMessage()));
     }
 
     /**
@@ -155,7 +160,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
         return bonusGameService.playStatus(BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
                 .map(GrpcMapper::toBonusGamePlayStatus)
-                .defaultIfEmpty(BonusGamePlayStatus.empty());
+                .defaultIfEmpty(BonusGamePlayStatus.empty())
+                .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
     }
 
     /**
@@ -167,7 +173,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<List<BonusGameCollection>> getUserCollection(long userId) {
         return bonusGameService.getUserCollection(GetUserCollectionRequest.newBuilder().setUserId(userId).build())
                 .map(GrpcMapper::toBonusGameCollectionList)
-                .defaultIfEmpty(Collections.emptyList());
+                .defaultIfEmpty(Collections.emptyList())
+                .doOnError(error -> log.error("Error when getUserCollection: {}", error.getMessage()));
     }
 
     /**
@@ -179,7 +186,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<GameCompleteResult> bonusGameEnd(BonusGameEnd bonusGameEnd) {
         return bonusGameService.complete(GrpcMapper.toBonusGameCompleteRequest(bonusGameEnd))
                 .map(GrpcMapper::toGameCompleteResult)
-                .defaultIfEmpty(GameCompleteResult.empty());
+                .defaultIfEmpty(GameCompleteResult.empty())
+                .doOnError(error -> log.error("Error when bonusGameEnd: {}", error.getMessage()));
     }
 
     /**
@@ -195,7 +203,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
     public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
         return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
                 .map(GrpcMapper::toBonusGameTransferStatus)
-                .defaultIfEmpty(BonusGameTransferStatus.empty());
+                .defaultIfEmpty(BonusGameTransferStatus.empty())
+                .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
     }
 
 }

@@ -6,6 +6,7 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,33 +30,28 @@ public class PuzzleItemService {
                 .map(Integer::valueOf).collect(Collectors.toList())));
     }
 
-    public PuzzleItem findById(String id) {
-        return puzzleItemRepository.findById(id);
+    public Mono<Map<Integer, PuzzleItem>> getItemsForScale(Long userId, Game game) {
+        return puzzleItemRepository.findAllByUserNotUsed(userId, game)
+                .map(possiblePuzzleItems -> {
+                    var puzzleItemList = new ArrayList<>(possiblePuzzleItems);
+                    Collections.shuffle(puzzleItemList);
+                    Map<Integer, PuzzleItem> puzzleItems = new HashMap<>();
+                    priceToPuzzleItems.forEach((key, value) -> {
+                        possiblePuzzleItems.stream()
+                                .filter(p -> value.contains(Integer.valueOf(p.getPuzzleItemId().split("_")[1])))
+                                .findFirst().ifPresent(puzzleItem -> puzzleItems.put(key, puzzleItem));
+                    });
+                    return puzzleItems;
+                });
     }
 
-    public Map<Integer, PuzzleItem> getItemsForScale(Long userId, Game game) {
-        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId, game));
-        Collections.shuffle(possiblePuzzleItems);
-
-        Map<Integer, PuzzleItem> puzzleItems = new HashMap<>();
-        priceToPuzzleItems.forEach((key, value) -> {
-            possiblePuzzleItems.stream()
-                    .filter(p -> value.contains(Integer.valueOf(p.getPuzzleItemId().split("_")[1])))
-                    .findFirst().ifPresent(puzzleItem -> puzzleItems.put(key, puzzleItem));
-        });
-
-        return puzzleItems;
-    }
-
-    public PuzzleItem getRandomNotUsed(Long userId, Game game) {
-        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId, game));
-        Collections.shuffle(possiblePuzzleItems);
-        return possiblePuzzleItems.stream().findFirst().orElse(null);
-    }
-
-    public PuzzleItem getRandomNotUsed(Long userId) {
-        var possiblePuzzleItems = new ArrayList<>(puzzleItemRepository.findAllByUserNotUsed(userId));
-        Collections.shuffle(possiblePuzzleItems);
-        return possiblePuzzleItems.stream().findFirst().orElse(null);
+    public Mono<PuzzleItem> getRandomNotUsed(Long userId) {
+        return puzzleItemRepository.findAllByUserNotUsed(userId)
+                .flatMap(possiblePuzzleItems -> {
+                    var puzzleItemList = new ArrayList<>(possiblePuzzleItems);
+                    Collections.shuffle(puzzleItemList);
+                    var possiblePuzzleItem = possiblePuzzleItems.stream().findFirst();
+                    return possiblePuzzleItem.map(Mono::just).orElseGet(Mono::empty);
+                });
     }
 }

@@ -8,6 +8,7 @@ import org.orglot.gosloto.bonus.games.repo.impl.sql.ScalePositionRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
@@ -23,30 +24,30 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
     }
 
     @Override
-    public List<ScalePosition> findByGameType(Game gameType) {
-        return namedParameterJdbcTemplate.query(ScalePositionRepositorySql.FIND_BY_GAME_TYPE,
+    public Mono<List<ScalePosition>> findByGameType(Game gameType) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(ScalePositionRepositorySql.FIND_BY_GAME_TYPE,
                 Map.of("game_type", gameType.name()),
-                new ScalePositionRowMapper());
+                new ScalePositionRowMapper()));
     }
 
     @Override
-    public ScalePosition findById(Long id) {
-        return namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.FIND_BY_ID,
+    public Mono<ScalePosition> findById(Long id) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.queryForObject(ScalePositionRepositorySql.FIND_BY_ID,
                 Map.of("id", id),
-                new ScalePositionRowMapper());
+                new ScalePositionRowMapper()));
     }
 
     @Override
-    public ScalePosition findByGameTypeAndPrice(String gameType, Integer price) {
-        return namedParameterJdbcTemplate.query(ScalePositionRepositorySql.FIND_BY_GAME_TYPE_AND_PRICE,
+    public Mono<ScalePosition> findByGameTypeAndPrice(String gameType, Integer price) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(ScalePositionRepositorySql.FIND_BY_GAME_TYPE_AND_PRICE,
                 Map.of("game_type", gameType, "price", price),
-                new ScalePositionRowMapper()).stream().findFirst().orElse(null);
+                new ScalePositionRowMapper()).stream().findFirst().orElse(null));
     }
 
     @Override
-    public int save(ScalePosition scalePosition) {
-        return namedParameterJdbcTemplate.update(ScalePositionRepositorySql.SAVE,
-                ScalePositionRowMapper.toSqlParameterSource(scalePosition));
+    public Mono<Integer> save(ScalePosition scalePosition) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.update(ScalePositionRepositorySql.SAVE,
+                ScalePositionRowMapper.toSqlParameterSource(scalePosition)));
     }
 
 }

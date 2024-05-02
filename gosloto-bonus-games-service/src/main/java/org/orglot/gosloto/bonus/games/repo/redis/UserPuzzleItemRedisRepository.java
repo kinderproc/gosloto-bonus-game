@@ -8,6 +8,7 @@ import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.List;
@@ -35,8 +36,8 @@ public class UserPuzzleItemRedisRepository {
         scalePositionCache.opsForValue().set(resolveKey(userId, game), scalePositionWithPuzzleItemList, Duration.ofDays(30)).subscribe();
     }
 
-    public List<ScalePositionWithPuzzleItem> get(Long userId, Game game) {
-        return scalePositionCache.opsForValue().get(resolveKey(userId, game)).block();
+    public Mono<List<ScalePositionWithPuzzleItem>> get(Long userId, Game game) {
+        return scalePositionCache.opsForValue().get(resolveKey(userId, game));
     }
 
     private String resolveKey(long userId, @NonNull Game gameType) {

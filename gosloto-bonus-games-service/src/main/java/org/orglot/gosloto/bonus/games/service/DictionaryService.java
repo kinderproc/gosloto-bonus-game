@@ -32,7 +32,7 @@ public class DictionaryService {
         UploadResponse response = filesFeignClient.upload(List.of(picture), true);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
-        return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink()));
+        return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink())).block();
     }
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
@@ -49,13 +49,13 @@ public class DictionaryService {
             item.setPuzzleId(puzzleId);
             item.setPuzzleItemId(puzzleItemId);
             item.setUrl(fileInfo.getPublicLink());
-            puzzleItemRepository.save(item);
+            puzzleItemRepository.save(item).subscribe();
         }
     }
 
     public void uploadNominalScale(NominalScale nominalScale) {
         Map<String, String> scale = nominalScale.getScale().stream()
                 .collect(Collectors.toMap(s -> s.getMark().toString(), s -> s.getPrice().toString()));
-        scalePositionService.save(new ScalePosition(nominalScale.getGameType(), nominalScale.getPrice(), scale));
+        scalePositionService.save(new ScalePosition(nominalScale.getGameType(), nominalScale.getPrice(), scale)).subscribe();
     }
 }

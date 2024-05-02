@@ -1,6 +1,9 @@
 package org.orglot.gosloto.bonus.games;
 
+import net.devh.boot.grpc.client.autoconfigure.GrpcClientAutoConfiguration;
 import net.devh.boot.grpc.client.autoconfigure.GrpcClientMetricAutoConfiguration;
+import net.devh.boot.grpc.client.autoconfigure.GrpcDiscoveryClientAutoConfiguration;
+import net.devh.boot.grpc.common.autoconfigure.GrpcCommonCodecAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
@@ -32,7 +35,10 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         GrpcClientMetricAutoConfiguration.class,
         GrpcServerMetricAutoConfiguration.class,
         GrpcServerAutoConfiguration.class,
-        GrpcServerFactoryAutoConfiguration.class
+        GrpcServerFactoryAutoConfiguration.class,
+        GrpcClientAutoConfiguration.class,
+        GrpcDiscoveryClientAutoConfiguration.class,
+        GrpcCommonCodecAutoConfiguration.class
 })
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 public class GoslotoBonusGamesStarterApplication {
