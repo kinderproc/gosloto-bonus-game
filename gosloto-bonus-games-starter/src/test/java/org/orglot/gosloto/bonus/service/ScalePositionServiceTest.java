@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import reactor.core.publisher.Mono;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -53,38 +54,43 @@ public class ScalePositionServiceTest {
 
     @RepeatedTest(value = 10)
     public void getItemsForScaleTest() {
-        List<PuzzleItem> mockPuzzles1 = List.of(new PuzzleItem("0_1", 0L, "url"),
+        Mono<List<PuzzleItem>> mockPuzzles1 = Mono.just(List.of(new PuzzleItem("0_1", 0L, "url"),
                 new PuzzleItem("0_7", 0L, "url"),
                 new PuzzleItem("0_14", 0L, "url"),
-                new PuzzleItem("0_2", 0L, "url"));
+                new PuzzleItem("0_2", 0L, "url")));
 
-        List<PuzzleItem> mockPuzzles2 = List.of(new PuzzleItem("0_1", 0L, "url"),
+        Mono<List<PuzzleItem>> mockPuzzles2 = Mono.just(List.of(new PuzzleItem("0_1", 0L, "url"),
                 new PuzzleItem("1_1", 1L, "url"),
                 new PuzzleItem("2_1", 2L, "url"),
-                new PuzzleItem("3_1", 3L, "url"));
+                new PuzzleItem("3_1", 3L, "url")));
 
         Mockito.when(puzzleItemRepository.findAllByUserNotUsed(Mockito.anyLong(), Mockito.any()))
                 .thenReturn(mockPuzzles1)
                 .thenReturn(mockPuzzles2);
 
         Mockito.when(scalePositionRepository.findByGameType(Game.SWEETS_CARNIVAL))
-                .thenReturn(List.of(new ScalePosition(1, Game.SWEETS_CARNIVAL.name(), 3,
-                        Map.of("3", "3", "5", "9", "10", "15")),
+                .thenReturn(Mono.just(List.of(new ScalePosition(1, Game.SWEETS_CARNIVAL.name(), 3,
+                                Map.of("3", "3", "5", "9", "10", "15")),
                         new ScalePosition(2, Game.SWEETS_CARNIVAL.name(), 9,
                                 Map.of("3", "9", "5", "27", "10", "45")),
                         new ScalePosition(3, Game.SWEETS_CARNIVAL.name(), 30,
                                 Map.of("3", "30", "5", "90", "10", "150")),
                         new ScalePosition(4, Game.SWEETS_CARNIVAL.name(), 90,
                                 Map.of("3", "90", "5", "270", "10", "450"))
-                ));
+                )));
 
         // mockPuzzles1 Есть пазлы для всех номиналов
         var s = scalePositionService
                 .getScalePositionsEnrichedPuzzleItem(Game.SWEETS_CARNIVAL.name(), 1L).block();
+
         assertEquals(s.getGameType(), Game.SWEETS_CARNIVAL.name());
         assertEquals(4, s.getScalePositionWithPuzzleItemList().size());
+
         assertEquals(4, s.getScalePositionWithPuzzleItemList().stream()
-                .filter(item -> StringUtils.isNotBlank(item.getUrl())).toList().size());
+                .filter(item -> StringUtils.isNotBlank(item.getUrl()))
+                .toList()
+                .size()
+        );
 
         s.getScalePositionWithPuzzleItemList().forEach(item -> {
             assertTrue(priceToPuzzleItems.get(item.getPrice()).contains(Integer.valueOf(item.getPuzzleItemId().split("_")[1])));

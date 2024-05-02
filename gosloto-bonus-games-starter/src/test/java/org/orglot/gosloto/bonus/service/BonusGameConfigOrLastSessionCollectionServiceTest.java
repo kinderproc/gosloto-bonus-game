@@ -14,6 +14,7 @@ import org.orglot.gosloto.bonus.client.BonusServiceClient;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
@@ -37,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import reactor.core.publisher.Mono;
 
 import java.util.Date;
 import java.util.List;
@@ -61,6 +63,8 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     PrizeService prizeService;
     @Autowired
     GameConfigProperties gameConfigProperties;
+    @MockBean
+    ScalePositionService scalePositionService;
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean
@@ -93,21 +97,21 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Test
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
-                .thenReturn(List.of(
+                .thenReturn(Mono.just(List.of(
                         new Puzzle(2L, Game.SWEETS_CARNIVAL, "url2"),
                         new Puzzle(1L, Game.SWEETS_CARNIVAL, "url1"),
                         new Puzzle(3L, Game.SWEETS_CARNIVAL, "url3"),
-                        new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4")));
+                        new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4"))));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
-                .thenReturn(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
+                .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
                                 new java.sql.Date(new Date().getTime())),
                         new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1",
                                 new java.sql.Date(new Date().getTime())),
                         new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
-                                new java.sql.Date(new Date().getTime()))));
+                                new java.sql.Date(new Date().getTime())))));
 
-        var collection = bonusGameCollectionService.getUserCollection(1L).collectList().block();
+        var collection = bonusGameCollectionService.getUserCollection(1L).block();
         assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
@@ -125,8 +129,11 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getBonusGameStates_MINESWEEPER() {
         var userId = 1L;
         String gameType = "MINESWEEPER";
-        Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType, SessionState.START.name()))
-                .thenReturn(null);
+
+        Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType,
+                List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name()))).thenReturn(Mono.empty());
+        Mockito.when(scalePositionService.findByGameTypeAndPrice(Mockito.any(), Mockito.anyInt()))
+                .thenReturn(Mono.just(ScalePosition.builder().scale(Map.of()).build()));
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1)
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(9).scale(Map.of()).build())).build(),
                 GameModeResponse.builder().modeNumber(2)
@@ -138,5 +145,4 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
         assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
     }
-
 }

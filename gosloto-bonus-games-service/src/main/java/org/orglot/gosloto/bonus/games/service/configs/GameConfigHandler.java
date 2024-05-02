@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service.configs;
 
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
+import reactor.core.publisher.Mono;
 
 public interface GameConfigHandler {
 
@@ -11,8 +12,8 @@ public interface GameConfigHandler {
      * @param game - тип игры
      * @return
      */
-    boolean supportedGame(Game game);
+    Boolean supportedGame(Game game);
 
-    AbstractGameConfig getGameConfig(Game game, Long userId);
+    Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId);
 
 }

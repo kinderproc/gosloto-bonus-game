@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.configs.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
@@ -9,11 +10,12 @@ import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PuzzleGameConfigService implements GameConfigHandler {
@@ -22,8 +24,8 @@ public class PuzzleGameConfigService implements GameConfigHandler {
     private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
 
     @Override
-    public boolean supportedGame(Game game) {
-        return List.of(Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
+    public Boolean supportedGame(Game game) {
+        return List.of().contains(game);
     }
 
     /**
@@ -35,19 +37,20 @@ public class PuzzleGameConfigService implements GameConfigHandler {
      * @return объект PuzzleTypeGameConfig
      */
     @Override
-    public AbstractGameConfig getGameConfig(Game game, Long userId) {
-        var cached = userPuzzleItemRedisRepository.get(userId, game);
-        if (Objects.nonNull(cached)) {
-            new PuzzleTypeGameConfig(cached, game.name());
-        }
-        var scalePositionsEnrichedPuzzleItem =
-                scalePositionService.getScalePositionsEnrichedPuzzleItem(game.name(), userId).block();
+    public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
+        return userPuzzleItemRedisRepository.get(userId, game)
+                .map(cached -> new PuzzleTypeGameConfig(cached, game.name()))
+                .switchIfEmpty(Mono.defer(() -> buildPuzzleTypeGameConfig(game, userId)))
+                .doOnError(error -> log.error("Error when getGameConfig: {}", error.getMessage()));
+    }
 
-        var sortedList = scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
-                .stream()
-                .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
-                .toList();
-        return new PuzzleTypeGameConfig(sortedList, game.name());
+    private Mono<? extends PuzzleTypeGameConfig> buildPuzzleTypeGameConfig(Game game, Long userId) {
+        return scalePositionService.getScalePositionsEnrichedPuzzleItem(game.name(), userId)
+                .map(scalePositionsEnrichedPuzzleItem -> scalePositionsEnrichedPuzzleItem.getScalePositionWithPuzzleItemList()
+                        .stream()
+                        .sorted(Comparator.comparingInt(ScalePositionWithPuzzleItem::getPrice))
+                        .toList())
+                .map(sortedList -> new PuzzleTypeGameConfig(sortedList, game.name()));
     }
 
 }
