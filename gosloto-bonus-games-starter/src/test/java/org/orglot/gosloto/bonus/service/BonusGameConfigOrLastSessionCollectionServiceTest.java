@@ -16,7 +16,9 @@ import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
@@ -40,16 +42,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import reactor.core.publisher.Mono;
 
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@EnableConfigurationProperties(value = GameConfigProperties.class)
+@EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
-        ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class,
+        ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class, PrizeCalculationProperties.class,
         UserSessionService.class, ModeGameConfigService.class, PuzzleGameConfigService.class,
         PurchaseService.class, PrizeService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
@@ -63,6 +67,8 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     PrizeService prizeService;
     @Autowired
     GameConfigProperties gameConfigProperties;
+    @Autowired
+    PrizeCalculationProperties prizeCalculationProperties;
     @MockBean
     ScalePositionService scalePositionService;
     @MockBean
@@ -145,4 +151,14 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
         assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
     }
+
+    @Test
+    public void prizeCalculationProperties_hasIntervalEnd() {
+        prizeCalculationProperties.getConfigs().stream().forEach(config -> {
+            List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
+            ranges.stream().forEach(range -> assertNotNull(range.getIntervalBegin()));
+        });
+
+    }
+
 }
