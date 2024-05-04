@@ -20,7 +20,7 @@ public class Mode {
     /**
      * Идентификатор конфига для расчета приза
      */
-    private Integer randomPrizeId;
+    private List<Integer> randomPrizeIds;
     /**
      * Идентификаторы конфиг для расчета наград (сколько идентификаторов - столько расчетов)
      */

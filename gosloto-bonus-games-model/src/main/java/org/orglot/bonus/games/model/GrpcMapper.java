@@ -10,23 +10,24 @@ import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.LastSession;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
-import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
@@ -36,8 +37,10 @@ import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
@@ -53,15 +56,34 @@ import java.util.stream.Collectors;
 
 @UtilityClass
 public class GrpcMapper {
-    public AbstractGameConfig toAbstractGameConfig(GameConfig gameConfig) {
-        if (gameConfig.getModesCount() > 0) {
+    public BonusGameConfigOrLastSession toBonusGameConfigOrLastSession(BonusGameConfigOrLastSessionResponse response) {
+        return BonusGameConfigOrLastSession.builder()
+                .sessionUUID(response.getSessionUUID().hasValue() ? UUID.fromString(response.getSessionUUID().getValue()) : null)
+                .gameConfig(GrpcMapper.toGameConfig(response.getGameConfig()))
+                .lastSession(response.getLastSession().hasValue() ? LastSession.builder()
+                        .price(response.getLastSession().getValue().getPrice().hasValue() ?
+                                response.getLastSession().getValue().getPrice().getValue() : null)
+                        .modeNumber(response.getLastSession().getValue().getModeNumber().hasValue() ?
+                                response.getLastSession().getValue().getModeNumber().getValue() : null)
+                        .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
+                        .prize(response.getLastSession().getValue().getPrize().hasData() ?
+                                toIntegerList(response.getLastSession().getValue().getPrize().getData()) : null)
+                        .scale(response.getLastSession().getValue().getScaleMap())
+                        .build() : null)
+                .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
+                        GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)
+                .build();
+    }
+
+    public List<Integer> toIntegerList(IntegerList integerList) {
+        return integerList.getDataList().stream()
+                .filter(NullableInteger::hasValue)
+                .map(NullableInteger::getValue)
+                .collect(Collectors.toList());
+    }
+
+    public ModeTypeGameConfig toGameConfig(GameConfig gameConfig) {
             return new ModeTypeGameConfig(toModeList(gameConfig.getModesList()), gameConfig.getGameType());
-        }
-        if (gameConfig.getScalePositionWithPuzzleItemListCount() > 0) {
-            return new PuzzleTypeGameConfig(toScalePositionWithPuzzleItemList(gameConfig.getScalePositionWithPuzzleItemListList()),
-                    gameConfig.getGameType());
-        }
-        return null;
     }
 
     public List<GameModeResponse> toModeList(List<GameModeResponseGrpc> modes) {
@@ -134,7 +156,7 @@ public class GrpcMapper {
     public BonusGamePlayStatus toBonusGamePlayStatus(BonusGamePlayStatusGrpc bonusGamePlayStatusGrpc) {
         return BonusGamePlayStatus.builder()
                 .error(bonusGamePlayStatusGrpc.getError().hasValue() ? bonusGamePlayStatusGrpc.getError().getValue() : null)
-                .prize(bonusGamePlayStatusGrpc.getPrize().hasValue() ? bonusGamePlayStatusGrpc.getPrize().getValue() : null)
+                .prize(bonusGamePlayStatusGrpc.getPrize().hasData() ? toIntegerList(bonusGamePlayStatusGrpc.getPrize().getData()) : null)
                 .sessionUUID(bonusGamePlayStatusGrpc.getSessionUUID().hasValue() ?
                         UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
                 .scale(bonusGamePlayStatusGrpc.getScaleMap())
@@ -180,7 +202,7 @@ public class GrpcMapper {
 
     public static GameCompleteResult toGameCompleteResult(GameCompleteResultGrpc completeResultGrpc) {
         return GameCompleteResult.builder()
-                .prize(completeResultGrpc.getPrize())
+                .prize(completeResultGrpc.getPrize().hasData() ? toIntegerList(completeResultGrpc.getPrize().getData()) : null)
                 .rewards(completeResultGrpc.getRewards().hasRewards() ?
                         toReward(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
                 .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))

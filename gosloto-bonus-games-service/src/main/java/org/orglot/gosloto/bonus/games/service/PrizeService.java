@@ -94,7 +94,7 @@ public class PrizeService {
      * @param price цена
      * @return количество бонусных баллов
      */
-    public Integer getPrize(Game game, Integer modeNumber, Integer price) {
+    public List<Integer> getPrize(Game game, Integer modeNumber, Integer price) {
        var prizeRandomIds = getRandomIds(game, modeNumber, price, true);
 
         if (Objects.isNull(prizeRandomIds)) {
@@ -113,7 +113,7 @@ public class PrizeService {
             }
             var range = calculateRange(prizeCalculationConfig.getRanges());
             return Objects.nonNull(range) ? range.getCount() : NO_WIN;
-        }).findFirst().orElse(NO_WIN);
+        }).collect(Collectors.toList());
     }
 
     public List<Reward> getRewards(Game game, Integer modeNumber, Integer price) {
@@ -153,12 +153,12 @@ public class PrizeService {
                 .findFirst()
                 .orElse(null);
 
-        if (Objects.isNull(modeData) || Objects.isNull(modeData.getRandomPrizeId())) {
+        if (Objects.isNull(modeData) || Objects.isNull(modeData.getRandomPrizeIds())) {
             log.warn("Null modeData or null randomPrizeId for get prize. Game {}, mode {}, price {}", game.name(), modeNumber, price);
             return null;
         }
 
-        return isPrize ? List.of(modeData.getRandomPrizeId()) : modeData.getRandomRewardIds();
+        return isPrize ? modeData.getRandomPrizeIds() : modeData.getRandomRewardIds();
     }
 
     private Range calculateRange(List<Range> rules) {

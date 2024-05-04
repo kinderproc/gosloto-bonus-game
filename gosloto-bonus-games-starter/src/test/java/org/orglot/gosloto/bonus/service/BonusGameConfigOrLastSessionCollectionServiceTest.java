@@ -26,14 +26,13 @@ import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
+import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.configs.impl.ModeGameConfigService;
-import org.orglot.gosloto.bonus.games.service.configs.impl.PuzzleGameConfigService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,8 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
         ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class, PrizeCalculationProperties.class,
-        UserSessionService.class, ModeGameConfigService.class, PuzzleGameConfigService.class,
-        PurchaseService.class, PrizeService.class})
+        UserSessionService.class, ModeGameConfigService.class, PurchaseService.class, PrizeService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -149,16 +147,20 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
-        assertEquals(gameConfig.getModes(), ((ModeTypeGameConfig) result.getGameConfig()).getModes());
+        assertEquals(gameConfig.getModes(), result.getGameConfig().getModes());
     }
 
     @Test
     public void prizeCalculationProperties_hasIntervalEnd() {
-        prizeCalculationProperties.getConfigs().stream().forEach(config -> {
+        prizeCalculationProperties.getConfigs().forEach(config -> {
             List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
             ranges.stream().forEach(range -> assertNotNull(range.getIntervalBegin()));
         });
 
     }
 
+    @Test
+    public void test() {
+
+    }
 }

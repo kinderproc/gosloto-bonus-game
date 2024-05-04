@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,7 +28,7 @@ public class BonusGamePlayStatus {
     /**
      * Сумма выигрыша
      */
-    private Integer prize;
+    private List<Integer> prize;
     /**
      * Идентификатор сессии
      */
@@ -47,13 +48,7 @@ public class BonusGamePlayStatus {
         this.sessionUUID = sessionUUID;
     }
 
-    public BonusGamePlayStatus(PlayStatusResponse status, UUID sessionUUID, Map<String, String> scale) {
-        this.status = status;
-        this.sessionUUID = sessionUUID;
-        this.scale = scale;
-    }
-
-    public BonusGamePlayStatus(PlayStatusResponse status, Integer prize, UUID sessionUUID) {
+    public BonusGamePlayStatus(PlayStatusResponse status, List<Integer> prize, UUID sessionUUID) {
         this.status = status;
         this.prize = prize;
         this.sessionUUID = sessionUUID;

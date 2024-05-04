@@ -4,8 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
-import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
+import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 
 import java.util.List;
 import java.util.Map;
@@ -40,14 +39,14 @@ public class BonusGameConfigOrLastSession {
     /**
      * Возможные конфигурации игры для выбора пользователем
      */
-    private AbstractGameConfig gameConfig;
+    private ModeTypeGameConfig gameConfig;
 
     public static BonusGameConfigOrLastSession empty() {
        return BonusGameConfigOrLastSession.builder().build();
     }
 
     public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price,
-                                                                    Map<String, String> scale, Integer prize) {
+                                                                    Map<String, String> scale, List<Integer> prize) {
         return BonusGameConfigOrLastSession.builder()
                 .lastSession(LastSession.builder()
                         .sessionUUID(sessionUUID)
@@ -60,12 +59,9 @@ public class BonusGameConfigOrLastSession {
                 .build();
     }
 
-    public static BonusGameConfigOrLastSession buildWithGameConfig(AbstractGameConfig gameConfig) {
+    public static BonusGameConfigOrLastSession buildWithGameConfig(ModeTypeGameConfig gameConfig) {
         return BonusGameConfigOrLastSession.builder()
                 .gameConfig(gameConfig)
-                .scalePositionWithPuzzleItemList(gameConfig instanceof PuzzleTypeGameConfig ?
-                        ((PuzzleTypeGameConfig) gameConfig).getScalePositionWithPuzzleItemList() : null)
                 .build();
     }
-
 }

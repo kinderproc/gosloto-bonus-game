@@ -16,13 +16,11 @@ import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
-import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.bonus.games.model.response.config.PuzzleTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrUserSessionResponse;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
@@ -37,7 +35,10 @@ import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.RewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
 import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
@@ -83,21 +84,21 @@ public class GrpcMapper {
         return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
     }
 
-    public static BonusGameConfigOrUserSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
+    public static BonusGameConfigOrLastSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
         if (Objects.isNull(response)) {
-            return BonusGameConfigOrUserSessionResponse.getDefaultInstance();
+            return BonusGameConfigOrLastSessionResponse.getDefaultInstance();
         }
-        var bonusGameConfigOrUserSessionResponse = BonusGameConfigOrUserSessionResponse.newBuilder();
+        var bonusGameConfigOrLastSessionResponse = BonusGameConfigOrLastSessionResponse.newBuilder();
         if (Objects.nonNull(response.getGameConfig())) {
-            bonusGameConfigOrUserSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
+            bonusGameConfigOrLastSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
         }
         if (Objects.nonNull(response.getSessionUUID())) {
-            bonusGameConfigOrUserSessionResponse
+            bonusGameConfigOrLastSessionResponse
                     .setSessionUUID(NullableString.newBuilder().setValue(response.getSessionUUID().toString()).build());
         }
         if (Objects.nonNull(response.getLastSession())) {
             var lastSession = response.getLastSession();
-            bonusGameConfigOrUserSessionResponse
+            bonusGameConfigOrLastSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
                             .setValue(LastSession.newBuilder()
                                     .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
@@ -108,29 +109,33 @@ public class GrpcMapper {
                                     .setPrice(Objects.nonNull(lastSession.getPrice()) ?
                                             NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
                                             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrize(lastSession.getPrize())
+                                    .setPrize(Objects.nonNull(lastSession.getPrize()) ?
+                                            NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrize())).build() :
+                                            NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
                                     .build())
                             .build());
         }
         if (Objects.nonNull(response.getScalePositionWithPuzzleItemList())) {
-            bonusGameConfigOrUserSessionResponse
+            bonusGameConfigOrLastSessionResponse
                     .addAllScalePositionWithPuzzleItemList(
                             toScalePositionWithPuzzleItemGrpc(response.getScalePositionWithPuzzleItemList())
                     );
         }
-        return bonusGameConfigOrUserSessionResponse.build();
+        return bonusGameConfigOrLastSessionResponse.build();
     }
 
-    public static org.orglot.gosloto.bonus.games.grpc.GameConfig toGameConfig(AbstractGameConfig abstractGameConfig) {
-        var result = org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder();
-        if (abstractGameConfig instanceof ModeTypeGameConfig) {
-            result.addAllModes(toGameModeResponseGrpc(((ModeTypeGameConfig) abstractGameConfig).getModes()));
-        }
-        if (abstractGameConfig instanceof PuzzleTypeGameConfig) {
-            result.addAllScalePositionWithPuzzleItemList(toScalePositionWithPuzzleItemGrpc(((PuzzleTypeGameConfig) abstractGameConfig)
-                    .getScalePositionWithPuzzleItemList()));
-        }
-        return result.setGameType(abstractGameConfig.getGameType())
+    public static IntegerList toIntegerList(List<Integer> integerList) {
+        return IntegerList.newBuilder().addAllData(integerList.stream()
+                .map(integer -> Objects.isNull(integer) ? NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                        NullableInteger.newBuilder().setValue(integer).build())
+                .collect(Collectors.toList())
+        ).build();
+    }
+
+    public static org.orglot.gosloto.bonus.games.grpc.GameConfig toGameConfig(ModeTypeGameConfig gameConfig) {
+        return org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder()
+                .setGameType(gameConfig.getGameType())
+                .addAllModes(toGameModeResponseGrpc(gameConfig.getModes()))
                 .build();
     }
 
@@ -206,9 +211,15 @@ public class GrpcMapper {
         }
 
         if (Objects.nonNull(bonusGamePlayStatus.getPrize())) {
-            bonusGameBuyStatusGrpc.setPrize(NullableInt.newBuilder().setValue(bonusGamePlayStatus.getPrize()).build());
+            bonusGameBuyStatusGrpc.setPrize(NullableIntegerList.newBuilder()
+                    .setData(toIntegerList(bonusGamePlayStatus.getPrize()))
+                    .build()
+            );
         } else {
-            bonusGameBuyStatusGrpc.setPrize(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+            bonusGameBuyStatusGrpc.setPrize(NullableIntegerList.newBuilder()
+                    .setNull(NullValue.NULL_VALUE)
+                    .build()
+            );
         }
 
         if (Objects.nonNull(bonusGamePlayStatus.getScale())) {
@@ -222,7 +233,15 @@ public class GrpcMapper {
         var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder()
                 .setStatus(StatusGrpc.valueOf(gameCompleteResult.getStatus().name()));
         if (Objects.nonNull(gameCompleteResult.getPrize())) {
-            gameCompleteResultGrpc.setPrize(gameCompleteResult.getPrize());
+            gameCompleteResultGrpc.setPrize(NullableIntegerList.newBuilder()
+                    .setData(toIntegerList(gameCompleteResult.getPrize()))
+                    .build()
+            );
+        } else {
+            gameCompleteResultGrpc.setPrize(NullableIntegerList.newBuilder()
+                    .setNull(NullValue.NULL_VALUE)
+                    .build()
+            );
         }
         if (Objects.nonNull(gameCompleteResult.getError())) {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setValue(gameCompleteResult.getError()).build());
@@ -282,7 +301,7 @@ public class GrpcMapper {
         int nanos = (int) ((milliseconds % 1000) * 1000000);
         return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
     }
-    
+
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
         if (Objects.isNull(items)) {
             return Collections.emptyList();

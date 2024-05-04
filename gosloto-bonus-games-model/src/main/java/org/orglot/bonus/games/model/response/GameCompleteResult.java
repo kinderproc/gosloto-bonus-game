@@ -18,11 +18,12 @@ public class GameCompleteResult {
 
     public static final String REFILL_ERROR = "refill error";
     public static final String PRIZE_NULL = "prize null";
+    public static final String PRIZE_ERROR = "prize count error";
 
     /**
      * Сумма выигрыша
      */
-    private Integer prize;
+    private List<Integer> prize;
     /**
      * Статус игры
      */
