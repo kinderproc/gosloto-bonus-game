@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cloud.sleuth.autoconfig.instrument.redis.TraceRedisAutoConfiguration;
 
 @SpringBootApplication(exclude = {
         DataSourceAutoConfiguration.class,
@@ -38,7 +39,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
         GrpcServerFactoryAutoConfiguration.class,
         GrpcClientAutoConfiguration.class,
         GrpcDiscoveryClientAutoConfiguration.class,
-        GrpcCommonCodecAutoConfiguration.class
+        GrpcCommonCodecAutoConfiguration.class,
+        TraceRedisAutoConfiguration.class
 })
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 public class GoslotoBonusGamesStarterApplication {
