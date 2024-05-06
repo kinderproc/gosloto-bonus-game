@@ -216,7 +216,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
-                .doOnRequest(req -> log.info("sessionUUID {}, userId {}", sessionUUID, userId))
+                .doOnRequest(req -> log.debug("sessionUUID {}, userId {}", sessionUUID, userId))
                 .flatMap(this::play)
                 .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
     }

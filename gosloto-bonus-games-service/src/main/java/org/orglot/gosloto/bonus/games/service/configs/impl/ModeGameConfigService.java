@@ -41,7 +41,6 @@ public class ModeGameConfigService implements GameConfigHandler {
      */
     @Override
     public Mono<? extends AbstractGameConfig> getGameConfig(Game game, Long userId) {
-        log.info(gameConfigProperties.toString());
         return Mono.just(gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes())
                 .flatMapMany(Flux::fromIterable)
                 .flatMap(mode -> buildGameModeResponse(mode.getPrices(), game, mode.getId()))
