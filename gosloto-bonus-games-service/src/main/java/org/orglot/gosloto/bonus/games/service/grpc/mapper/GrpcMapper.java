@@ -30,7 +30,6 @@ import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
-import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
