@@ -23,7 +23,7 @@ public class GameCompleteResult {
     /**
      * Сумма выигрыша
      */
-    private List<Integer> prize;
+    private Integer totalPrize;
     /**
      * Статус игры
      */

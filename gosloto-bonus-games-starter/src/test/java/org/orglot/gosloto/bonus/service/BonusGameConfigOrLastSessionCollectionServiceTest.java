@@ -51,9 +51,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
-@SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class,
-        ScalePositionService.class, PuzzleItemService.class, GameConfigProperties.class, PrizeCalculationProperties.class,
-        UserSessionService.class, ModeGameConfigService.class, PurchaseService.class, PrizeService.class})
+@SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
+        GameConfigProperties.class, PrizeCalculationProperties.class, ScalePositionService.class, UserSessionService.class,
+        PurchaseService.class, PrizeService.class, ModeGameConfigService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -67,7 +67,9 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     GameConfigProperties gameConfigProperties;
     @Autowired
     PrizeCalculationProperties prizeCalculationProperties;
-    @MockBean
+    @Autowired
+    ModeGameConfigService modeGameConfigService;
+    @Autowired
     ScalePositionService scalePositionService;
     @MockBean
     PuzzleRepository puzzleRepository;
@@ -136,14 +138,16 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType,
                 List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name()))).thenReturn(Mono.empty());
-        Mockito.when(scalePositionService.findByGameTypeAndPrice(Mockito.any(), Mockito.anyInt()))
+        Mockito.when(scalePositionRepository.findByGameTypeAndPrice(Mockito.any(), Mockito.anyInt()))
                 .thenReturn(Mono.just(ScalePosition.builder().scale(Map.of()).build()));
-        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1)
+
+        List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).description("режим1")
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(9).scale(Map.of()).build())).build(),
-                GameModeResponse.builder().modeNumber(2)
+                GameModeResponse.builder().modeNumber(2).description("режим2")
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(27).scale(Map.of()).build())).build(),
-                GameModeResponse.builder().modeNumber(3)
+                GameModeResponse.builder().modeNumber(3).description("режим3")
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(81).scale(Map.of()).build())).build());
+
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
@@ -159,8 +163,4 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
     }
 
-    @Test
-    public void test() {
-
-    }
 }

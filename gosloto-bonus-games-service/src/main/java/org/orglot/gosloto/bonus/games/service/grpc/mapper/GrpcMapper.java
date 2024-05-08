@@ -109,8 +109,8 @@ public class GrpcMapper {
                                     .setPrice(Objects.nonNull(lastSession.getPrice()) ?
                                             NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
                                             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrize(Objects.nonNull(lastSession.getPrize()) ?
-                                            NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrize())).build() :
+                                    .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
+                                            NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
                                             NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
                                     .build())
                             .build());
@@ -144,6 +144,7 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponseGrpc.newBuilder()
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
+                        .setDescription(mode.getDescription())
                         .build())
                 .collect(Collectors.toList());
     }
@@ -210,13 +211,13 @@ public class GrpcMapper {
                     .build());
         }
 
-        if (Objects.nonNull(bonusGamePlayStatus.getPrize())) {
-            bonusGameBuyStatusGrpc.setPrize(NullableIntegerList.newBuilder()
-                    .setData(toIntegerList(bonusGamePlayStatus.getPrize()))
+        if (Objects.nonNull(bonusGamePlayStatus.getPrizes())) {
+            bonusGameBuyStatusGrpc.setPrizes(NullableIntegerList.newBuilder()
+                    .setData(toIntegerList(bonusGamePlayStatus.getPrizes()))
                     .build()
             );
         } else {
-            bonusGameBuyStatusGrpc.setPrize(NullableIntegerList.newBuilder()
+            bonusGameBuyStatusGrpc.setPrizes(NullableIntegerList.newBuilder()
                     .setNull(NullValue.NULL_VALUE)
                     .build()
             );
@@ -232,17 +233,7 @@ public class GrpcMapper {
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
         var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder()
                 .setStatus(StatusGrpc.valueOf(gameCompleteResult.getStatus().name()));
-        if (Objects.nonNull(gameCompleteResult.getPrize())) {
-            gameCompleteResultGrpc.setPrize(NullableIntegerList.newBuilder()
-                    .setData(toIntegerList(gameCompleteResult.getPrize()))
-                    .build()
-            );
-        } else {
-            gameCompleteResultGrpc.setPrize(NullableIntegerList.newBuilder()
-                    .setNull(NullValue.NULL_VALUE)
-                    .build()
-            );
-        }
+            gameCompleteResultGrpc.setTotalPrize(gameCompleteResult.getTotalPrize());
         if (Objects.nonNull(gameCompleteResult.getError())) {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setValue(gameCompleteResult.getError()).build());
         } else {

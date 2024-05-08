@@ -29,7 +29,6 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @RequiredArgsConstructor
 public class SkillGameProcessService implements BonusGameProcessHandler {
 
-    private static final int PRIZE_COUNT = 1;
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
@@ -58,7 +57,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
                                         .rewards(rewards)
-                                        .prize(userSession.getPrize())
+                                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()))
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
@@ -71,13 +70,13 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
                                         .rewards(rewards)
-                                        .prize(List.of(NO_WIN))
+                                        .totalPrize(NO_WIN)
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .prize(userSession.getPrize())
+                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 )

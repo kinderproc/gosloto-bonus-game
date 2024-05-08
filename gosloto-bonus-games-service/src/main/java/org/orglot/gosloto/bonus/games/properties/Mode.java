@@ -16,7 +16,7 @@ public class Mode {
     /**
      * Цена
      */
-    private List<Integer> prices;
+    private Integer price;
     /**
      * Идентификатор конфига для расчета приза
      */
@@ -25,4 +25,8 @@ public class Mode {
      * Идентификаторы конфиг для расчета наград (сколько идентификаторов - столько расчетов)
      */
     private List<Integer> randomRewardIds;
+    /**
+     * Русскоязычное описание режима
+     */
+    private String description;
 }

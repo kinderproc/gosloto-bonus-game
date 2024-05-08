@@ -32,7 +32,7 @@ public class LastSession {
     /**
      * Приз, который может выиграть пользователь (предрасчитанный)
      */
-    private List<Integer> prize;
+    private List<Integer> prizes;
     /**
      * Шкала для игры, соответствующая цене (из конфига)
      */

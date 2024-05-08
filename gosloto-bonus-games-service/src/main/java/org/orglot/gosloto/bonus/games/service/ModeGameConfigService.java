@@ -27,29 +27,32 @@ public class ModeGameConfigService {
     /**
      * Получение конфигов по типу игры из свойств сервиса (games-config)
      *
-     * @param game   - тип игры
+     * @param game - тип игры
      * @return ModeTypeGameConfig
      */
     public Mono<ModeTypeGameConfig> getGameConfig(Game game) {
         return Mono.just(gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes())
                 .flatMapMany(Flux::fromIterable)
-                .flatMap(mode -> buildGameModeResponse(mode.getPrices(), game, mode.getId()))
+                .flatMap(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getId(), mode.getDescription()))
                 .collectList()
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
 
-    private Mono<GameModeResponse> buildGameModeResponse(List<Integer> prices, Game game, Integer mode) {
-        return Flux.fromIterable(prices)
-                .flatMap(price -> scalePositionService.findByGameTypeAndPrice(game, price)
-                        .map(ScalePosition::getScale)
-                        .defaultIfEmpty(Map.of())
-                        .doOnError(error -> log.error("Error when buildGameModeResponse: {}", error.getMessage()))
-                        .map(scale -> PriceAndScaleOfMode.builder()
-                                .price(price)
-                                .scale(scale)
-                                .build()
-                        ))
-                .collectList()
-                .map(priceAndScale -> GameModeResponse.builder().modeNumber(mode).priceAndScale(priceAndScale).build());
+    private Mono<GameModeResponse> buildGameModeResponse(Integer price, Game game, Integer mode, String description) {
+        return scalePositionService.findByGameTypeAndPrice(game, price)
+                .map(ScalePosition::getScale)
+                .defaultIfEmpty(Map.of())
+                .doOnError(error -> log.error("Error when buildGameModeResponse: {}", error.getMessage()))
+                .map(scale -> PriceAndScaleOfMode.builder()
+                        .price(price)
+                        .scale(scale)
+                        .build()
+                )
+                .map(priceAndScale -> GameModeResponse.builder()
+                        .description(description)
+                        .modeNumber(mode)
+                        .priceAndScale(List.of(priceAndScale))
+                        .build()
+                );
     }
 }

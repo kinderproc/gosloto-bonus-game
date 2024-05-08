@@ -66,8 +66,8 @@ public class GrpcMapper {
                         .modeNumber(response.getLastSession().getValue().getModeNumber().hasValue() ?
                                 response.getLastSession().getValue().getModeNumber().getValue() : null)
                         .sessionUUID(UUID.fromString(response.getLastSession().getValue().getSessionUUID()))
-                        .prize(response.getLastSession().getValue().getPrize().hasData() ?
-                                toIntegerList(response.getLastSession().getValue().getPrize().getData()) : null)
+                        .prizes(response.getLastSession().getValue().getPrizes().hasData() ?
+                                toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
                         .scale(response.getLastSession().getValue().getScaleMap())
                         .build() : null)
                 .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
@@ -91,6 +91,7 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponse.builder()
                         .modeNumber(mode.getModeNumber())
                         .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
+                        .description(mode.getDescription())
                         .build())
                 .collect(Collectors.toList());
     }
@@ -156,7 +157,7 @@ public class GrpcMapper {
     public BonusGamePlayStatus toBonusGamePlayStatus(BonusGamePlayStatusGrpc bonusGamePlayStatusGrpc) {
         return BonusGamePlayStatus.builder()
                 .error(bonusGamePlayStatusGrpc.getError().hasValue() ? bonusGamePlayStatusGrpc.getError().getValue() : null)
-                .prize(bonusGamePlayStatusGrpc.getPrize().hasData() ? toIntegerList(bonusGamePlayStatusGrpc.getPrize().getData()) : null)
+                .prizes(bonusGamePlayStatusGrpc.getPrizes().hasData() ? toIntegerList(bonusGamePlayStatusGrpc.getPrizes().getData()) : null)
                 .sessionUUID(bonusGamePlayStatusGrpc.getSessionUUID().hasValue() ?
                         UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
                 .scale(bonusGamePlayStatusGrpc.getScaleMap())
@@ -202,7 +203,7 @@ public class GrpcMapper {
 
     public static GameCompleteResult toGameCompleteResult(GameCompleteResultGrpc completeResultGrpc) {
         return GameCompleteResult.builder()
-                .prize(completeResultGrpc.getPrize().hasData() ? toIntegerList(completeResultGrpc.getPrize().getData()) : null)
+                .totalPrize(completeResultGrpc.getTotalPrize())
                 .rewards(completeResultGrpc.getRewards().hasRewards() ?
                         toReward(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
                 .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))

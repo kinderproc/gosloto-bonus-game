@@ -52,7 +52,7 @@ public class BonusGameConfigOrLastSession {
                         .sessionUUID(sessionUUID)
                         .modeNumber(mode)
                         .price(price)
-                        .prize(prize)
+                        .prizes(prize)
                         .scale(scale)
                         .build())
                 .sessionUUID(sessionUUID)

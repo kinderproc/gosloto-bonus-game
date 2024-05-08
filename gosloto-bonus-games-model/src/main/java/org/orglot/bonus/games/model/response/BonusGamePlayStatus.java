@@ -28,7 +28,7 @@ public class BonusGamePlayStatus {
     /**
      * Сумма выигрыша
      */
-    private List<Integer> prize;
+    private List<Integer> prizes;
     /**
      * Идентификатор сессии
      */
@@ -48,9 +48,9 @@ public class BonusGamePlayStatus {
         this.sessionUUID = sessionUUID;
     }
 
-    public BonusGamePlayStatus(PlayStatusResponse status, List<Integer> prize, UUID sessionUUID) {
+    public BonusGamePlayStatus(PlayStatusResponse status, List<Integer> prizes, UUID sessionUUID) {
         this.status = status;
-        this.prize = prize;
+        this.prizes = prizes;
         this.sessionUUID = sessionUUID;
     }
 

@@ -226,15 +226,15 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         }
         var gameModes = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
                         .map(Mode::getId).toList();
-        var gamePrices = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
+        var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(gameBuy.getMode()))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Mode not exist" + gameBuy))
-                .getPrices();
+                .getPrice();
         if (!gameModes.contains(gameBuy.getMode())) {
             return "mode not found";
         }
-        if (!gamePrices.contains(gameBuy.getPrice())) {
+        if (!gamePrice.equals(gameBuy.getPrice())) {
             return "price not found";
         }
         if (Objects.isNull(gameBuy.getUserId())) {

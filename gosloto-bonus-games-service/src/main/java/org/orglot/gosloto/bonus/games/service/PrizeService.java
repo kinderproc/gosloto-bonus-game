@@ -149,7 +149,7 @@ public class PrizeService {
 
     private List<Integer> getRandomIds(Game game, Integer modeNumber, Integer price, boolean isPrize) {
         var modeData = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes().stream()
-                .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrices().contains(price))
+                .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrice().equals(price))
                 .findFirst()
                 .orElse(null);
 

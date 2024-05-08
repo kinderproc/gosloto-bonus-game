@@ -43,7 +43,7 @@ message LastSession {
   string sessionUUID = 1;
   NullableInt modeNumber = 2;
   NullableInt price = 3;
-  NullableIntegerList prize = 4;
+  NullableIntegerList prizes = 4;
   map<string, string> scale = 5;
 }
 message GameConfig {
@@ -55,6 +55,7 @@ message GameConfig {
 message GameModeResponseGrpc {
   int32 modeNumber = 1;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 2;
+  string description = 3;
 }
 
 message PriceAndScaleOfModeGrpc {
@@ -97,7 +98,7 @@ message BonusGamePlayRequest {
 message BonusGamePlayStatusGrpc {
   StatusGrpc status = 1;
   NullableString error = 2;
-  NullableIntegerList prize = 3;
+  NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
   map<string, string> scale = 5;
 }
@@ -110,7 +111,7 @@ message BonusGameCompleteRequest {
 }
 
 message GameCompleteResultGrpc {
-  NullableIntegerList prize = 1;
+  int32 totalPrize = 1;
   NullableString error = 2;
   StatusGrpc status = 3;
   NullableRewardsGrpc rewards = 4;
