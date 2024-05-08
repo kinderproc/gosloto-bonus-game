@@ -29,7 +29,7 @@ message BonusGameConfigOrLastSessionResponse {
   NullableString sessionUUID = 1;
   NullableLastSession lastSession = 2;
   repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
-  GameConfig gameConfig = 4;
+  NullableGameConfig gameConfig = 4;
 }
 
 message NullableLastSession {
@@ -46,6 +46,14 @@ message LastSession {
   NullableIntegerList prizes = 4;
   map<string, string> scale = 5;
 }
+
+message NullableGameConfig {
+  oneof val {
+    GameConfig value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
 message GameConfig {
   string gameType = 1;
   repeated GameModeResponseGrpc modes = 2;

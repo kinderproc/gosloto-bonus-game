@@ -32,9 +32,9 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
-import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
@@ -82,8 +82,11 @@ public class GrpcMapper {
                 .collect(Collectors.toList());
     }
 
-    public ModeTypeGameConfig toGameConfig(GameConfig gameConfig) {
-            return new ModeTypeGameConfig(toModeList(gameConfig.getModesList()), gameConfig.getGameType());
+    public ModeTypeGameConfig toGameConfig(NullableGameConfig gameConfig) {
+        if (gameConfig.hasValue()) {
+            return new ModeTypeGameConfig(toModeList(gameConfig.getValue().getModesList()), gameConfig.getValue().getGameType());
+        }
+        return null;
     }
 
     public List<GameModeResponse> toModeList(List<GameModeResponseGrpc> modes) {

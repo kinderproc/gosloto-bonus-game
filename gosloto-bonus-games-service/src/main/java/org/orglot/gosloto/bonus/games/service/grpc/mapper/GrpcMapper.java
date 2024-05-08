@@ -24,11 +24,13 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
@@ -91,6 +93,9 @@ public class GrpcMapper {
         var bonusGameConfigOrLastSessionResponse = BonusGameConfigOrLastSessionResponse.newBuilder();
         if (Objects.nonNull(response.getGameConfig())) {
             bonusGameConfigOrLastSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
+        } else {
+            bonusGameConfigOrLastSessionResponse.setGameConfig(NullableGameConfig.newBuilder().setNull(NullValue.NULL_VALUE).build());
+
         }
         if (Objects.nonNull(response.getSessionUUID())) {
             bonusGameConfigOrLastSessionResponse
@@ -132,10 +137,12 @@ public class GrpcMapper {
         ).build();
     }
 
-    public static org.orglot.gosloto.bonus.games.grpc.GameConfig toGameConfig(ModeTypeGameConfig gameConfig) {
-        return org.orglot.gosloto.bonus.games.grpc.GameConfig.newBuilder()
-                .setGameType(gameConfig.getGameType())
-                .addAllModes(toGameModeResponseGrpc(gameConfig.getModes()))
+    public static org.orglot.gosloto.bonus.games.grpc.NullableGameConfig toGameConfig(ModeTypeGameConfig gameConfig) {
+        return org.orglot.gosloto.bonus.games.grpc.NullableGameConfig.newBuilder()
+                .setValue(GameConfig.newBuilder()
+                        .setGameType(gameConfig.getGameType())
+                        .addAllModes(toGameModeResponseGrpc(gameConfig.getModes()))
+                        .build())
                 .build();
     }
 
