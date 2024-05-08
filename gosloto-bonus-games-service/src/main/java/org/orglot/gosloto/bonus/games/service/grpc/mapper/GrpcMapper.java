@@ -93,9 +93,6 @@ public class GrpcMapper {
         var bonusGameConfigOrLastSessionResponse = BonusGameConfigOrLastSessionResponse.newBuilder();
         if (Objects.nonNull(response.getGameConfig())) {
             bonusGameConfigOrLastSessionResponse.setGameConfig(toGameConfig(response.getGameConfig()));
-        } else {
-            bonusGameConfigOrLastSessionResponse.setGameConfig(NullableGameConfig.newBuilder().setNull(NullValue.NULL_VALUE).build());
-
         }
         if (Objects.nonNull(response.getSessionUUID())) {
             bonusGameConfigOrLastSessionResponse
