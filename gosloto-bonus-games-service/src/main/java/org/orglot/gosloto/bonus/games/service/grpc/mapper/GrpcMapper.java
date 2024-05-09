@@ -149,7 +149,7 @@ public class GrpcMapper {
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
                         .setDescription(StringUtils.isBlank(mode.getDescription()) ?
-                                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                                NullableString.getDefaultInstance() :
                                 NullableString.newBuilder().setValue(mode.getDescription()).build())
                         .build())
                 .collect(Collectors.toList());
@@ -268,7 +268,7 @@ public class GrpcMapper {
                     if (Objects.nonNull(reward.getValue())) {
                         r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
                     } else {
-                        r.setValue(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+                        r.setValue(NullableInt.getDefaultInstance());
                     }
                     return r.build();
                 })
