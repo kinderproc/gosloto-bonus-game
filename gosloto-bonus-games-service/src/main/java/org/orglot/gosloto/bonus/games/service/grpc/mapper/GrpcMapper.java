@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.grpc.mapper;
 import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -147,7 +148,7 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponseGrpc.newBuilder()
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
-                        .setDescription(Objects.isNull(mode.getDescription()) ?
+                        .setDescription(StringUtils.isBlank(mode.getDescription()) ?
                                 NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                                 NullableString.newBuilder().setValue(mode.getDescription()).build())
                         .build())
@@ -268,7 +269,6 @@ public class GrpcMapper {
                         r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
                     } else {
                         r.setValue(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
-
                     }
                     return r.build();
                 })
