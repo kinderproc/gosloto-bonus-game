@@ -63,7 +63,7 @@ message GameConfig {
 message GameModeResponseGrpc {
   int32 modeNumber = 1;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 2;
-  string description = 3;
+  NullableString description = 3;
 }
 
 message PriceAndScaleOfModeGrpc {

@@ -147,7 +147,9 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponseGrpc.newBuilder()
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
-                        .setDescription(mode.getDescription())
+                        .setDescription(Objects.isNull(mode.getDescription()) ?
+                                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                                NullableString.newBuilder().setValue(mode.getDescription()).build())
                         .build())
                 .collect(Collectors.toList());
     }
