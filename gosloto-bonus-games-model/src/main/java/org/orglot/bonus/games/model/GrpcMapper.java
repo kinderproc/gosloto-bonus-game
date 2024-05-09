@@ -222,7 +222,7 @@ public class GrpcMapper {
                 .map(rg -> Reward.builder()
                         .id(rg.getId())
                         .url(rg.getUrl())
-                        .value(rg.hasValue() ? rg.getValue().getValue() : null)
+                        .value(rg.getValue().hasValue() ? rg.getValue().getValue() : null)
                         .build()
                 )
                 .collect(Collectors.toList());
