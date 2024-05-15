@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.properties;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,13 +33,13 @@ public class GameConfigProperties {
         /**
          * Код игры
          */
-        private int gameCode;
+        private Integer gameCode;
         /**
          * Уровни игры и их стоимости
          * ключ - номер сложности
          * значение - список стоимостей (ставок)
          */
-        private List<Mode> modes;
+        private List<Mode> modes = new ArrayList<>();
     }
 
 }
