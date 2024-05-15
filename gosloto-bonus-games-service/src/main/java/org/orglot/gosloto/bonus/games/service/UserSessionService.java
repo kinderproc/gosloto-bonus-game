@@ -37,19 +37,10 @@ public class UserSessionService {
                 sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
     }
 
-    public Mono<UserSession> findByUserIdAndPuzzleId(long userId, String puzzleItemId) {
-        return usersSessionsRepository.findByUserIdAndPuzzleId(userId, puzzleItemId);
-    }
-
-    public Mono<UserSession> findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price) {
-        return usersSessionsRepository.findByUserIdAndModeAndPrice(userId, mode, price);
-    }
-
     public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
                                                                     @NonNull Game gameType,
                                                                     @NonNull SessionState sessionState) {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
-
     }
 
     public Mono<UUID> createUserSession(UserSessionRedis rs, long ticketId) {
@@ -66,7 +57,7 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        Long scalePositionId, String puzzleItemId, Integer prize) {
+                                        String puzzleItemId, List<Integer> prize) {
         return usersSessionsRepository.createUserSession(UserSession.builder()
                 .uuid(newUUID)
                 .gameType(gameType)
@@ -75,7 +66,6 @@ public class UserSessionService {
                 .invoiceId(invoiceId)
                 .sapTransactionId(sapTransactionId)
                 .puzzleItemId(puzzleItemId)
-                .scalePositionId(scalePositionId)
                 .prize(prize)
                 .build());
     }
@@ -92,7 +82,7 @@ public class UserSessionService {
         return usersSessionsRepository.updateSessionState(uuid, SessionState.IN_PROGRESS);
     }
 
-    public Mono<Boolean> endUserSession(UUID uuid, Integer prize) {
+    public Mono<Boolean> endUserSession(UUID uuid, List<Integer> prize) {
         return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.COMPLETED);
     }
 

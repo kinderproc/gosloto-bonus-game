@@ -81,7 +81,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             map.put("bet", us.getBet());
             map.put("invoice_id", us.getInvoiceId());
             map.put("sap_transaction_id", us.getSapTransactionId());
-            map.put("prize", us.getPrize());
+            map.put("prize", us.getPrize().toString());
             int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, map);
             return res == 1 ? us.getUuid() : null;
         });
@@ -107,27 +107,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<UserSession> findByUserIdAndPuzzleId(long userId, String puzzleItemId) {
-        return Mono.fromCallable(() -> {
-            List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_PUZZLE_ITEM_ID,
-                    Map.of("user_id", userId, "puzzle_item_id", puzzleItemId),
-                    new UserSessionRowMapper());
-            return sessions.size() > 0 ? sessions.get(0) : null;
-        });
-    }
-
-    @Override
-    public Mono<UserSession> findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price) {
-        return Mono.fromCallable(() -> {
-            List<UserSession> sessions = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_MODE_AND_PRICE,
-                    Map.of("user_id", userId, "price", price, "mode", mode),
-                    new UserSessionRowMapper());
-            return sessions.size() > 0 ? sessions.get(0) : null;
-        });
-    }
-
-    @Override
-    public Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, Integer prize, SessionState sessionState) {
+    public Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, List<Integer> prize, SessionState sessionState) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
                     Map.of("session_state", sessionState.name(), "prize", prize, "uuid", uuid));

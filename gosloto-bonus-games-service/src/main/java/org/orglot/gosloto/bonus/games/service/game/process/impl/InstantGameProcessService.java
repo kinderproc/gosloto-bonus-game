@@ -18,9 +18,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
-import java.util.Objects;
 
-import static org.orglot.bonus.games.model.response.GameCompleteResult.PRIZE_NULL;
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
 @Slf4j
@@ -43,27 +41,22 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
         return Mono.just(userSession)
                 .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
                 .flatMap(session -> {
-                    Integer prize = session.getPrize();
+                    var prizeSum = userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
                     var reward = rewardService.getAndApplyRewards(userSession, mobile);
-
-                    if (Objects.isNull(prize)) {
-                        return Mono.just(GameCompleteResult.error(PRIZE_NULL));
-                    }
-
-                    if (prize > 0) {
+                    if (prizeSum > 0) {
                         return Mono.fromCallable(() ->
-                                        purchaseService.refillBonus(prize, session.getGameType(), mobile, userSession.getUuid()))
+                                        purchaseService.refillBonus(prizeSum, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->
                                         logRepository.log(new NewBonusGameSessionMessage(
-                                                session.getGameType(), null, prize,
+                                                session.getGameType(), null, prizeSum,
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
                                         .rewards(rewards)
-                                        .prize(prize)
+                                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()))
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
@@ -72,19 +65,19 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                         return userSessionService.endUserSession(session.getUuid())
                                 .doOnNext(endUserSession ->
                                         logRepository.log(new NewBonusGameSessionMessage(
-                                                session.getGameType(), null, prize,
+                                                session.getGameType(), null, prizeSum,
                                                 NewBonusGameSessionMessage.SessionState.COMPLETED
                                         ))
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
                                         .rewards(rewards)
-                                        .prize(prize)
+                                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()));
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .prize(userSession.getPrize())
+                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 )

@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.model.prize;
 
 import lombok.Data;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,5 +17,5 @@ public class PrizeCalculationConfig {
     /**
      * Список интервалов
      */
-    private List<Range> ranges;
+    private List<Range> ranges = new ArrayList<>();
 }

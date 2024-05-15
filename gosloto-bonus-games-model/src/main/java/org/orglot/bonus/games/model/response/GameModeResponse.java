@@ -24,5 +24,8 @@ public class GameModeResponse {
      * Список стоимостей данного режима и соответствующие им шкалы
      */
     private List<PriceAndScaleOfMode> priceAndScale = new ArrayList<>();
-
+    /**
+     * Русскоязычное описание режима
+     */
+    private String description;
 }

@@ -12,15 +12,12 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
-import org.orglot.bonus.games.model.response.config.AbstractGameConfig;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
-import org.orglot.gosloto.bonus.games.service.configs.GameConfigHandler;
-import org.orglot.gosloto.bonus.games.service.configs.impl.PuzzleGameConfigService;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.bonus.games.properties.Mode;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -31,10 +28,13 @@ import reactor.core.publisher.Mono;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import javax.annotation.PostConstruct;
 import javax.validation.constraints.NotNull;
 
 @Slf4j
@@ -42,16 +42,21 @@ import javax.validation.constraints.NotNull;
 @RequiredArgsConstructor
 public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
+    private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
 
     private final UserSessionService userSessionService;
-    private final UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
+    private final GameConfigProperties gameConfigProperties;
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
-    private final List<GameConfigHandler> gameConfigHandlers;
+    private final ModeGameConfigService modeGameConfigService;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
-    private final PuzzleGameConfigService puzzleGameConfigService;
     private final ScalePositionService scalePositionService;
     private final PrizeService prizeService;
+
+    @PostConstruct
+    private void initGameConfigMap() {
+        gameConfigMap.putAll(gameConfigProperties.getIndividual());
+    }
 
     @Deprecated
     public Flux<String> getAvailableBonusGames() {
@@ -76,36 +81,30 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .flatMap(userSession -> {
                     if (isUserSessionExpired(userSession)) {
                         return processExpiredUserSession(userSession.getUuid(),
-                                Game.valueOf(userSession.getGameType()),
-                                userSession.getUserId());
+                                Game.valueOf(userSession.getGameType()));
                     }
                     return processExistAndNotExpiredUserSession(userSession);
                 })
-                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType, userId)))
+                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType)))
                 .doOnError(error -> log.error("Error when getBonusGameConfigOrSessionUUID: {}", error.getMessage()));
     }
 
-    private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType, Long userId) {
-        return getGameConfig(Game.valueOf(gameType), userId).map(BonusGameConfigOrLastSession::buildWithGameConfig);
+    private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType) {
+        return modeGameConfigService.getGameConfig(Game.valueOf(gameType)).map(BonusGameConfigOrLastSession::buildWithGameConfig);
     }
 
-    private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, Game game, Long userId) {
+    private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, Game game) {
         return userSessionService.updateState(uuid, SessionState.EXPIRED)
-                .then(buildWithGameConfig(game.name(), userId));
+                .then(buildWithGameConfig(game.name()));
     }
 
     private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
-        if (puzzleGameConfigService.supportedGame(Game.valueOf(userSession.getGameType()))) {
-            return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), null, null, null,
-                    null));
-        } else {
-            var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-            var mode = Integer.parseInt(bet.get(BetDataService.MODE));
-            var price = Integer.parseInt(bet.get(BetDataService.PRICE));
-            return getScale(userSession.getGameType(), price)
-                    .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
-                            userSession.getPrize()));
-        }
+        var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+        var mode = Integer.parseInt(bet.get(BetDataService.MODE));
+        var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+        return getScale(userSession.getGameType(), price)
+                .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
+                        userSession.getPrize()));
     }
 
     private Mono<Map<String, String>> getScale(String gameType, Integer price) {
@@ -115,63 +114,23 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .doOnError(error -> log.error("Error when getScale: {}", error.getMessage()));
     }
 
-    /**
-     * Временное решение с хэндлерами далее для всех игр будет возвращаться только ModeTypeGameConfig
-     *
-     * @param gameType - тип игры
-     * @param userId - id пользователя
-     * @return возможные ставки игры
-     */
-    private Mono<AbstractGameConfig> getGameConfig(Game gameType, Long userId) {
-        return Mono.just(gameConfigHandlers)
-                .map(gameConfigHandlers -> gameConfigHandlers.stream()
-                        .filter(handler -> handler.supportedGame(gameType))
-                        .findFirst()
-                        .orElseThrow(() -> new RuntimeException("Game type is not supported" + gameType)))
-                .flatMap(handler -> handler.getGameConfig(gameType, userId));
-    }
-
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
         return Mono.defer(() -> {
                     var validate = validateGameBuy(gameBuy);
                     if (StringUtils.isNotBlank(validate)) {
                         return Mono.just(BonusGameBuyStatus.error(validate));
                     }
-
-                    //TODO старая логика
-                    if (Objects.nonNull(gameBuy.getNominalID())) {
-                        return getScaleWithItem(gameBuy)
-                                .flatMap(scalePositionWithPuzzleItem -> {
-                                    if (StringUtils.isBlank(scalePositionWithPuzzleItem.getPuzzleItemId())) {
-                                        return Mono.just(BonusGameBuyStatus.error("puzzle item is null"));
-                                    }
-                                    return userSessionService.findByUserIdAndPuzzleId(gameBuy.getUserId(),
-                                                    scalePositionWithPuzzleItem.getPuzzleItemId())
-                                            .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy,
-                                                    scalePositionWithPuzzleItem.getPrice(),
-                                                    scalePositionWithPuzzleItem.getNominalID(),
-                                                    scalePositionWithPuzzleItem.getPuzzleItemId())))
-                                            .doOnError(error -> log.error("Error when buyGame puzzle: {}",
-                                                    error.getMessage()));
-
-                                })
-                                .defaultIfEmpty(BonusGameBuyStatus.error("nominal not found"))
-                                .doOnError(error -> log.error("Error when buyGame puzzle: {}", error.getMessage()));
-                    } else {
-                        return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                                        Game.valueOf(gameBuy.getGameType()), SessionState.START)
-                                .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                                .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null, null)))
-                                .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
-                    }
+                    return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
+                                    Game.valueOf(gameBuy.getGameType()), SessionState.START)
+                            .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null)))
+                            .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
                 })
                 .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
     }
 
     public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
                                                                      @NotNull Integer price,
-                                                                     Long nominalID,
                                                                      String puzzleItemId) {
         var newUUID = UUID.randomUUID();
         return Mono.fromCallable(() ->
@@ -182,10 +141,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                         var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
                         var prize = prizeService.getPrize(Game.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
                         return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
-                                        consumePointsResponse.getSapTransactionId(), nominalID, puzzleItemId, prize)
+                                        consumePointsResponse.getSapTransactionId(), puzzleItemId, prize)
                                 .map(uuid -> {
-                                    logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize,
-                                            NewBonusGameSessionMessage.SessionState.CREATE));
+                                    logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
+                                            .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
                                     return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
                                 });
                     } else {
@@ -255,13 +214,6 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
     }
 
-    private Mono<ScalePositionWithPuzzleItem> getScaleWithItem(BonusGameBuy gameBuy) {
-        return userPuzzleItemRedisRepository.get(gameBuy.getUserId(), Game.valueOf(gameBuy.getGameType()))
-                .flatMap(scalePositionWithPuzzleItemList -> Mono.justOrEmpty(scalePositionWithPuzzleItemList.stream()
-                        .filter(sp -> sp.getNominalID().equals(gameBuy.getNominalID()))
-                        .findFirst()));
-    }
-
     private String validateGameBuy(BonusGameBuy gameBuy) {
         if (Objects.isNull(gameBuy.getGameType())) {
             return "game type required";
@@ -271,6 +223,19 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         }
         if (Objects.isNull(gameBuy.getNominalID()) && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
             return "mode required";
+        }
+        var gameModes = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
+                        .map(Mode::getId).toList();
+        var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
+                .filter(mode -> mode.getId().equals(gameBuy.getMode()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Mode not exist" + gameBuy))
+                .getPrice();
+        if (!gameModes.contains(gameBuy.getMode())) {
+            return "mode not found";
+        }
+        if (!gamePrice.equals(gameBuy.getPrice())) {
+            return "price not found";
         }
         if (Objects.isNull(gameBuy.getUserId())) {
             return "user required";
