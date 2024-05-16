@@ -25,11 +25,11 @@ message GetBonusGameConfigRequest {
   string gameType = 2;
 }
 
-message BonusGameConfigOrUserSessionResponse {
+message BonusGameConfigOrLastSessionResponse {
   NullableString sessionUUID = 1;
   NullableLastSession lastSession = 2;
   repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
-  GameConfig gameConfig = 4;
+  NullableGameConfig gameConfig = 4;
 }
 
 message NullableLastSession {
@@ -43,9 +43,17 @@ message LastSession {
   string sessionUUID = 1;
   NullableInt modeNumber = 2;
   NullableInt price = 3;
-  int32 prize = 4;
+  NullableIntegerList prizes = 4;
   map<string, string> scale = 5;
 }
+
+message NullableGameConfig {
+  oneof val {
+    GameConfig value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
 message GameConfig {
   string gameType = 1;
   repeated GameModeResponseGrpc modes = 2;
@@ -55,6 +63,7 @@ message GameConfig {
 message GameModeResponseGrpc {
   int32 modeNumber = 1;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 2;
+  NullableString description = 3;
 }
 
 message PriceAndScaleOfModeGrpc {
@@ -97,7 +106,7 @@ message BonusGamePlayRequest {
 message BonusGamePlayStatusGrpc {
   StatusGrpc status = 1;
   NullableString error = 2;
-  NullableInt prize = 3;
+  NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
   map<string, string> scale = 5;
 }
@@ -110,7 +119,7 @@ message BonusGameCompleteRequest {
 }
 
 message GameCompleteResultGrpc {
-  int32 prize = 1;
+  int32 totalPrize = 1;
   NullableString error = 2;
   StatusGrpc status = 3;
   NullableRewardsGrpc rewards = 4;
@@ -163,7 +172,7 @@ message BonusGameTransferStatusGrpc {
 service GrpcBonusGameService {
   rpc getActiveBonusGames(google.protobuf.Empty) returns (ActiveBonusGamesResponse);
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
-  rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrUserSessionResponse);
+  rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
   rpc play(BonusGamePlayRequest) returns (BonusGamePlayStatusGrpc);

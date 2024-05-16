@@ -1,8 +1,8 @@
 package org.orglot.bonus.games.model.response.config;
 
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 
 import java.util.List;
@@ -10,25 +10,18 @@ import java.util.List;
 /**
  * Модель конфигураций (для запуска) бонусной игры режимного типа (для актуальных игр)
  */
-@EqualsAndHashCode(callSuper = true)
-@Getter
-@Setter
-public class ModeTypeGameConfig extends AbstractGameConfig {
+@Data
+@AllArgsConstructor
+@RequiredArgsConstructor
+public class ModeTypeGameConfig {
 
     /**
-     * Уровни игры и их стоимости
-     * ключ - номер сложности
-     * значение - список стоимостей (ставок)
+     * Режимы игры и информация по режимам
      */
     private List<GameModeResponse> modes;
 
-    public ModeTypeGameConfig(List<GameModeResponse> modes, String gameType) {
-        super(gameType);
-        this.modes = modes;
-    }
-
-    public ModeTypeGameConfig() {
-        super();
-        this.modes = null;
-    }
+    /**
+     * Тип игры
+     */
+    private String gameType;
 }

@@ -28,11 +28,7 @@ public interface UsersSessionsRepository {
 
     Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId);
 
-    Mono<UserSession> findByUserIdAndPuzzleId(long userId, String puzzleItemId);
-
-    Mono<UserSession> findByUserIdAndModeAndPrice(long userId, Integer mode, Integer price);
-
-    Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, Integer prize, @NonNull SessionState sessionState);
+    Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState);
 
     Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId);
 

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -42,7 +43,7 @@ public class UserSession {
     /**
      * Выигрыш
      */
-    private Integer prize;
+    private List<Integer> prize;
 
     @Deprecated
     private Long scalePositionId;

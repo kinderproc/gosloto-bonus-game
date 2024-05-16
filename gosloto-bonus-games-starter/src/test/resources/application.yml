@@ -178,40 +178,43 @@ games-config:
       modes:
         -
           id: 1
-          prices: 9
+          price: 9
           randomPrizeId: 14
           randomRewardIds: 17
+          description: режим1
         -
           id: 2
-          prices: 27
+          price: 27
           randomPrizeId: 15
           randomRewardIds: 17
+          description: режим2
         -
           id: 3
-          prices: 81
+          price: 81
           randomPrizeId: 16
           randomRewardIds: 17
+          description: режим3
     superkuzmich:
       gameCode: 2
       modes:
         -
           id: 1
-          prices: 3
+          price: 3
           randomPrizeId: 1
           randomRewardIds: 17
         -
           id: 1
-          prices: 9
+          price: 9
           randomPrizeId: 2
           randomRewardIds: 17
         -
           id: 1
-          prices: 27
+          price: 27
           randomPrizeId: 3
           randomRewardIds: 17
         -
           id: 1
-          prices: 72
+          price: 72
           randomPrizeId: 4
           randomRewardIds: 17
     sweets_carnival:
@@ -219,22 +222,22 @@ games-config:
       modes:
         -
           id: 1
-          prices: 4
+          price: 4
           randomPrizeId: 5
           randomRewardIds: 17
         -
           id: 1
-          prices: 12
+          price: 12
           randomPrizeId: 6
           randomRewardIds: 17
         -
           id: 1
-          prices: 40
+          price: 40
           randomPrizeId: 7
           randomRewardIds: 17
         -
           id: 1
-          prices: 120
+          price: 120
           randomPrizeId: 8
           randomRewardIds: 17
     lucky_charge:
@@ -242,22 +245,22 @@ games-config:
       modes:
         -
           id: 1
-          prices: 3
+          price: 3
           randomPrizeId: 9
           randomRewardIds: 17
         -
           id: 1
-          prices: 9
+          price: 9
           randomPrizeId: 10
           randomRewardIds: 17
         -
           id: 1
-          prices: 30
+          price: 30
           randomPrizeId: 11
           randomRewardIds: 17
         -
           id: 1
-          prices: 90
+          price: 90
           randomPrizeId: 12
           randomRewardIds: 17
 

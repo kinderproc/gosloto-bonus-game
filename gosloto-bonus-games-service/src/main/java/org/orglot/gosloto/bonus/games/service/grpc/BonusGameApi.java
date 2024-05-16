@@ -11,7 +11,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrUserSessionResponse;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
@@ -58,10 +58,10 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGameConfigOrUserSessionResponse> getBonusGameConfig(GetBonusGameConfigRequest request) {
+    public Mono<BonusGameConfigOrLastSessionResponse> getBonusGameConfig(GetBonusGameConfigRequest request) {
         return reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(request.getGameType(), request.getUserId())
                 .map(GrpcMapper::toBonusGameConfigOrUserSessionResponse)
-                .switchIfEmpty(Mono.just(BonusGameConfigOrUserSessionResponse.getDefaultInstance()))
+                .switchIfEmpty(Mono.just(BonusGameConfigOrLastSessionResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getBonusGameConfig")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
     }

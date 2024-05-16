@@ -4,6 +4,7 @@ import lombok.Data;
 import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -12,5 +13,5 @@ import java.util.List;
 @ConfigurationProperties(prefix = "prize-calculation")
 @Data
 public class PrizeCalculationProperties {
-    private List<PrizeCalculationConfig> configs;
+    private List<PrizeCalculationConfig> configs = new ArrayList<>();
 }

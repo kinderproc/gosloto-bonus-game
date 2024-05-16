@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.properties;
 
 import lombok.Data;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,13 +17,17 @@ public class Mode {
     /**
      * Цена
      */
-    private List<Integer> prices;
+    private Integer price;
     /**
      * Идентификатор конфига для расчета приза
      */
-    private Integer randomPrizeId;
+    private List<Integer> randomPrizeIds = new ArrayList<>();
     /**
      * Идентификаторы конфиг для расчета наград (сколько идентификаторов - столько расчетов)
      */
-    private List<Integer> randomRewardIds;
+    private List<Integer> randomRewardIds = new ArrayList<>();
+    /**
+     * Русскоязычное описание режима
+     */
+    private String description;
 }
