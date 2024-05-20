@@ -83,10 +83,10 @@ public class UserSessionService {
     }
 
     public Mono<Boolean> endUserSession(UUID uuid, List<Integer> prize) {
-        return usersSessionsRepository.updatePrizeAndStateByUUID(uuid, prize, SessionState.COMPLETED);
+        return usersSessionsRepository.updatePrizeAndStateAndCompleteDateByUUID(uuid, prize, SessionState.COMPLETED);
     }
 
     public Mono<Boolean> endUserSession(UUID uuid) {
-        return usersSessionsRepository.updateSessionState(uuid, SessionState.COMPLETED);
+        return usersSessionsRepository.updateSessionStateAndCompleteDate(uuid, SessionState.COMPLETED);
     }
 }

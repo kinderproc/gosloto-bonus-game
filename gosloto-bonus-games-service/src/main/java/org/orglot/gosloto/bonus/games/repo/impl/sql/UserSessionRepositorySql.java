@@ -14,6 +14,10 @@ public final class UserSessionRepositorySql {
             update users_sessions SET session_state = :session_state WHERE uuid = :uuid
             """;
 
+    public static final String UPDATE_SESSION_STATE_AND_COMPLETE_DATE = """
+            update users_sessions SET session_state = :session_state,  complete_date = :complete_date WHERE uuid = :uuid
+            """;
+
     public static final String UPDATE_PUZZLE_ITEM_ID = """
             update users_sessions SET puzzle_item_id = :puzzle_item_id WHERE uuid = :uuid
             """;
@@ -40,7 +44,7 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String END_USER_SESSION = """
-            update users_sessions set session_state = :session_state, prize = :prize where uuid = :uuid
+            update users_sessions set session_state = :session_state, prize = :prize, complete_date = :complete_date where uuid = :uuid
             """;
 
 }

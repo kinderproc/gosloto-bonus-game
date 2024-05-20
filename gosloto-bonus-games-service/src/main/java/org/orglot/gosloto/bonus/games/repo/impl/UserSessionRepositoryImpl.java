@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,17 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE, Map.of("uuid", uuid,
                     "session_state", sessionState.name()));
+            return result > 0;
+        });
+    }
+
+    @Override
+    public Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NotNull SessionState sessionState) {
+        return Mono.fromCallable(() -> {
+            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE_AND_COMPLETE_DATE, Map.of(
+                    "uuid", uuid,
+                    "session_state", sessionState.name(),
+                    "complete_date", new Date()));
             return result > 0;
         });
     }
@@ -107,10 +119,13 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, List<Integer> prize, SessionState sessionState) {
+    public Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, SessionState sessionState) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
-                    Map.of("session_state", sessionState.name(), "prize", prize, "uuid", uuid));
+                    Map.of("session_state", sessionState.name(),
+                            "prize", prize,
+                            "uuid", uuid,
+                            "complete_date", new Date()));
             return result > 0;
         });
     }

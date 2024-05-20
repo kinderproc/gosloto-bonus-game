@@ -8,6 +8,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
+import javax.validation.constraints.NotNull;
 
 @Repository
 public interface UsersSessionsRepository {
@@ -22,13 +23,15 @@ public interface UsersSessionsRepository {
 
     Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
+    Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NotNull SessionState sessionState);
+
     Mono<UUID> createUserSession(UserSession userSession);
 
     Mono<UserSession> findByUUID(UUID uuid);
 
     Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId);
 
-    Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState);
+    Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState);
 
     Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId);
 
