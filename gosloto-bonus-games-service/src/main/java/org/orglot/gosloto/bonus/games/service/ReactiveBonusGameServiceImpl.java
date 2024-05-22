@@ -37,6 +37,8 @@ import java.util.UUID;
 import javax.annotation.PostConstruct;
 import javax.validation.constraints.NotNull;
 
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -191,6 +193,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .flatMap(userSession -> {
                     var game = Game.valueOf(userSession.getGameType());
+                    if (Objects.isNull(userSession.getPrize())) {
+                        log.warn("Prize is null for session uuid {}, set no win", sessionUUID);
+                        userSession.setPrize(List.of(NO_WIN));
+                    }
                     var handler = bonusGameProcessHandlers.stream()
                             .filter(h -> h.supportedGame(game))
                             .findFirst()
