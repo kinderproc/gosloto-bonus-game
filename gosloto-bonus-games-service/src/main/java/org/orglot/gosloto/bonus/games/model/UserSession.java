@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -32,17 +33,37 @@ public class UserSession {
     /**
      * номер билета
      */
+    @Deprecated
     private Long ticketId;
     /**
      * идентификатор элемента пазла
      */
+    @Deprecated
     private String puzzleItemId;
     /**
      * Выигрыш
      */
-    private Integer prize;
+    private List<Integer> prize;
 
+    @Deprecated
     private Long scalePositionId;
+    /**
+     * Ставка пользователя (json)
+     */
+    private String bet;
+
+    /**
+     * идентификатор инвойса
+     */
+    private Long invoiceId;
+    /**
+     * идентификатор транзакции в SAP
+     */
+    private String sapTransactionId;
+    /**
+     * Дополнительная награда
+     */
+    private String reward;
     /**
      * дата создания
      */

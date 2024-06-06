@@ -1,0 +1,256 @@
+package org.orglot.gosloto.bonus.games.service;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.gosloto.bonus.games.model.ScalePosition;
+import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
+import org.orglot.gosloto.bonus.games.properties.Mode;
+import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import javax.annotation.PostConstruct;
+import javax.validation.constraints.NotNull;
+
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
+    private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
+    private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
+
+    private final UserSessionService userSessionService;
+    private final GameConfigProperties gameConfigProperties;
+    private final LogRepository logRepository;
+    private final PurchaseService purchaseService;
+    private final ModeGameConfigService modeGameConfigService;
+    private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
+    private final ScalePositionService scalePositionService;
+    private final PrizeService prizeService;
+
+    @PostConstruct
+    private void initGameConfigMap() {
+        gameConfigMap.putAll(gameConfigProperties.getIndividual());
+    }
+
+    @Deprecated
+    public Flux<String> getAvailableBonusGames() {
+        return Flux.fromIterable(ACTIVE_GAMES).map(Enum::name);
+    }
+
+    public Flux<Game> getActiveBonusGames() {
+        return Flux.fromIterable(ACTIVE_GAMES);
+    }
+
+    /**
+     * Получение активной сессии пользователя по типу игры,
+     * в случае ее отсутствия - всех возможных ставок игры (режимов, доступных пазлов и т.п.)
+     *
+     * @param gameType - название игры
+     * @param userId   - идентификатор пользователя
+     * @return UUID активной сессии или возможные ставки игры
+     */
+    public Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
+        return userSessionService.findByUserIdAndGameTypeAndSessionStateNot(userId, Game.valueOf(gameType),
+                        List.of(SessionState.COMPLETED, SessionState.EXPIRED))
+                .flatMap(userSession -> {
+                    if (isUserSessionExpired(userSession)) {
+                        return processExpiredUserSession(userSession.getUuid(),
+                                Game.valueOf(userSession.getGameType()));
+                    }
+                    return processExistAndNotExpiredUserSession(userSession);
+                })
+                .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType)))
+                .doOnError(error -> log.error("Error when getBonusGameConfigOrSessionUUID: {}", error.getMessage()));
+    }
+
+    private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType) {
+        return modeGameConfigService.getGameConfig(Game.valueOf(gameType)).map(BonusGameConfigOrLastSession::buildWithGameConfig);
+    }
+
+    private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, Game game) {
+        return userSessionService.updateState(uuid, SessionState.EXPIRED)
+                .then(buildWithGameConfig(game.name()));
+    }
+
+    private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
+        var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+        var mode = Integer.parseInt(bet.get(BetDataService.MODE));
+        var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+        return getScale(userSession.getGameType(), price)
+                .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
+                        userSession.getPrize()));
+    }
+
+    private Mono<Map<String, String>> getScale(String gameType, Integer price) {
+        return scalePositionService.findByGameTypeAndPrice(Game.valueOf(gameType), price)
+                .map(ScalePosition::getScale)
+                .defaultIfEmpty(Map.of())
+                .doOnError(error -> log.error("Error when getScale: {}", error.getMessage()));
+    }
+
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        return Mono.defer(() -> {
+                    var validate = validateGameBuy(gameBuy);
+                    if (StringUtils.isNotBlank(validate)) {
+                        return Mono.just(BonusGameBuyStatus.error(validate));
+                    }
+                    return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
+                                    Game.valueOf(gameBuy.getGameType()), SessionState.START)
+                            .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null)))
+                            .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
+                })
+                .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
+    }
+
+    public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
+                                                                     @NotNull Integer price,
+                                                                     String puzzleItemId) {
+        var newUUID = UUID.randomUUID();
+        return Mono.fromCallable(() ->
+                        purchaseService.consumePoints(gameBuy.getMobile(), Game.valueOf(gameBuy.getGameType()), price, newUUID))
+                .flatMap(consumePointsResponse -> {
+                    if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
+                        //TODO вынести в общую схему логики BetData
+                        var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
+                        var prize = prizeService.getPrize(Game.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
+                        return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
+                                        consumePointsResponse.getSapTransactionId(), puzzleItemId, prize)
+                                .map(uuid -> {
+                                    logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
+                                            .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
+                                    return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
+                                });
+                    } else {
+                        return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
+                    }
+                })
+                .defaultIfEmpty(BonusGameBuyStatus.error(null))
+                .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
+    }
+
+    @Deprecated
+    public Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId) {
+        return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+                .map(userSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, userSession.getUuid()))
+                .defaultIfEmpty(BonusGameBuyStatus.error("session not found"))
+                .doOnError(error -> log.error("Error when buyStatus: {}", error.getMessage()));
+    }
+
+    private Mono<BonusGamePlayStatus> play(UserSession session) {
+        return switch (session.getSessionState()) {
+            case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
+            case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+            case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+            default -> userSessionService.playUserSession(session.getUuid())
+                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        };
+    }
+
+    public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
+        return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+                .doOnRequest(req -> log.debug("sessionUUID {}, userId {}", sessionUUID, userId))
+                .flatMap(this::play)
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
+    }
+
+    public Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
+        return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+                .flatMap(this::play)
+                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
+    }
+
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
+        log.debug("completeBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin);
+        return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+                .flatMap(userSession -> {
+                    var game = Game.valueOf(userSession.getGameType());
+                    if (Objects.isNull(userSession.getPrize())) {
+                        log.warn("Prize is null for session uuid {}, set no win", sessionUUID);
+                        userSession.setPrize(List.of(NO_WIN));
+                    }
+                    var handler = bonusGameProcessHandlers.stream()
+                            .filter(h -> h.supportedGame(game))
+                            .findFirst()
+                            .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+                    return handler.completeBonusGame(userSession, isWin, mobile);
+                })
+                .defaultIfEmpty(GameCompleteResult.error("session not found"))
+                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+    }
+
+    @Deprecated
+    public Mono<BonusGameTransferStatus> transferStatus(UUID uuid, Long userId) {
+        return userSessionService.findByUUID(uuid)
+                .map(userSession -> {
+                    if (!userSession.getUserId().equals(userId)) {
+                        return new BonusGameTransferStatus(PurchaseStatus.ERROR, "user");
+                    }
+                    return new BonusGameTransferStatus(PurchaseStatus.SUCCESS);
+                })
+                .defaultIfEmpty(new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found"))
+                .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
+    }
+
+    private String validateGameBuy(BonusGameBuy gameBuy) {
+        if (Objects.isNull(gameBuy.getGameType())) {
+            return "game type required";
+        }
+        if (Objects.isNull(gameBuy.getMobile())) {
+            return "mobile required";
+        }
+        if (Objects.isNull(gameBuy.getNominalID()) && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
+            return "mode required";
+        }
+        var gameModes = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
+                        .map(Mode::getId).toList();
+        var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
+                .filter(mode -> mode.getId().equals(gameBuy.getMode()))
+                .map(Mode::getPrice).toList();
+        if (!gameModes.contains(gameBuy.getMode())) {
+            return "mode not found";
+        }
+        if (!gamePrice.contains(gameBuy.getPrice())) {
+            return "price not found";
+        }
+        if (Objects.isNull(gameBuy.getUserId())) {
+            return "user required";
+        }
+        return null;
+    }
+
+    private Boolean isUserSessionExpired(UserSession userSession) {
+        return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
+                .plusDays(30)
+                .isBefore(LocalDateTime.now());
+    }
+
+}

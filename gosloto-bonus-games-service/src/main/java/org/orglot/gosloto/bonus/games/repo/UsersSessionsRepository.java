@@ -1,30 +1,35 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import lombok.NonNull;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface UsersSessionsRepository {
 
-  UserSession findByGameTypeAndSessionState(long userId,
-                                            @NonNull Game gameType,
-                                            @NonNull SessionState sessionState);
+    Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
+                                                             @NonNull String gameType,
+                                                             @NonNull String sessionState);
 
-  void updateSessionState(UUID uuid, @NonNull SessionState sessionState);
+    Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                                @NonNull String gameType,
+                                                                @NonNull List<String> sessionStates);
 
-  UUID createUserSession(UserSession userSession);
+    Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState);
 
-  long updateUserSessionTicket(UUID uuid, long ticketId);
+    Mono<UUID> createUserSession(UserSession userSession);
 
-  UserSession findByUUID(UUID uuid);
+    Mono<UserSession> findByUUID(UUID uuid);
 
-  UserSession findByUserIdAndPuzzleId(long userId, String puzzleItemId);
+    Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId);
 
-  void endUserSession(UUID uuid, Integer prize);
+    Mono<Boolean> updatePrizeAndStateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState);
+
+    Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId);
 
 }

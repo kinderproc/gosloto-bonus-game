@@ -1,56 +1,44 @@
 package org.orglot.gosloto.bonus.games.service;
 
-import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.gosloto.bonus.games.model.Game;
-import org.orglot.gosloto.game.GameType;
-import org.orglot.gosloto.game.betdata.BetData;
-import org.orglot.gosloto.game.betdata.BetType;
-import org.orglot.gosloto.game.games.instant.SimpleInstantBetData;
-import org.orglot.gosloto.game.games.instant.extra.TochnoExtra;
-import org.springframework.stereotype.Service;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.bonus.games.exception.BetParseException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.HashMap;
+import java.util.Map;
 
-@Service
+@Slf4j
+@UtilityClass
 public class BetDataService {
-    private static final List<TochnoExtra.SerialType> SWEETS_CARNIVAL_EXTRA = List.of(TochnoExtra.SerialType.L, TochnoExtra.SerialType.M,
-            TochnoExtra.SerialType.N, TochnoExtra.SerialType.O);
-    private static final List<TochnoExtra.SerialType> LUCKY_CHARGE_EXTRA = List.of(TochnoExtra.SerialType.P, TochnoExtra.SerialType.Q,
-            TochnoExtra.SerialType.R, TochnoExtra.SerialType.S);
+    public static final TypeReference<HashMap<String, String>> BET_DATA_TYPE_REF = new TypeReference<HashMap<String, String>>() { };
 
-    public List<BetData> getBetData(BonusGameBuy gameBuy, Integer price) {
-        List<BetData> bets = new ArrayList<>();
-        Game game = Game.valueOf(gameBuy.getGameType());
-        BetData betData = null;
-        if (Game.SWEETS_CARNIVAL.equals(game)) {
-            // Карнавал сладостей — TOCHNO_BONUS / tochno_bonus
-            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO, getExtra(game, price));
-        } else if (Game.LUCKY_CHARGE.equals(game)) {
-            // Заряд удачи — TOCHNO_BONUS / tochno_bonus
-            betData = new SimpleInstantBetData(GameType.TOCHNO_BONUS, BetType.AUTO, getExtra(game, price));
+    public static final String PRICE = "price";
+    public static final String MODE = "mode";
+
+    public static final ObjectMapper mapper = new ObjectMapper();
+
+    public static String toJsonBetData(Integer mode, Integer price) {
+        Map<String, String> bet = new HashMap<>();
+        bet.put(MODE, mode.toString());
+        bet.put(PRICE, price.toString());
+        try {
+            return mapper.writeValueAsString(bet);
+        } catch (JsonProcessingException e) {
+            log.error("Error when parse bet to json: mode {}, price {}", mode, price);
+            throw new BetParseException();
         }
-        // else if (Game.TREASURE_ISLAND.equals(game)) {
-        //     // Остров сокровищ — MINESWEEPER_BONUS / sapper_bonus
-        //     MinesweeperExtra.SerialType st = MinesweeperExtra.SerialType.S1;
-        //     betData = new SimpleInstantBetData(GameType.MINESWEEPER_BONUS, BetType.AUTO, new MinesweeperExtra(st));
-        // }
-        if (betData != null) {
-            bets.add(betData);
-        }
-        return bets;
     }
 
-    private TochnoExtra getExtra(Game game, Integer price) {
-        return switch (game) {
-            case SWEETS_CARNIVAL -> SWEETS_CARNIVAL_EXTRA.stream()
-                    .filter(s -> Objects.equals(price, s.getBonusPrice()))
-                    .findFirst().map(TochnoExtra::new).orElse(null);
-            case LUCKY_CHARGE -> LUCKY_CHARGE_EXTRA.stream()
-                    .filter(s -> Objects.equals(price, s.getBonusPrice()))
-                    .findFirst().map(TochnoExtra::new).orElse(null);
-            default -> throw new IllegalStateException("Unexpected value: " + game);
-        };
+    public static <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
+        try {
+            return mapper.readValue(betData, typeRef);
+        } catch (JsonProcessingException e) {
+            log.error("Error when parse bet from json: betdata {}", betData);
+            throw new BetParseException();
+        }
     }
+
 }

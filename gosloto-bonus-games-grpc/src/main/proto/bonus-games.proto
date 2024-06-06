@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+option java_package = "org.orglot.gosloto.bonus.games.grpc";
+option java_multiple_files = true;
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "gosloto-games-model.proto";
+
+message AvailableBonusGamesResponse {
+  NullableStringList bonusGamesList = 1;
+}
+
+message GameTypeResponseGrpc {
+  string gameName = 1;
+  int32 code = 2;
+}
+
+message ActiveBonusGamesResponse {
+  repeated GameTypeResponseGrpc games = 1;
+}
+
+message GetBonusGameConfigRequest {
+  int64 userId = 1;
+  string gameType = 2;
+}
+
+message BonusGameConfigOrLastSessionResponse {
+  NullableString sessionUUID = 1;
+  NullableLastSession lastSession = 2;
+  repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
+  NullableGameConfig gameConfig = 4;
+}
+
+message NullableLastSession {
+  oneof val {
+    LastSession value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message LastSession {
+  string sessionUUID = 1;
+  NullableInt modeNumber = 2;
+  NullableInt price = 3;
+  NullableIntegerList prizes = 4;
+  map<string, string> scale = 5;
+}
+
+message NullableGameConfig {
+  oneof val {
+    GameConfig value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message GameConfig {
+  string gameType = 1;
+  repeated GameModeResponseGrpc modes = 2;
+  repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
+}
+
+message GameModeResponseGrpc {
+  int32 modeNumber = 1;
+  repeated PriceAndScaleOfModeGrpc priceAndScale = 2;
+  NullableString description = 3;
+}
+
+message PriceAndScaleOfModeGrpc {
+  int32 price = 1;
+  map<string, string> scale = 2;
+}
+
+message BonusGameBuyRequest {
+  int64 userId = 1;
+  string mobile = 2;
+  string gameType = 3;
+  NullableLong nominalID = 4;
+  NullableInt mode = 5;
+  NullableInt price = 6;
+}
+
+message BonusGameBuyStatusGrpc {
+  StatusGrpc status = 1;
+  NullableString error = 2;
+  NullableString sessionUUID = 3;
+}
+
+enum StatusGrpc {
+    WAITING = 0;
+    IN_PROGRESS = 1;
+    SUCCESS = 2;
+    ERROR = 3;
+}
+
+message BonusGameBuyStatusRequest {
+  int64 userId = 1;
+  string uuid = 2;
+}
+
+message BonusGamePlayRequest {
+  int64 userId = 1;
+  string uuid = 2;
+}
+
+message BonusGamePlayStatusGrpc {
+  StatusGrpc status = 1;
+  NullableString error = 2;
+  NullableIntegerList prizes = 3;
+  NullableString sessionUUID = 4;
+  map<string, string> scale = 5;
+}
+
+message BonusGameCompleteRequest {
+  int64 userId = 1;
+  string uuid = 2;
+  NullableBoolean isWin = 3;
+  string mobile = 4;
+}
+
+message GameCompleteResultGrpc {
+  int32 totalPrize = 1;
+  NullableString error = 2;
+  StatusGrpc status = 3;
+  NullableRewardsGrpc rewards = 4;
+}
+
+message NullableRewardsGrpc {
+  oneof val {
+    RewardsGrpc rewards = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message RewardsGrpc {
+  repeated RewardGrpc reward = 1;
+}
+
+message RewardGrpc {
+  string id = 1;
+  string url = 2;
+  NullableInt value = 3;
+}
+
+message GetUserCollectionRequest {
+  int64 userId = 1;
+}
+
+message GetUserCollectionResponse {
+  repeated GetUserCollectionElement GetUserCollectionElements = 1;
+}
+
+message GetUserCollectionElement {
+  google.protobuf.Timestamp createDate = 1;
+  int64 puzzleID = 2;
+  string puzzleURL = 3;
+  string gameType = 4;
+  repeated BonusGameCollectionItem puzzleItems = 5;
+}
+
+message BonusGameCollectionItem {
+  string id = 1;
+  string url = 2;
+}
+
+message BonusGameTransferStatusGrpc {
+  StatusGrpc status = 1;
+  NullableString error = 2;
+}
+
+
+service GrpcBonusGameService {
+  rpc getActiveBonusGames(google.protobuf.Empty) returns (ActiveBonusGamesResponse);
+  rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
+  rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
+  rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
+  rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
+  rpc play(BonusGamePlayRequest) returns (BonusGamePlayStatusGrpc);
+  rpc playStatus(BonusGamePlayRequest) returns(BonusGamePlayStatusGrpc);
+  rpc complete(BonusGameCompleteRequest) returns(GameCompleteResultGrpc);
+  rpc getUserCollection(GetUserCollectionRequest) returns(GetUserCollectionResponse);
+  rpc transferStatus(BonusGamePlayRequest) returns(BonusGameTransferStatusGrpc);
+}

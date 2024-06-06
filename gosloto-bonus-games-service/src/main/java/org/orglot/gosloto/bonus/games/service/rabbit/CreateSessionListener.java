@@ -11,6 +11,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.orglot.gosloto.mq.message.MqObjectMessageListener;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -25,11 +26,11 @@ public class CreateSessionListener implements MqObjectMessageListener<CreateSess
     public void onMessage(CreateSessionMessage message) {
         log.info("onMessage: message={}", message);
         try {
-            if (message.getSessionUuid() != null) {
+            if (Objects.nonNull(message.getSessionUuid())) {
                 UserSessionRedis userSessionRedis = userSessionRedisRepository.get(message.getUserId(),
                         UUID.fromString(message.getSessionUuid()));
-                if (userSessionRedis != null) {
-                    if (userSessionService.findByUUID(userSessionRedis.getUuid()) == null) {
+                if (Objects.nonNull(userSessionRedis)) {
+                    if (Objects.isNull(userSessionService.findByUUID(userSessionRedis.getUuid()))) {
                         userSessionService.createUserSession(userSessionRedis, message.getTicketId());
                         logRepository.log(new NewBonusGameSessionMessage(userSessionRedis.getGameType(),
                                 userSessionRedis.getPrice(), null, NewBonusGameSessionMessage.SessionState.CREATE));

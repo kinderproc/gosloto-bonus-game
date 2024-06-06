@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.27.11</version>
+        <version>1.0.27.12</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -64,6 +64,22 @@
                     <groupId>io.projectreactor.netty</groupId>
                     <artifactId>reactor-netty</artifactId>
                 </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-global-model-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-global-configs-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-tracing-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.projectreactor.netty</groupId>
+                    <artifactId>reactor-netty-http</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
@@ -73,54 +89,19 @@
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
-            <artifactId>gosloto-ticket-client</artifactId>
-            <version>1.0.48.3</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.orglot</groupId>
-                    <artifactId>gosloto-payout-models</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.orglot</groupId>
-                    <artifactId>gosloto-app-model</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>net.devh</groupId>
-                    <artifactId>grpc-server-spring-boot-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>net.devh</groupId>
-                    <artifactId>grpc-client-spring-boot-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.orglot</groupId>
-                    <artifactId>gosloto-tracing-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>io.swagger</groupId>
-                    <artifactId>swagger-annotations</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>gosloto-bonus-client</artifactId>
+            <version>1.0.18.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-cache-starter</artifactId>
-            <version>1.0.1.2</version>
+            <version>1.0.2.0</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
             <version>${project.parent.version}</version>
             <scope>compile</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.orglot</groupId>
-            <artifactId>gosloto-purchase-client</artifactId>
-            <version>1.0.15.4</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
@@ -139,27 +120,18 @@
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
-            <artifactId>gosloto-payout-client</artifactId>
-            <version>1.0.25.2</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.orglot</groupId>
-                    <artifactId>gosloto-tracing-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>net.devh</groupId>
-                    <artifactId>grpc-server-spring-boot-starter</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>net.devh</groupId>
-                    <artifactId>grpc-client-spring-boot-starter</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>gosloto-log</artifactId>
+            <version>STLT-12151-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
-            <artifactId>gosloto-log</artifactId>
-            <version>STLT-12151-SNAPSHOT</version>
+            <artifactId>gosloto-grpc-starter</artifactId>
+            <version>1.0.2.5</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.13.0</version>
         </dependency>
     </dependencies>
 </project>

@@ -11,6 +11,7 @@ import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
@@ -26,39 +27,48 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
     /**
      * limit - минимальное кол-во (51) для того чтобы точно получить итемы из 3 разных пазлов
+     *
      * @param userId
      * @param game
      * @return
      */
     @Override
-    public List<PuzzleItem> findAllByUserNotUsed(Long userId, Game game) {
-        return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserNotCompleted,
+    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, Game game) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
                 Map.of("user_id", userId,
                         "game_type", game.name()),
-                new PuzzleItemRowMapper());
+                new PuzzleItemRowMapper()));
+
+    }
+
+    /**
+     * limit - минимальное кол-во (51) для того чтобы точно получить итемы из 3 разных пазлов
+     * @param userId
+     * @return
+     */
+    @Override
+    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_NOT_COMPLETED,
+                Map.of("user_id", userId),
+                new PuzzleItemRowMapper()));
     }
 
     @Override
-    public List<PuzzleItemWithSessionCreateDate> findAllByUserCompleted(Long userId) {
-            return namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.findAllByUserCompleted,
-                    Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
-                    new PuzzleItemWithSessionCreateDateRowMapper());
+    public Mono<List<PuzzleItemWithSessionCreateDate>> findAllByUserCompleted(Long userId) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_COMPLETED,
+                Map.of("user_id", userId, "session_state", List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name())),
+                new PuzzleItemWithSessionCreateDateRowMapper()));
     }
 
     @Override
-    public void save(PuzzleItem puzzleItem) {
-        namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.save,
-                Map.of("puzzle_item_id", puzzleItem.getPuzzleItemId(),
-                        "puzzle_id", puzzleItem.getPuzzleId(),
-                        "url", puzzleItem.getUrl()
-                ));
+    public Mono<Void> save(PuzzleItem puzzleItem) {
+        return Mono.fromCallable(() -> {
+            namedParameterJdbcTemplate.update(PuzzleItemRepositorySql.SAVE,
+                    Map.of("puzzle_item_id", puzzleItem.getPuzzleItemId(),
+                            "puzzle_id", puzzleItem.getPuzzleId(),
+                            "url", puzzleItem.getUrl()
+                    ));
+            return null;
+        });
     }
-
-    @Override
-    public PuzzleItem findById(String id) {
-        return namedParameterJdbcTemplate.queryForObject(PuzzleItemRepositorySql.findById,
-                Map.of("puzzle_item_id", id),
-                new PuzzleItemRowMapper());
-    }
-
 }

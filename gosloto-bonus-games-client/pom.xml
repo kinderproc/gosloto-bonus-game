@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.0.27.11</version>
+        <version>1.0.27.12</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-client</artifactId>
@@ -17,11 +17,27 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-rest-starter</artifactId>
             <version>1.0.4.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.projectreactor.netty</groupId>
+                    <artifactId>reactor-netty-http</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-games-model</artifactId>
             <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-bonus-games-grpc</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-grpc-client-starter</artifactId>
+            <version>1.0.3.0</version>
         </dependency>
     </dependencies>
 

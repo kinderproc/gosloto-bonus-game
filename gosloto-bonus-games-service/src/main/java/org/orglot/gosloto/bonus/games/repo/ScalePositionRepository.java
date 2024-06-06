@@ -3,15 +3,18 @@ package org.orglot.gosloto.bonus.games.repo;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
 @Repository
 public interface ScalePositionRepository {
 
-    List<ScalePosition> findByGameType(Game gameType);
+    Mono<List<ScalePosition>> findByGameType(Game gameType);
 
-    ScalePosition findById(Long id);
+    Mono<ScalePosition> findById(Long id);
 
-    int save(ScalePosition scalePosition);
+    Mono<ScalePosition> findByGameTypeAndPrice(String gameType, Integer price);
+
+    Mono<Integer> save(ScalePosition scalePosition);
 }

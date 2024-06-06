@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+option java_package = "org.orglot.gosloto.bonus.games.grpc.scale.positions";
+option java_multiple_files = true;
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "gosloto-games-model.proto";
+
+message GetScalePositionsEnrichedPuzzleItemRequest {
+  string gameType = 1;
+  int64 userId = 2;
+}
+
+message ScalePositionsEnrichedPuzzleItemGrpc {
+  string gameType = 1;
+  repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 2;
+}
+
+message GetAllScalePositionsEnrichedPuzzleItemRequest {
+  int64 userId = 1;
+}
+
+message AllScalePositionsEnrichedPuzzleItemGrpc {
+ repeated ScalePositionsEnrichedPuzzleItemGrpc items = 1;
+}
+
+service GrpcScalePositionService {
+  rpc getScalePositionsEnrichedPuzzleItem(GetScalePositionsEnrichedPuzzleItemRequest) returns (ScalePositionsEnrichedPuzzleItemGrpc);
+  rpc getAllScalePositionsEnrichedPuzzleItem(GetAllScalePositionsEnrichedPuzzleItemRequest) returns (AllScalePositionsEnrichedPuzzleItemGrpc);
+}
