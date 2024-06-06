@@ -37,6 +37,8 @@ import java.util.UUID;
 import javax.annotation.PostConstruct;
 import javax.validation.constraints.NotNull;
 
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -191,6 +193,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .flatMap(userSession -> {
                     var game = Game.valueOf(userSession.getGameType());
+                    if (Objects.isNull(userSession.getPrize())) {
+                        log.warn("Prize is null for session uuid {}, set no win", sessionUUID);
+                        userSession.setPrize(List.of(NO_WIN));
+                    }
                     var handler = bonusGameProcessHandlers.stream()
                             .filter(h -> h.supportedGame(game))
                             .findFirst()
@@ -228,13 +234,11 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                         .map(Mode::getId).toList();
         var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(gameBuy.getMode()))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Mode not exist" + gameBuy))
-                .getPrice();
+                .map(Mode::getPrice).toList();
         if (!gameModes.contains(gameBuy.getMode())) {
             return "mode not found";
         }
-        if (!gamePrice.equals(gameBuy.getPrice())) {
+        if (!gamePrice.contains(gameBuy.getPrice())) {
             return "price not found";
         }
         if (Objects.isNull(gameBuy.getUserId())) {

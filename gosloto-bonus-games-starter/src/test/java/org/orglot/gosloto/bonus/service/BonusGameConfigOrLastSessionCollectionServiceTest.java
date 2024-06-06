@@ -156,7 +156,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
     @Test
     public void prizeCalculationProperties_hasIntervalEnd() {
-        prizeCalculationProperties.getConfigs().forEach(config -> {
+        prizeCalculationProperties.getConfigs().stream().forEach(config -> {
             List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
             ranges.stream().forEach(range -> assertNotNull(range.getIntervalBegin()));
         });
