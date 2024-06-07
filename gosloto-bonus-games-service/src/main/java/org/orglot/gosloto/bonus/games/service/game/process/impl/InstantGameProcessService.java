@@ -3,9 +3,9 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
@@ -32,8 +32,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final RewardService rewardService;
 
     @Override
-    public boolean supportedGame(Game game) {
-        return List.of(Game.SUPERKUZMICH, Game.LUCKY_CHARGE, Game.SWEETS_CARNIVAL).contains(game);
+    public boolean supportedGame(BonusGameType game) {
+        return List.of(BonusGameType.SUPERKUZMICH, BonusGameType.LUCKY_CHARGE, BonusGameType.SWEETS_CARNIVAL).contains(game);
     }
 
     @Override

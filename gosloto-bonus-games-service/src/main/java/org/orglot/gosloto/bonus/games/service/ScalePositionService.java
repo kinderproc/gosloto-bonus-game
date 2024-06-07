@@ -2,10 +2,10 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
@@ -36,12 +36,12 @@ public class ScalePositionService {
      * @return список позиций шкалы с подобранным элементом пазла для конкретной игры
      */
     public Mono<ScalePositionsEnrichedPuzzleItem> getScalePositionsEnrichedPuzzleItem(String gameType, Long userId) {
-        return scalePositionRepository.findByGameType(Game.valueOf(gameType))
+        return scalePositionRepository.findByGameType(BonusGameType.valueOf(gameType))
                 .map(scalePositions -> scalePositions.stream()
                         .sorted(Comparator.comparingInt(ScalePosition::getPrice)).toList())
                 .flatMap(scalePositions -> toScalePositionWithPuzzleItemList(scalePositions, userId, gameType))
                 .map(scalePositionWithPuzzleItemList -> {
-                    userPuzzleItemRedisRepository.save(userId, Game.valueOf(gameType), scalePositionWithPuzzleItemList);
+                    userPuzzleItemRedisRepository.save(userId, BonusGameType.valueOf(gameType), scalePositionWithPuzzleItemList);
                     return ScalePositionsEnrichedPuzzleItem.builder()
                             .gameType(gameType)
                             .scalePositionWithPuzzleItemList(scalePositionWithPuzzleItemList)
@@ -52,7 +52,7 @@ public class ScalePositionService {
 
     private Mono<List<ScalePositionWithPuzzleItem>> toScalePositionWithPuzzleItemList(List<ScalePosition> scalePositions, Long userId,
                                                                                       String gameType) {
-        return puzzleItemService.getItemsForScale(userId, Game.valueOf(gameType))
+        return puzzleItemService.getItemsForScale(userId, BonusGameType.valueOf(gameType))
                 .map(itemsForScale -> {
                     List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList = new ArrayList<>();
                     for (ScalePosition scalePosition : scalePositions) {
@@ -69,7 +69,7 @@ public class ScalePositionService {
     public Mono<AllScalePositionsEnrichedPuzzleItem> getAllScalePositionsEnrichedPuzzleItem(long userId) {
         return Mono.defer(() -> {
             AllScalePositionsEnrichedPuzzleItem list = new AllScalePositionsEnrichedPuzzleItem(new ArrayList<>());
-            for (Game game : Game.values()) {
+            for (BonusGameType game : BonusGameType.values()) {
                 list.getItems().add(this.getScalePositionsEnrichedPuzzleItem(game.name(), userId).block());
             }
             return Mono.just(list);
@@ -84,7 +84,7 @@ public class ScalePositionService {
         return scalePositionRepository.findById(scalePositionId);
     }
 
-    public Mono<ScalePosition> findByGameTypeAndPrice(Game game, Integer price) {
+    public Mono<ScalePosition> findByGameTypeAndPrice(BonusGameType game, Integer price) {
         return scalePositionRepository.findByGameTypeAndPrice(game.name(), price);
     }
 

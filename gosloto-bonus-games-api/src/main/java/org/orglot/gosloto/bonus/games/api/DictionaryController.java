@@ -1,8 +1,8 @@
 package org.orglot.gosloto.bonus.games.api;
 
 import lombok.RequiredArgsConstructor;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.NominalScale;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.service.DictionaryService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +25,7 @@ public class DictionaryController {
     @PostMapping(
             value = "/dictionary/puzzle",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Long> upload(@RequestParam("gameType") Game game,
+    public ResponseEntity<Long> upload(@RequestParam("gameType") BonusGameType game,
                        @RequestPart(value = "picture") MultipartFile picture) {
         return ResponseEntity.ok(dictionaryService.uploadPuzzle(game, picture));
     }

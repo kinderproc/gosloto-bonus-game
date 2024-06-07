@@ -2,9 +2,9 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
@@ -94,7 +94,7 @@ public class PrizeService {
      * @param price цена
      * @return количество бонусных баллов
      */
-    public List<Integer> getPrize(Game game, Integer modeNumber, Integer price) {
+    public List<Integer> getPrize(BonusGameType game, Integer modeNumber, Integer price) {
        var prizeRandomIds = getRandomIds(game, modeNumber, price, true);
 
         if (Objects.isNull(prizeRandomIds)) {
@@ -116,7 +116,7 @@ public class PrizeService {
         }).collect(Collectors.toList());
     }
 
-    public List<Reward> getRewards(Game game, Integer modeNumber, Integer price) {
+    public List<Reward> getRewards(BonusGameType game, Integer modeNumber, Integer price) {
         var rewardRandomIds = getRandomIds(game, modeNumber, price, false);
 
         if (Objects.isNull(rewardRandomIds)) {
@@ -147,7 +147,7 @@ public class PrizeService {
         };
     }
 
-    private List<Integer> getRandomIds(Game game, Integer modeNumber, Integer price, boolean isPrize) {
+    private List<Integer> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
         var modeData = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrice().equals(price))
                 .findFirst()

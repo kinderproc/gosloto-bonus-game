@@ -1,7 +1,7 @@
 package org.orglot.gosloto.bonus.games.service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
@@ -30,7 +30,7 @@ public class PuzzleItemService {
                 .map(Integer::valueOf).collect(Collectors.toList())));
     }
 
-    public Mono<Map<Integer, PuzzleItem>> getItemsForScale(Long userId, Game game) {
+    public Mono<Map<Integer, PuzzleItem>> getItemsForScale(Long userId, BonusGameType game) {
         return puzzleItemRepository.findAllByUserNotUsed(userId, game)
                 .map(possiblePuzzleItems -> {
                     var puzzleItemList = new ArrayList<>(possiblePuzzleItems);

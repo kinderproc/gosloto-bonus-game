@@ -3,7 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
@@ -31,14 +31,14 @@ public class UserSessionService {
     }
 
     public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
-                                                                       @NonNull Game gameType,
+                                                                       @NonNull BonusGameType gameType,
                                                                        @NonNull List<SessionState> sessionStates) {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
                 sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
     }
 
     public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
-                                                                    @NonNull Game gameType,
+                                                                    @NonNull BonusGameType gameType,
                                                                     @NonNull SessionState sessionState) {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
     }

@@ -2,9 +2,9 @@ package org.orglot.gosloto.bonus.games.repo.redis;
 
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
 import org.orglot.gosloto.bonus.games.config.cache.redis.properties.RedisProps;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Repository;
@@ -32,15 +32,15 @@ public class UserPuzzleItemRedisRepository {
         log.info("init: keyName={}, ttl={}", properties.getKeyPrefix(), properties.getTtl());
     }
 
-    public void save(Long userId, Game game, List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList) {
+    public void save(Long userId, BonusGameType game, List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList) {
         scalePositionCache.opsForValue().set(resolveKey(userId, game), scalePositionWithPuzzleItemList, Duration.ofDays(30)).subscribe();
     }
 
-    public Mono<List<ScalePositionWithPuzzleItem>> get(Long userId, Game game) {
+    public Mono<List<ScalePositionWithPuzzleItem>> get(Long userId, BonusGameType game) {
         return scalePositionCache.opsForValue().get(resolveKey(userId, game));
     }
 
-    private String resolveKey(long userId, @NonNull Game gameType) {
+    private String resolveKey(long userId, @NonNull BonusGameType gameType) {
         return properties.getKeyPrefix() + userId + "-" + gameType.name();
     }
 }

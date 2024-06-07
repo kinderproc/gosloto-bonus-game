@@ -1,6 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.ScalePositionRowMapper;
@@ -24,7 +24,7 @@ public class ScalePositionRepositoryImpl implements ScalePositionRepository {
     }
 
     @Override
-    public Mono<List<ScalePosition>> findByGameType(Game gameType) {
+    public Mono<List<ScalePosition>> findByGameType(BonusGameType gameType) {
         return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(ScalePositionRepositorySql.FIND_BY_GAME_TYPE,
                 Map.of("game_type", gameType.name()),
                 new ScalePositionRowMapper()));

@@ -3,9 +3,9 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
@@ -35,8 +35,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final RewardService rewardService;
 
     @Override
-    public boolean supportedGame(@NotNull Game game) {
-        return List.of(Game.MINESWEEPER).contains(game);
+    public boolean supportedGame(@NotNull BonusGameType game) {
+        return List.of(BonusGameType.MINESWEEPER).contains(game);
     }
 
     @Override

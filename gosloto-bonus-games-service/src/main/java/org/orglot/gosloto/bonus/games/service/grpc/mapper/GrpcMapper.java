@@ -4,6 +4,7 @@ import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -47,7 +48,6 @@ import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc
 import org.orglot.gosloto.bonus.games.grpc.model.StringList;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.util.CollectionUtils;
 
 import java.sql.Date;
@@ -82,7 +82,7 @@ public class GrpcMapper {
         return NullableString.newBuilder().setValue(string).build();
     }
 
-    public static GameTypeResponseGrpc toGameTypeResponseGrpc(Game game) {
+    public static GameTypeResponseGrpc toGameTypeResponseGrpc(BonusGameType game) {
         return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
     }
 

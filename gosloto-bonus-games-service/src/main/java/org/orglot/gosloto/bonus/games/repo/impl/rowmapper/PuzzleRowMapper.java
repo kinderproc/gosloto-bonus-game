@@ -1,6 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -15,7 +15,7 @@ public class PuzzleRowMapper implements RowMapper<Puzzle> {
     public Puzzle mapRow(ResultSet rs, int rowNum) throws SQLException {
         Puzzle puzzle = new Puzzle();
         puzzle.setId(rs.getLong("id"));
-        puzzle.setGameType(Game.valueOf(rs.getString("game_type")));
+        puzzle.setGameType(BonusGameType.valueOf(rs.getString("game_type")));
         puzzle.setUrl(rs.getString("url"));
         return puzzle;
     }
