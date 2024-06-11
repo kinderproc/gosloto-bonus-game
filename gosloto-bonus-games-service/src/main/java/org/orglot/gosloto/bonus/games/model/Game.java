@@ -12,7 +12,8 @@ public enum Game {
     LUCKY_CHARGE("Заряд удачи", 4, true),
     TREASURE_ISLAND("Остров сокровищ", 5, false),
     MINESWEEPER("Сапер", 1, true),
-    SUPERKUZMICH("Кузьмич", 2, true);
+    SUPERKUZMICH("Кузьмич", 2, true),
+    PLINKO("Плинко", 6, true);
 
     private String name;
     private Integer code;
