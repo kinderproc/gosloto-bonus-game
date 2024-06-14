@@ -15,6 +15,10 @@ public class PrizeCalculationConfig {
      */
     private Integer id;
     /**
+     * Верхний диапазон вероятности
+     */
+    private Integer rangeLimit;
+    /**
      * Список интервалов
      */
     private List<Range> ranges = new ArrayList<>();
