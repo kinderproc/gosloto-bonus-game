@@ -182,6 +182,8 @@ public class GrpcMapper {
                         NullableBoolean.newBuilder().setValue(bonusGameEnd.getIsWin()).build() :
                         NullableBoolean.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .setMobile(bonusGameEnd.getMobile())
+                .setAvscore(bonusGameEnd.getAvscore())
+                .setScore(bonusGameEnd.getScore())
                 .build();
     }
 

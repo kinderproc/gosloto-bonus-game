@@ -21,6 +21,13 @@ public class BonusGameService {
 
     private final GameConfigProperties gameConfigProperties;
 
+    public boolean hasScale(String gameType, Integer price) {
+        return gameConfigProperties.getIndividual().get(gameType.toLowerCase(Locale.ROOT)).getModes().stream()
+                .filter(mode -> price.equals(mode.getPrice()))
+                .map(Mode::getScale)
+                .anyMatch(Objects::nonNull);
+    }
+
     public Map<Integer, Integer> getScale(String gameType, Integer price) {
         return gameConfigProperties.getIndividual().get(gameType.toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> price.equals(mode.getPrice()))

@@ -15,6 +15,10 @@ public interface BonusGameProcessHandler {
      */
     boolean supportedGame(Game game);
 
-    Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile);
+    Mono<GameCompleteResult> completeBonusGame(UserSession userSession,
+                                               Boolean isWin,
+                                               int score,
+                                               int avscore,
+                                               String mobile);
 
 }
