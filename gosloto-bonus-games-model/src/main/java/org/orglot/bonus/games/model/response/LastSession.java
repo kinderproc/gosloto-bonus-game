@@ -36,6 +36,6 @@ public class LastSession {
     /**
      * Шкала для игры, соответствующая цене (из конфига)
      */
-    private Map<String, String> scale;
+    private Map<Integer, Integer> scale;
 
 }
