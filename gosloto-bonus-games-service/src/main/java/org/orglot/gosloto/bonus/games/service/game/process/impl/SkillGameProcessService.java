@@ -100,6 +100,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
             } else {
                 prizeSum = (score / avscore >= 1) ? prizeSum : NO_WIN;
             }
+        } else {
+            prizeSum = isWin ? prizeSum : NO_WIN;
         }
         return prizeSum;
     }
