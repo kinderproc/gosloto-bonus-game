@@ -5,7 +5,6 @@ import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
@@ -15,8 +14,6 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
-import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
@@ -43,10 +40,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
-import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.StringList;
-import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
-import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.util.CollectionUtils;
 
@@ -117,12 +111,6 @@ public class GrpcMapper {
                                     .build())
                             .build());
         }
-        if (Objects.nonNull(response.getScalePositionWithPuzzleItemList())) {
-            bonusGameConfigOrLastSessionResponse
-                    .addAllScalePositionWithPuzzleItemList(
-                            toScalePositionWithPuzzleItemGrpc(response.getScalePositionWithPuzzleItemList())
-                    );
-        }
         return bonusGameConfigOrLastSessionResponse.build();
     }
 
@@ -162,14 +150,6 @@ public class GrpcMapper {
                         .putAllScale(priceAndScaleOfMode.getScale())
                         .build())
                 .collect(Collectors.toList());
-    }
-
-    public static List<ScalePositionWithPuzzleItemGrpc> toScalePositionWithPuzzleItemGrpc(List<ScalePositionWithPuzzleItem> response) {
-        return response.stream()
-                .map(item -> ScalePositionWithPuzzleItemGrpc.newBuilder().setPuzzleItemId(item.getPuzzleItemId())
-                        .setNominalId(item.getNominalID()).setPrice(item.getPrice()).setUrl(item.getUrl()).build())
-                .collect(Collectors.toList());
-
     }
 
     public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequest request) {
@@ -318,45 +298,4 @@ public class GrpcMapper {
         return bonusGameTransferStatusGrpc.build();
     }
 
-    public static ScalePositionsEnrichedPuzzleItemGrpc toScalePositionsEnrichedPuzzleItemGrpc(ScalePositionsEnrichedPuzzleItem item) {
-        if (Objects.isNull(item)) {
-            return ScalePositionsEnrichedPuzzleItemGrpc.getDefaultInstance();
-        }
-        var scalePositionsEnrichedPuzzleItemGrpc = ScalePositionsEnrichedPuzzleItemGrpc.newBuilder();
-        if (Objects.nonNull(item.getGameType())) {
-            scalePositionsEnrichedPuzzleItemGrpc.setGameType(item.getGameType());
-        }
-        if (Objects.nonNull(item.getScalePositionWithPuzzleItemList())) {
-            scalePositionsEnrichedPuzzleItemGrpc.addAllScalePositionWithPuzzleItemList(
-                    toScalePositionWithPuzzleItemGrpc(item.getScalePositionWithPuzzleItemList())
-            );
-        }
-        return scalePositionsEnrichedPuzzleItemGrpc.build();
-    }
-
-    public static AllScalePositionsEnrichedPuzzleItemGrpc toAllScalePositionsEnrichedPuzzleItemGrpc(
-            AllScalePositionsEnrichedPuzzleItem allScalePositionsEnrichedPuzzleItem) {
-        if (Objects.isNull(allScalePositionsEnrichedPuzzleItem)) {
-            return AllScalePositionsEnrichedPuzzleItemGrpc.getDefaultInstance();
-        }
-        var allScalePositionsEnrichedPuzzleItemGrpc =
-                AllScalePositionsEnrichedPuzzleItemGrpc.newBuilder();
-        if (Objects.nonNull(allScalePositionsEnrichedPuzzleItem.getItems())) {
-            allScalePositionsEnrichedPuzzleItemGrpc.addAllItems(
-                    toScalePositionsEnrichedPuzzleItemGrpcList(allScalePositionsEnrichedPuzzleItem.getItems())
-            );
-        }
-        return allScalePositionsEnrichedPuzzleItemGrpc.build();
-    }
-
-    public static List<ScalePositionsEnrichedPuzzleItemGrpc> toScalePositionsEnrichedPuzzleItemGrpcList(
-            List<ScalePositionsEnrichedPuzzleItem> items) {
-        return items.stream()
-                .map(item -> ScalePositionsEnrichedPuzzleItemGrpc.newBuilder()
-                        .setGameType(item.getGameType())
-                        .addAllScalePositionWithPuzzleItemList(toScalePositionWithPuzzleItemGrpc(item.getScalePositionWithPuzzleItemList()))
-                        .build()
-                )
-                .collect(Collectors.toList());
-    }
 }

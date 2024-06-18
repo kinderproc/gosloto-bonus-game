@@ -14,24 +14,22 @@ import org.orglot.gosloto.bonus.client.BonusServiceClient;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
-import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
-import org.orglot.gosloto.bonus.games.repo.ScalePositionRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
 import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
+import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
-import org.orglot.gosloto.bonus.games.service.ScalePositionService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
@@ -52,8 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        GameConfigProperties.class, PrizeCalculationProperties.class, ScalePositionService.class, UserSessionService.class,
-        PurchaseService.class, PrizeService.class, ModeGameConfigService.class})
+        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
+        ModeGameConfigService.class, BonusGameService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -69,8 +67,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     PrizeCalculationProperties prizeCalculationProperties;
     @Autowired
     ModeGameConfigService modeGameConfigService;
-    @Autowired
-    ScalePositionService scalePositionService;
+
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean
@@ -79,8 +76,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     UsersSessionsRepository usersSessionsRepository;
     @MockBean
     SiteSettings siteSettings;
-    @MockBean
-    ScalePositionRepository scalePositionRepository;
     @MockBean
     UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
     @MockBean
@@ -138,8 +133,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType,
                 List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name()))).thenReturn(Mono.empty());
-        Mockito.when(scalePositionRepository.findByGameTypeAndPrice(Mockito.any(), Mockito.anyInt()))
-                .thenReturn(Mono.just(ScalePosition.builder().scale(Map.of()).build()));
 
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).description("режим1")
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(9).scale(Map.of()).build())).build(),
@@ -160,7 +153,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
             List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
             ranges.stream().forEach(range -> assertNotNull(range.getIntervalBegin()));
         });
-
     }
 
 }

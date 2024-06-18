@@ -44,7 +44,7 @@ message LastSession {
   NullableInt modeNumber = 2;
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
-  map<string, string> scale = 5;
+  map<int32, int32> scale = 5;
 }
 
 message NullableGameConfig {
@@ -68,7 +68,7 @@ message GameModeResponseGrpc {
 
 message PriceAndScaleOfModeGrpc {
   int32 price = 1;
-  map<string, string> scale = 2;
+  map<int32, int32> scale = 2;
 }
 
 message BonusGameBuyRequest {
@@ -108,7 +108,7 @@ message BonusGamePlayStatusGrpc {
   NullableString error = 2;
   NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
-  map<string, string> scale = 5;
+  map<int32, int32> scale = 5;
 }
 
 message BonusGameCompleteRequest {
@@ -167,7 +167,6 @@ message BonusGameTransferStatusGrpc {
   StatusGrpc status = 1;
   NullableString error = 2;
 }
-
 
 service GrpcBonusGameService {
   rpc getActiveBonusGames(google.protobuf.Empty) returns (ActiveBonusGamesResponse);

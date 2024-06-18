@@ -6,7 +6,6 @@ import lombok.experimental.UtilityClass;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
-import org.orglot.bonus.games.model.response.AllScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
@@ -20,8 +19,6 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.bonus.games.model.response.ScalePositionWithPuzzleItem;
-import org.orglot.bonus.games.model.response.ScalePositionsEnrichedPuzzleItem;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
@@ -42,9 +39,6 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
-import org.orglot.gosloto.bonus.games.grpc.model.ScalePositionWithPuzzleItemGrpc;
-import org.orglot.gosloto.bonus.games.grpc.scale.positions.AllScalePositionsEnrichedPuzzleItemGrpc;
-import org.orglot.gosloto.bonus.games.grpc.scale.positions.ScalePositionsEnrichedPuzzleItemGrpc;
 
 import java.sql.Date;
 import java.time.Instant;
@@ -70,8 +64,6 @@ public class GrpcMapper {
                                 toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
                         .scale(response.getLastSession().getValue().getScaleMap())
                         .build() : null)
-                .scalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListCount() > 0 ?
-                        GrpcMapper.toScalePositionWithPuzzleItemList(response.getScalePositionWithPuzzleItemListList()) : null)
                 .build();
     }
 
@@ -106,17 +98,6 @@ public class GrpcMapper {
                         .scale(priceAndScaleOfModeGrpc.getScaleMap())
                         .build()
                 )
-                .collect(Collectors.toList());
-    }
-
-    public List<ScalePositionWithPuzzleItem> toScalePositionWithPuzzleItemList(List<ScalePositionWithPuzzleItemGrpc> items) {
-        return items.stream()
-                .map(item -> ScalePositionWithPuzzleItem.builder()
-                        .url(item.getUrl())
-                        .price(item.getPrice())
-                        .nominalID(item.getNominalId())
-                        .puzzleItemId(item.getPuzzleItemId())
-                        .build())
                 .collect(Collectors.toList());
     }
 
@@ -235,30 +216,4 @@ public class GrpcMapper {
                 .build();
     }
 
-    public static ScalePositionsEnrichedPuzzleItem toScalePositionsEnrichedPuzzleItem(ScalePositionsEnrichedPuzzleItemGrpc grpc) {
-        return ScalePositionsEnrichedPuzzleItem.builder()
-                .gameType(grpc.getGameType())
-                .scalePositionWithPuzzleItemList(
-                        GrpcMapper.toScalePositionWithPuzzleItemList(grpc.getScalePositionWithPuzzleItemListList())
-                )
-                .build();
-    }
-
-    public static AllScalePositionsEnrichedPuzzleItem toAllScalePositionsEnrichedPuzzleItem(AllScalePositionsEnrichedPuzzleItemGrpc grpc) {
-        return AllScalePositionsEnrichedPuzzleItem.builder()
-                .items(toScalePositionsEnrichedPuzzleItemList(grpc.getItemsList()))
-                .build();
-    }
-
-    public static List<ScalePositionsEnrichedPuzzleItem> toScalePositionsEnrichedPuzzleItemList(
-            List<ScalePositionsEnrichedPuzzleItemGrpc> items) {
-        return items.stream()
-                .map(item -> ScalePositionsEnrichedPuzzleItem.builder()
-                        .scalePositionWithPuzzleItemList(
-                                GrpcMapper.toScalePositionWithPuzzleItemList(item.getScalePositionWithPuzzleItemListList())
-                        )
-                        .gameType(item.getGameType())
-                        .build())
-                .collect(Collectors.toList());
-    }
 }

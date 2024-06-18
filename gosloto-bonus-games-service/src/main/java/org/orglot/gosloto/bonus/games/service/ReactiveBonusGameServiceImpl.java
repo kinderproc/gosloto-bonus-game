@@ -13,7 +13,6 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.model.Game;
-import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
@@ -52,15 +51,14 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final PurchaseService purchaseService;
     private final ModeGameConfigService modeGameConfigService;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
-    private final ScalePositionService scalePositionService;
     private final PrizeService prizeService;
+    private final BonusGameService bonusGameService;
 
     @PostConstruct
     private void initGameConfigMap() {
         gameConfigMap.putAll(gameConfigProperties.getIndividual());
     }
 
-    @Deprecated
     public Flux<String> getAvailableBonusGames() {
         return Flux.fromIterable(ACTIVE_GAMES).map(Enum::name);
     }
@@ -104,16 +102,9 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
         var mode = Integer.parseInt(bet.get(BetDataService.MODE));
         var price = Integer.parseInt(bet.get(BetDataService.PRICE));
-        return getScale(userSession.getGameType(), price)
-                .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
+        var scale = bonusGameService.getScale(userSession.getGameType(), price);
+        return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
                         userSession.getPrize()));
-    }
-
-    private Mono<Map<String, String>> getScale(String gameType, Integer price) {
-        return scalePositionService.findByGameTypeAndPrice(Game.valueOf(gameType), price)
-                .map(ScalePosition::getScale)
-                .defaultIfEmpty(Map.of())
-                .doOnError(error -> log.error("Error when getScale: {}", error.getMessage()));
     }
 
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
