@@ -13,9 +13,8 @@ import reactor.core.publisher.Mono;
 import java.util.UUID;
 
 public interface ReactiveBonusGameService {
-    Flux<String> getAvailableBonusGames();
 
-    Flux<Game> getActiveBonusGames();
+    Flux<Game> getAvailableBonusGames();
 
     Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId);
 

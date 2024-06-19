@@ -3,7 +3,6 @@ package org.orglot.gosloto.bonus.games.client.operations.main;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
-import org.orglot.bonus.games.model.response.ActiveBonusGames;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -17,10 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface BonusGameOperations {
-    @Deprecated
     Mono<AvailableBonusGames> getAvailableBonusGames();
-
-    Mono<ActiveBonusGames> getActiveBonusGames();
 
     Mono<BonusGameConfigOrLastSession> getBonusGameConfig(long userId, String gameType);
 

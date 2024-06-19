@@ -7,16 +7,12 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 import "gosloto-games-model.proto";
 
-message AvailableBonusGamesResponse {
-  NullableStringList bonusGamesList = 1;
-}
-
 message GameTypeResponseGrpc {
-  string gameName = 1;
-  int32 code = 2;
+  string gameType = 1;
+  bool visible = 2;
 }
 
-message ActiveBonusGamesResponse {
+message AvailableBonusGamesResponse {
   repeated GameTypeResponseGrpc games = 1;
 }
 
@@ -170,7 +166,6 @@ message BonusGameTransferStatusGrpc {
 
 
 service GrpcBonusGameService {
-  rpc getActiveBonusGames(google.protobuf.Empty) returns (ActiveBonusGamesResponse);
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);

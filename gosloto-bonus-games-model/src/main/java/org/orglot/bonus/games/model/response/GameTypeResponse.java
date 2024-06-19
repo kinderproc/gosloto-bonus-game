@@ -16,9 +16,9 @@ public class GameTypeResponse {
     /**
      * Наименование игры
      */
-    private String gameName;
+    private String gameType;
     /**
-     * Код игры
+     * Активна ли игра
      */
-    private Integer code;
+    private boolean visible;
 }

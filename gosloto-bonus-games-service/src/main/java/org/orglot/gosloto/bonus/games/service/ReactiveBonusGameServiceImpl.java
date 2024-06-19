@@ -43,7 +43,7 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @Service
 @RequiredArgsConstructor
 public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
-    private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
+    private static final List<Game> AVAILABLE_GAMES = Arrays.stream(Game.values()).toList();
     private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
 
     private final UserSessionService userSessionService;
@@ -60,13 +60,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         gameConfigMap.putAll(gameConfigProperties.getIndividual());
     }
 
-    @Deprecated
-    public Flux<String> getAvailableBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES).map(Enum::name);
-    }
-
-    public Flux<Game> getActiveBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES);
+    public Flux<Game> getAvailableBonusGames() {
+        return Flux.fromIterable(AVAILABLE_GAMES);
     }
 
     /**
