@@ -32,6 +32,7 @@ public class ModeGameConfigService {
                 .collectList()
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
+
     private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
         var scale = List.of(PriceAndScaleOfMode.builder()
                 .price(price)

@@ -7,7 +7,6 @@ import org.orglot.bonus.games.model.response.PrizeType;
  * Данные об интервале
  */
 @Data
-
 public class Range {
 
     private static final Integer DEFAULT_COUNT = 1;

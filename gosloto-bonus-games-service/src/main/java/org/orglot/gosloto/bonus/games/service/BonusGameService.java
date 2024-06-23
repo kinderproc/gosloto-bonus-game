@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.properties.Mode;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class BonusGameService {
                 .orElse(Map.of());
     }
 
-    public List<Mode> getModes(Game game) {
+    public List<Mode> getModes(BonusGameType game) {
         return gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes();
     }
 
