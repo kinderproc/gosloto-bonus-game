@@ -39,13 +39,10 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
-import org.orglot.gosloto.bonus.games.grpc.model.StringList;
 import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.util.CollectionUtils;
 
 import java.sql.Date;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -55,29 +52,8 @@ import java.util.stream.Collectors;
 @UtilityClass
 public class GrpcMapper {
 
-    public static NullableStringList toNullableStringList(List<String> strings) {
-        List<NullableString> stringList = new ArrayList<>();
-        if (CollectionUtils.isEmpty(strings)) {
-            return NullableStringList.newBuilder().setNull(NullValue.NULL_VALUE).build();
-        }
-        strings.forEach(string -> stringList.add(Objects.isNull(string) ?
-                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
-                toNullableString(string)));
-
-        return NullableStringList.newBuilder()
-                .setData(StringList.newBuilder().addAllData(stringList).build())
-                .build();
-    }
-
-    public static NullableString toNullableString(String string) {
-        if (Objects.isNull(string)) {
-            return NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
-        }
-        return NullableString.newBuilder().setValue(string).build();
-    }
-
     public static GameTypeResponseGrpc toGameTypeResponseGrpc(Game game) {
-        return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
+        return GameTypeResponseGrpc.newBuilder().setGameType(game.name()).setVisible(game.isActive()).build();
     }
 
     public static BonusGameConfigOrLastSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
