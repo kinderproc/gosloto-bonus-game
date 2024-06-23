@@ -7,16 +7,12 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 import "gosloto-games-model.proto";
 
-message AvailableBonusGamesResponse {
-  NullableStringList bonusGamesList = 1;
-}
-
 message GameTypeResponseGrpc {
-  string gameName = 1;
-  int32 code = 2;
+  string gameType = 1;
+  bool visible = 2;
 }
 
-message ActiveBonusGamesResponse {
+message AvailableBonusGamesResponse {
   repeated GameTypeResponseGrpc games = 1;
 }
 
@@ -44,7 +40,7 @@ message LastSession {
   NullableInt modeNumber = 2;
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
-  map<string, string> scale = 5;
+  map<int32, int32> scale = 5;
 }
 
 message NullableGameConfig {
@@ -68,7 +64,7 @@ message GameModeResponseGrpc {
 
 message PriceAndScaleOfModeGrpc {
   int32 price = 1;
-  map<string, string> scale = 2;
+  map<int32, int32> scale = 2;
 }
 
 message BonusGameBuyRequest {
@@ -108,7 +104,7 @@ message BonusGamePlayStatusGrpc {
   NullableString error = 2;
   NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
-  map<string, string> scale = 5;
+  map<int32, int32> scale = 5;
 }
 
 message BonusGameCompleteRequest {
@@ -168,9 +164,7 @@ message BonusGameTransferStatusGrpc {
   NullableString error = 2;
 }
 
-
 service GrpcBonusGameService {
-  rpc getActiveBonusGames(google.protobuf.Empty) returns (ActiveBonusGamesResponse);
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);

@@ -3,10 +3,8 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.NominalScale;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
@@ -16,14 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DictionaryService {
-    private final ScalePositionService scalePositionService;
     private final FilesFeignClient filesFeignClient;
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
@@ -53,9 +48,4 @@ public class DictionaryService {
         }
     }
 
-    public void uploadNominalScale(NominalScale nominalScale) {
-        Map<String, String> scale = nominalScale.getScale().stream()
-                .collect(Collectors.toMap(s -> s.getMark().toString(), s -> s.getPrice().toString()));
-        scalePositionService.save(new ScalePosition(nominalScale.getGameType(), nominalScale.getPrice(), scale)).subscribe();
-    }
 }

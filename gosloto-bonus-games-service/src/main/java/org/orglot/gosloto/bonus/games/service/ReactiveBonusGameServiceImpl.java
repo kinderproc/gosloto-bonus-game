@@ -13,7 +13,6 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.gosloto.bonus.games.model.ScalePosition;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
@@ -37,11 +36,13 @@ import java.util.UUID;
 import javax.annotation.PostConstruct;
 import javax.validation.constraints.NotNull;
 
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
-    private static final List<BonusGameType> ACTIVE_GAMES = Arrays.stream(BonusGameType.values()).filter(BonusGameType::isActive).toList();
+    private static final List<BonusGameType> AVAILABLE_GAMES = Arrays.stream(BonusGameType.values()).toList();
     private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
 
     private final UserSessionService userSessionService;
@@ -50,21 +51,16 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final PurchaseService purchaseService;
     private final ModeGameConfigService modeGameConfigService;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
-    private final ScalePositionService scalePositionService;
     private final PrizeService prizeService;
+    private final BonusGameService bonusGameService;
 
     @PostConstruct
     private void initGameConfigMap() {
         gameConfigMap.putAll(gameConfigProperties.getIndividual());
     }
 
-    @Deprecated
-    public Flux<String> getAvailableBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES).map(Enum::name);
-    }
-
-    public Flux<BonusGameType> getActiveBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES);
+    public Flux<BonusGameType> getAvailableBonusGames() {
+        return Flux.fromIterable(AVAILABLE_GAMES);
     }
 
     /**
@@ -102,16 +98,9 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
         var mode = Integer.parseInt(bet.get(BetDataService.MODE));
         var price = Integer.parseInt(bet.get(BetDataService.PRICE));
-        return getScale(userSession.getGameType(), price)
-                .map(scale -> BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
+        var scale = bonusGameService.getScale(userSession.getGameType(), price);
+        return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
                         userSession.getPrize()));
-    }
-
-    private Mono<Map<String, String>> getScale(String gameType, Integer price) {
-        return scalePositionService.findByGameTypeAndPrice(BonusGameType.valueOf(gameType), price)
-                .map(ScalePosition::getScale)
-                .defaultIfEmpty(Map.of())
-                .doOnError(error -> log.error("Error when getScale: {}", error.getMessage()));
     }
 
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -191,6 +180,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .flatMap(userSession -> {
                     var game = BonusGameType.valueOf(userSession.getGameType());
+                    if (Objects.isNull(userSession.getPrize())) {
+                        log.warn("Prize is null for session uuid {}, set no win", sessionUUID);
+                        userSession.setPrize(List.of(NO_WIN));
+                    }
                     var handler = bonusGameProcessHandlers.stream()
                             .filter(h -> h.supportedGame(game))
                             .findFirst()
@@ -228,13 +221,11 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                         .map(Mode::getId).toList();
         var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(gameBuy.getMode()))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Mode not exist" + gameBuy))
-                .getPrice();
+                .map(Mode::getPrice).toList();
         if (!gameModes.contains(gameBuy.getMode())) {
             return "mode not found";
         }
-        if (!gamePrice.equals(gameBuy.getPrice())) {
+        if (!gamePrice.contains(gameBuy.getPrice())) {
             return "price not found";
         }
         if (Objects.isNull(gameBuy.getUserId())) {

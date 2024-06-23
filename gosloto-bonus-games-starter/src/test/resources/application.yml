@@ -266,186 +266,136 @@ games-config:
 
 prize-calculation:
   configs:
-    -
-      id: 1
+    - id: 1
       ranges:
-        -
+        - count: 6
           interval-end: 3000
           prize-type: BONUS
-          count: 6
-    -
-      id: 2
+    - id: 2
       ranges:
-        -
+        - count: 18
           interval-end: 3000
           prize-type: BONUS
-          count: 18
-    -
-      id: 3
+    - id: 3
       ranges:
-        -
+        - count: 54
           interval-end: 3000
           prize-type: BONUS
-          count: 54
-    -
-      id: 4
+    - id: 4
       ranges:
-        -
+        - count: 144
           interval-end: 3000
           prize-type: BONUS
-          count: 144
-    -
-      id: 5
+    - id: 5
       ranges:
-        -
+        - count: 4
           interval-end: 5000
           prize-type: BONUS
-          count: 4
-        -
+        - count: 12
           interval-end: 5500
           prize-type: BONUS
-          count: 12
-        -
+        - count: 20
           interval-end: 5600
           prize-type: BONUS
-          count: 20
-    -
-      id: 6
+    - id: 6
       ranges:
-        -
+        - count: 12
           interval-end: 5000
           prize-type: BONUS
-          count: 12
-        -
+        - count: 36
           interval-end: 5500
           prize-type: BONUS
-          count: 36
-        -
+        - count: 60
           interval-end: 5600
           prize-type: BONUS
-          count: 60
-    -
-      id: 7
+    - id: 7
       ranges:
-        -
+        - count: 40
           interval-end: 5000
           prize-type: BONUS
-          count: 40
-        -
+        - count: 120
           interval-end: 5500
           prize-type: BONUS
-          count: 120
-        -
+        - count: 200
           interval-end: 5600
           prize-type: BONUS
-          count: 200
-    -
-      id: 8
+    - id: 8
       ranges:
-        -
+        - count: 120
           interval-end: 5000
           prize-type: BONUS
-          count: 120
-        -
+        - count: 360
           interval-end: 5500
           prize-type: BONUS
-          count: 360
-        -
+        - count: 600
           interval-end: 5600
           prize-type: BONUS
-          count: 600
-    -
-      id: 9
+    - id: 9
       ranges:
-        -
+        - count: 3
           interval-end: 5000
           prize-type: BONUS
-          count: 3
-        -
+        - count: 9
           interval-end: 5500
           prize-type: BONUS
-          count: 9
-        -
+        - count: 15
           interval-end: 5600
           prize-type: BONUS
-          count: 15
-    -
-      id: 10
+    - id: 10
       ranges:
-        -
+        - count: 9
           interval-end: 5000
           prize-type: BONUS
-          count: 9
-        -
+        - count: 27
           interval-end: 5500
           prize-type: BONUS
-          count: 27
-        -
+        - count: 45
           interval-end: 5600
           prize-type: BONUS
-          count: 45
-    -
-      id: 11
+    - id: 11
       ranges:
-        -
+        - count: 30
           interval-end: 5000
           prize-type: BONUS
-          count: 30
-        -
+        - count: 90
           interval-end: 5500
           prize-type: BONUS
-          count: 90
-        -
+        - count: 150
           interval-end: 5600
           prize-type: BONUS
-          count: 150
-    -
-      id: 12
+    - id: 12
       ranges:
-        -
+        - count: 90
           interval-end: 5000
           prize-type: BONUS
-          count: 90
-        -
+        - count: 270
           interval-end: 5500
           prize-type: BONUS
-          count: 270
-        -
+        - count: 450
           interval-end: 5600
           prize-type: BONUS
-          count: 450
-    -
-      id: 13
+    - id: 13
       ranges:
-        -
+        - count: 3
           interval-end: 10000
           prize-type: BONUS
-          count: 3
-    -
-      id: 14
+    - id: 14
       ranges:
-        -
+        - count: 9
           interval-end: 10000
           prize-type: BONUS
-          count: 9
-    -
-      id: 15
+    - id: 15
       ranges:
-        -
+        - count: 27
           interval-end: 10000
           prize-type: BONUS
-          count: 27
-    -
-      id: 16
+    - id: 16
       ranges:
-        -
+        - count: 81
           interval-end: 10000
           prize-type: BONUS
-          count: 81
-    -
-      id: 17
+    - id: 17
       ranges:
-        -
+        - count: 1
           interval-end: 10000
           prize-type: RANDOM_PUZZLE_ITEM_NOT_USED
-          count: 1
