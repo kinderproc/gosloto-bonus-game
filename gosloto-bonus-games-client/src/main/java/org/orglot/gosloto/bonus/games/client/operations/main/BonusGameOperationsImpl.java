@@ -7,7 +7,6 @@ import org.orglot.bonus.games.model.GrpcMapper;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
-import org.orglot.bonus.games.model.response.ActiveBonusGames;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -16,15 +15,11 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameTypeResponse;
-import org.orglot.gosloto.bonus.games.grpc.ActiveBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
-import org.orglot.gosloto.bonus.games.grpc.model.StringList;
 import reactor.core.publisher.Mono;
 
 import java.util.Collections;
@@ -43,40 +38,19 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
 
     /**
      * Получение доступных бонусных игр
-     * @return список с наименованиями игр
+     * @return список с наименованиями игр и свойствами видимости
      */
     @Override
     @Deprecated
     public Mono<AvailableBonusGames> getAvailableBonusGames() {
         return bonusGameService.getAvailableBonusGames(Empty.getDefaultInstance())
-                .filter(AvailableBonusGamesResponse::hasBonusGamesList)
-                .map(AvailableBonusGamesResponse::getBonusGamesList)
-                .filter(NullableStringList::hasData)
-                .map(NullableStringList::getData)
-                .map(StringList::getDataList)
+                .map(AvailableBonusGamesResponse::getGamesList)
                 .flatMapIterable(list -> list)
-                .filter(NullableString::hasValue)
-                .map(NullableString::getValue)
+                .map(game -> GameTypeResponse.builder().gameType(game.getGameType()).visible(game.getVisible()).build())
                 .collectList()
-                .map(list -> AvailableBonusGames.builder().bonusGamesList(list).build())
+                .map(games -> AvailableBonusGames.builder().games(games).build())
                 .defaultIfEmpty(AvailableBonusGames.empty())
                 .doOnError(error -> log.error("Error when getAvailableBonusGames: {}", error.getMessage()));
-    }
-
-    /**
-     * Получение активных бонусных игр
-     * @return список с наименованиями игр и соответствующими кодами
-     */
-    @Override
-    public Mono<ActiveBonusGames> getActiveBonusGames() {
-        return bonusGameService.getActiveBonusGames(Empty.getDefaultInstance())
-                .map(ActiveBonusGamesResponse::getGamesList)
-                .flatMapIterable(list -> list)
-                .map(gameType -> GameTypeResponse.builder().gameName(gameType.getGameName()).code(gameType.getCode()).build())
-                .collectList()
-                .map(games -> ActiveBonusGames.builder().games(games).build())
-                .defaultIfEmpty(ActiveBonusGames.empty())
-                .doOnError(error -> log.error("Error when getActiveBonusGames: {}", error.getMessage()));
     }
 
     /**

@@ -19,6 +19,10 @@ public class Mode {
      */
     private Integer price;
     /**
+     * Шкала
+     */
+    private String scale;
+    /**
      * Идентификатор конфига для расчета приза
      */
     private List<Integer> randomPrizeIds = new ArrayList<>();

@@ -57,7 +57,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                                 )
                                 .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
                                         .rewards(rewards)
-                                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                                        .totalPrize(prizeSum)
                                         .status(PlayStatusResponse.SUCCESS)
                                         .build()))
                                 .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))

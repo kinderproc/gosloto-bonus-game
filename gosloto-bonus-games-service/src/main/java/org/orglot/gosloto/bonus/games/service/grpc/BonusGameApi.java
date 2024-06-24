@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
-import org.orglot.gosloto.bonus.games.grpc.ActiveBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
@@ -37,24 +36,15 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     private final BonusGameCollectionService bonusGameCollectionService;
 
     @Override
-    public Mono<ActiveBonusGamesResponse> getActiveBonusGames(Empty request) {
-        return reactiveBonusGameServiceImpl.getActiveBonusGames()
-                .map(GrpcMapper::toGameTypeResponseGrpc)
-                .collectList()
-                .map(games -> ActiveBonusGamesResponse.newBuilder().addAllGames(games).build())
-                .switchIfEmpty(Mono.just(ActiveBonusGamesResponse.getDefaultInstance()))
-                .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getActiveBonusGames")))
-                .doOnError(ex -> log.error(ex.getMessage(), ex));
-    }
-
-    @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
         return reactiveBonusGameServiceImpl.getAvailableBonusGames()
+                .map(GrpcMapper::toGameTypeResponseGrpc)
                 .collectList()
-                .map(games -> AvailableBonusGamesResponse.newBuilder().setBonusGamesList(GrpcMapper.toNullableStringList(games)).build())
+                .map(games -> AvailableBonusGamesResponse.newBuilder().addAllGames(games).build())
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))
-                .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getAvailableBonusGames")))
+                .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getActiveBonusGames")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
+
     }
 
     @Override

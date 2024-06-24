@@ -2,13 +2,11 @@ package org.orglot.gosloto.bonus.games.model.prize;
 
 import lombok.Data;
 import org.orglot.bonus.games.model.response.PrizeType;
-import org.orglot.gosloto.bonus.games.service.PrizeService;
 
 /**
  * Данные об интервале
  */
 @Data
-
 public class Range {
 
     private static final Integer DEFAULT_COUNT = 1;
@@ -33,10 +31,10 @@ public class Range {
      */
     private String value;
 
-    public static Range emptyEndRange() {
+    public static Range emptyEndRange(Integer maxInterval) {
         var emptyEndRange = new Range();
         emptyEndRange.setIntervalBegin(null);
-        emptyEndRange.setIntervalEnd(PrizeService.INTERVAL_MAX);
+        emptyEndRange.setIntervalEnd(maxInterval);
         emptyEndRange.setPrizeType(PrizeType.EMPTY);
         emptyEndRange.setCount(DEFAULT_COUNT);
         emptyEndRange.setValue(null);

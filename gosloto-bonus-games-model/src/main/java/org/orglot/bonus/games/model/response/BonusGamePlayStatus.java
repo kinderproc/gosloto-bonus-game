@@ -36,7 +36,7 @@ public class BonusGamePlayStatus {
     /**
      * Выигрышные позиции
      */
-    private Map<String, String> scale;
+    private Map<Integer, Integer> scale;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;

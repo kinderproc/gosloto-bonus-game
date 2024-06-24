@@ -2,12 +2,10 @@ package org.orglot.gosloto.bonus.games.api;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.NominalScale;
 import org.orglot.gosloto.bonus.games.service.DictionaryService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -39,9 +37,4 @@ public class DictionaryController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping(value = "/dictionary/nominal-scale")
-    public ResponseEntity<Void> upload(@RequestBody NominalScale nominalScale) {
-        dictionaryService.uploadNominalScale(nominalScale);
-        return ResponseEntity.ok().build();
-    }
 }
