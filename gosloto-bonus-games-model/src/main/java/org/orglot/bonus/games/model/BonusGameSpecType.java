@@ -20,5 +20,9 @@ public enum BonusGameSpecType {
     /**
      * Тип многошаговый
      */
-    STEP
+    STEP,
+    /**
+     * Тип бонусный
+     */
+    PRIZE
 }
