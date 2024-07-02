@@ -97,6 +97,7 @@ message BonusGameBuyStatusRequest {
 message BonusGamePlayRequest {
   int64 userId = 1;
   string uuid = 2;
+  NullableInt mode = 3;
 }
 
 message BonusGamePlayStatusGrpc {

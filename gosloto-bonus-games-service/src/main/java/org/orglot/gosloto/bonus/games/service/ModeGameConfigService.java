@@ -6,6 +6,7 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
+import org.orglot.gosloto.bonus.games.properties.Mode;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -28,6 +29,7 @@ public class ModeGameConfigService {
     public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game) {
         return Mono.just(bonusGameService.getModes(game))
                 .flatMapMany(Flux::fromIterable)
+                .filter(Mode::isVisible)
                 .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getId(), mode.getDescription()))
                 .collectList()
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));

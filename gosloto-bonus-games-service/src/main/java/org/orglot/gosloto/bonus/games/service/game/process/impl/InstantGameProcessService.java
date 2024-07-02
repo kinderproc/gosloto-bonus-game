@@ -3,7 +3,9 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -33,13 +35,24 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(BonusGameType game) {
-        return List.of(BonusGameType.SUPERKUZMICH, BonusGameType.LUCKY_CHARGE, BonusGameType.SWEETS_CARNIVAL).contains(game);
+        return BonusGameSpecType.INSTANT.equals(game.getType());
+    }
+
+    @Override
+    public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
+        return switch (session.getSessionState()) {
+            case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
+            case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+            case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+            default -> userSessionService.playUserSession(session.getUuid())
+                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        };
     }
 
     @Override
     public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, String mobile) {
         return Mono.just(userSession)
-                .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
+                .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
                 .flatMap(session -> {
                     var prizeSum = userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
                     var reward = rewardService.getAndApplyRewards(userSession, mobile);
@@ -83,5 +96,4 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                 )
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
     }
-
 }

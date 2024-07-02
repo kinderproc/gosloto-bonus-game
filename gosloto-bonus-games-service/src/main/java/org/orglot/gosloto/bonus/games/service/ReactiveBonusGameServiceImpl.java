@@ -100,7 +100,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         var price = Integer.parseInt(bet.get(BetDataService.PRICE));
         var scale = bonusGameService.getScale(userSession.getGameType(), price);
         return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
-                        userSession.getPrize()));
+                userSession.getPrize()));
     }
 
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -162,11 +162,19 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         };
     }
 
-    public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId) {
+    public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber) {
+        log.debug("playBonusGame: sessionUUID={}, userId={}", sessionUUID, userId);
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
-                .doOnRequest(req -> log.debug("sessionUUID {}, userId {}", sessionUUID, userId))
-                .flatMap(this::play)
-                .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
+                .flatMap(userSession -> {
+                    var game = BonusGameType.valueOf(userSession.getGameType());
+                    var handler = bonusGameProcessHandlers.stream()
+                            .filter(h -> h.supportedGame(game))
+                            .findFirst()
+                            .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+                    return handler.play(userSession, modeNumber);
+                })
+                .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
+                .doOnError(error -> log.error("Error when playBonusGame: {}", error.getMessage()));
     }
 
     public Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId) {
@@ -218,7 +226,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
             return "mode required";
         }
         var gameModes = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
-                        .map(Mode::getId).toList();
+                .map(Mode::getId).toList();
         var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(gameBuy.getMode()))
                 .map(Mode::getPrice).toList();

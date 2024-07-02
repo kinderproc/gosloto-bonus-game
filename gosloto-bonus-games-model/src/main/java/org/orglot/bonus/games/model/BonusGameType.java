@@ -8,15 +8,15 @@ import lombok.RequiredArgsConstructor;
 @AllArgsConstructor
 @Getter
 public enum BonusGameType {
-    SWEETS_CARNIVAL("Карнавал сладостей", 3, true),
-    LUCKY_CHARGE("Заряд удачи", 4, true),
-    TREASURE_ISLAND("Остров сокровищ", 5, false),
-    MINESWEEPER("Сапер", 1, true),
-    SUPERKUZMICH("Кузьмич", 2, true),
-    PLINKO("Плинко", 6, true);
+    SWEETS_CARNIVAL("Карнавал сладостей", true, BonusGameSpecType.INSTANT),
+    LUCKY_CHARGE("Заряд удачи", true, BonusGameSpecType.INSTANT),
+    TREASURE_ISLAND("Остров сокровищ", false, BonusGameSpecType.STEP),
+    MINESWEEPER("Сапер", true, BonusGameSpecType.SKILL),
+    SUPERKUZMICH("Кузьмич", true, BonusGameSpecType.INSTANT),
+    PLINKO("Плинко", true, BonusGameSpecType.INSTANT);
 
     private String name;
-    private Integer code;
     private boolean isActive;
+    private BonusGameSpecType type;
 
 }

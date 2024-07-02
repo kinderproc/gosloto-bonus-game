@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -23,22 +22,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
     public PuzzleItemRepositoryImpl(@Qualifier("bonusGamesNamedParameterJdbcTemplate")
                                             NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
-    }
-
-    /**
-     * limit - минимальное кол-во (51) для того чтобы точно получить итемы из 3 разных пазлов
-     *
-     * @param userId
-     * @param game
-     * @return
-     */
-    @Override
-    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, BonusGameType game) {
-        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
-                Map.of("user_id", userId,
-                        "game_type", game.name()),
-                new PuzzleItemRowMapper()));
-
     }
 
     /**

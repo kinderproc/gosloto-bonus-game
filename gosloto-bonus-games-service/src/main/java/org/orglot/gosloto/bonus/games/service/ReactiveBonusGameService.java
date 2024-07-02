@@ -22,7 +22,7 @@ public interface ReactiveBonusGameService {
 
     Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId);
 
-    Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId);
+    Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber);
 
     Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId);
 

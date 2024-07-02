@@ -25,4 +25,8 @@ public class BonusGamePlay {
      */
     @NonNull
     private UUID sessionUUID;
+    /**
+     * Номер игрового режима
+     */
+    private Integer modeNumber;
 }

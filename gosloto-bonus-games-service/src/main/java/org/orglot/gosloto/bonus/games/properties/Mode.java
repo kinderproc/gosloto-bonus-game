@@ -34,4 +34,8 @@ public class Mode {
      * Русскоязычное описание режима
      */
     private String description;
+    /**
+     * Видимость режима
+     */
+    private boolean visible = true;
 }

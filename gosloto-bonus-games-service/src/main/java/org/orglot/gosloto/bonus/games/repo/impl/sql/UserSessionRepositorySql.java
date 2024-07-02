@@ -22,6 +22,10 @@ public final class UserSessionRepositorySql {
             update users_sessions SET puzzle_item_id = :puzzle_item_id WHERE uuid = :uuid
             """;
 
+    public static final String UPDATE_LAST_PRIZE = """
+            update users_sessions SET last_prize = :last_prize WHERE uuid = :uuid
+            """;
+
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
             """;
@@ -34,14 +38,6 @@ public final class UserSessionRepositorySql {
     public static final String FIND_BY_ID = "select * from users_sessions where uuid = :uuid";
 
     public static final String FIND_BY_ID_AND_USER_ID = "select * from users_sessions where uuid = :uuid and user_id = :user_id";
-
-    public static final String FIND_BY_USER_ID_AND_PUZZLE_ITEM_ID = """
-            select * from users_sessions where user_id = :user_id and puzzle_item_id = :puzzle_item_id
-            """;
-
-    public static final String FIND_BY_USER_ID_AND_MODE_AND_PRICE = """
-            select * from users_sessions where user_id = :user_id and price = :price and mode = :mode
-            """;
 
     public static final String END_USER_SESSION = """
             update users_sessions set session_state = :session_state, prize = :prize, complete_date = :complete_date where uuid = :uuid

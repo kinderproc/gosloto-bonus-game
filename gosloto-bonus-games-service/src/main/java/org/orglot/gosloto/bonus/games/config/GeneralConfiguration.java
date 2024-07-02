@@ -10,8 +10,6 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-//непонятно зачем таскать столько конфигов, чтоб получить конфиги по играм
-//вероятно нужно пересмотреть подход
 @Import({GoslotoMetricConfig.class, KafkaConfig.class, BonusServiceClientConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan

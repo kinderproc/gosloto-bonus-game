@@ -4,7 +4,6 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,10 +14,6 @@ import java.util.Map;
 @Data
 public class GameConfigProperties {
 
-    /**
-     * Цены пазлов (номиналы) для игр с пазлами
-     */
-    private Map<String, Integer> nominal = new LinkedHashMap<>();
     /**
      * Индивидуальные конфигурации для бонусных игр
      * ключ - название игры, значение - IndividualGameConfig
