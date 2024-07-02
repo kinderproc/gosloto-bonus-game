@@ -27,7 +27,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
         us.setBet(rs.getString("bet"));
-
+        us.setLastPrize(rs.getInt("last_prize"));
         String prize = rs.getString("prize");
         if (!rs.wasNull()) {
             List<Integer> values = new ArrayList<>();

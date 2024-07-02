@@ -128,7 +128,6 @@ public class StepGameProcessService implements BonusGameProcessHandler {
             return session.getPrize().stream().mapToInt(Integer::intValue).sum();
         } else if (modeNumber > SECOND_STEP) {
             if (Objects.nonNull(session.getLastPrize())) {
-                log.warn("For more then second step on play last prize is null, user session {}, modeNumber {}", session, modeNumber);
                 return session.getLastPrize();
             }
             log.warn("For more then second step on play last prize is null, user session {}, modeNumber {}", session, modeNumber);
