@@ -21,8 +21,6 @@ import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
-import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
-import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
@@ -77,8 +75,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @MockBean
     SiteSettings siteSettings;
     @MockBean
-    UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
-    @MockBean
     InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     @MockBean
     InstantPlayPublisher instantPlayPublisher;
@@ -86,8 +82,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     TicketServiceClient ticketServiceClient;
     @MockBean
     TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
-    @MockBean
-    UserSessionRedisRepository userSessionRedisRepository;
     @MockBean
     InvoiceRepository invoiceRepository;
     @MockBean
