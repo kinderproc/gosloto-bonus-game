@@ -69,6 +69,9 @@ public class StepGameProcessService implements BonusGameProcessHandler {
             return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
         }
         int lastPrize = calculateLastPrize(modeNumber, session);
+        if (lastPrize == 0) {
+            return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, List.of(NO_WIN), session.getUuid()));
+        }
         var prizes = prizeService.getPrize(BonusGameType.valueOf(session.getGameType()), modeNumber, lastPrize);
         return userSessionService.playUserSession(session.getUuid(), prizes.stream().mapToInt(Integer::intValue).sum())
                 .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, prizes, session.getUuid()));
