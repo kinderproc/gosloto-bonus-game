@@ -48,8 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class,
-        PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameService.class})
+        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
+        ModeGameConfigService.class, BonusGameService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;

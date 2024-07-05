@@ -19,6 +19,10 @@ public interface BonusGameProcessHandler {
 
     Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber);
 
-    Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, String mobile);
+    Mono<GameCompleteResult> completeBonusGame(UserSession userSession,
+                                               Boolean isWin,
+                                               int score,
+                                               int avscore,
+                                               String mobile);
 
 }

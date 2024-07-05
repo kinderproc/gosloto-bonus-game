@@ -22,7 +22,7 @@ public class PuzzleItemService {
                 .flatMap(possiblePuzzleItems -> {
                     var puzzleItemList = new ArrayList<>(possiblePuzzleItems);
                     Collections.shuffle(puzzleItemList);
-                    var possiblePuzzleItem = possiblePuzzleItems.stream().findFirst();
+                    var possiblePuzzleItem = puzzleItemList.stream().findFirst();
                     return possiblePuzzleItem.map(Mono::just).orElseGet(Mono::empty);
                 });
     }

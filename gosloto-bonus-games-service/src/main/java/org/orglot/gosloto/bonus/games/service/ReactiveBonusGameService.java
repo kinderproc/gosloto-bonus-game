@@ -26,5 +26,10 @@ public interface ReactiveBonusGameService {
 
     Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId);
 
-    Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile);
+    Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID,
+                                               @NonNull Long userId,
+                                               Boolean isWin,
+                                               int score,
+                                               int avscore,
+                                               String mobile);
 }

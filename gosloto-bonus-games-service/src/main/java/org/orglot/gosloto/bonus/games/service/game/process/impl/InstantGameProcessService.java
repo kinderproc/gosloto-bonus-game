@@ -50,7 +50,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, String mobile) {
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
+                                                      String mobile) {
         return Mono.just(userSession)
                 .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
                 .flatMap(session -> {

@@ -113,6 +113,8 @@ message BonusGameCompleteRequest {
   string uuid = 2;
   NullableBoolean isWin = 3;
   string mobile = 4;
+  int32 score = 5;
+  int32 avscore = 6;
 }
 
 message GameCompleteResultGrpc {

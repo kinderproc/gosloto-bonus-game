@@ -183,7 +183,12 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .defaultIfEmpty(new BonusGamePlayStatus(PlayStatusResponse.ERROR, "session not found"));
     }
 
-    public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID, @NonNull Long userId, Boolean isWin, String mobile) {
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID,
+                                                      @NonNull Long userId,
+                                                      Boolean isWin,
+                                                      int score,
+                                                      int avscore,
+                                                      String mobile) {
         log.debug("completeBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin);
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .flatMap(userSession -> {
@@ -196,7 +201,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                             .filter(h -> h.supportedGame(game))
                             .findFirst()
                             .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-                    return handler.completeBonusGame(userSession, isWin, mobile);
+                    return handler.completeBonusGame(userSession, isWin, score, avscore, mobile);
                 })
                 .defaultIfEmpty(GameCompleteResult.error("session not found"))
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
