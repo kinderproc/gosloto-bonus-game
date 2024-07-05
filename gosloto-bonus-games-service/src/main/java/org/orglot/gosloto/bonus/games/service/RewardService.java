@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -30,7 +31,7 @@ public class RewardService {
         var rewards = prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
                 Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE)));
         if (Objects.isNull(rewards)) {
-            return Mono.empty();
+            return Mono.just(Collections.emptyList());
         }
         return Flux.fromIterable(prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
                         Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE))))
