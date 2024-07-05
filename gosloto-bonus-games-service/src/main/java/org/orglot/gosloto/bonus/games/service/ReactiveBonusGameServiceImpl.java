@@ -4,6 +4,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
@@ -12,7 +13,6 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
@@ -42,7 +42,7 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @Service
 @RequiredArgsConstructor
 public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
-    private static final List<Game> ACTIVE_GAMES = Arrays.stream(Game.values()).filter(Game::isActive).toList();
+    private static final List<BonusGameType> AVAILABLE_GAMES = Arrays.stream(BonusGameType.values()).toList();
     private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
 
     private final UserSessionService userSessionService;
@@ -59,12 +59,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         gameConfigMap.putAll(gameConfigProperties.getIndividual());
     }
 
-    public Flux<String> getAvailableBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES).map(Enum::name);
-    }
-
-    public Flux<Game> getActiveBonusGames() {
-        return Flux.fromIterable(ACTIVE_GAMES);
+    public Flux<BonusGameType> getAvailableBonusGames() {
+        return Flux.fromIterable(AVAILABLE_GAMES);
     }
 
     /**
@@ -76,12 +72,12 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
      * @return UUID активной сессии или возможные ставки игры
      */
     public Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId) {
-        return userSessionService.findByUserIdAndGameTypeAndSessionStateNot(userId, Game.valueOf(gameType),
+        return userSessionService.findByUserIdAndGameTypeAndSessionStateNot(userId, BonusGameType.valueOf(gameType),
                         List.of(SessionState.COMPLETED, SessionState.EXPIRED))
                 .flatMap(userSession -> {
                     if (isUserSessionExpired(userSession)) {
                         return processExpiredUserSession(userSession.getUuid(),
-                                Game.valueOf(userSession.getGameType()));
+                                BonusGameType.valueOf(userSession.getGameType()));
                     }
                     return processExistAndNotExpiredUserSession(userSession);
                 })
@@ -90,10 +86,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
 
     private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType) {
-        return modeGameConfigService.getGameConfig(Game.valueOf(gameType)).map(BonusGameConfigOrLastSession::buildWithGameConfig);
+        return modeGameConfigService.getGameConfig(BonusGameType.valueOf(gameType)).map(BonusGameConfigOrLastSession::buildWithGameConfig);
     }
 
-    private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, Game game) {
+    private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, BonusGameType game) {
         return userSessionService.updateState(uuid, SessionState.EXPIRED)
                 .then(buildWithGameConfig(game.name()));
     }
@@ -114,7 +110,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                         return Mono.just(BonusGameBuyStatus.error(validate));
                     }
                     return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                                    Game.valueOf(gameBuy.getGameType()), SessionState.START)
+                                    BonusGameType.valueOf(gameBuy.getGameType()), SessionState.START)
                             .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
                             .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null)))
                             .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
@@ -127,12 +123,12 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                                                      String puzzleItemId) {
         var newUUID = UUID.randomUUID();
         return Mono.fromCallable(() ->
-                        purchaseService.consumePoints(gameBuy.getMobile(), Game.valueOf(gameBuy.getGameType()), price, newUUID))
+                        purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID))
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
                         var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
-                        var prize = prizeService.getPrize(Game.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
+                        var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
                         return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
                                         consumePointsResponse.getSapTransactionId(), puzzleItemId, prize)
                                 .map(uuid -> {
@@ -188,7 +184,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         log.debug("completeBonusGame: sessionUUID={}, userId={}, isWin={}", sessionUUID, userId, isWin);
         return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
                 .flatMap(userSession -> {
-                    var game = Game.valueOf(userSession.getGameType());
+                    var game = BonusGameType.valueOf(userSession.getGameType());
                     if (Objects.isNull(userSession.getPrize())) {
                         log.warn("Prize is null for session uuid {}, set no win", sessionUUID);
                         userSession.setPrize(List.of(NO_WIN));

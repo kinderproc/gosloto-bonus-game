@@ -2,9 +2,9 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
@@ -27,7 +27,7 @@ import javax.annotation.PostConstruct;
 public class PrizeService {
 
     public static final int NO_WIN = 0;
-    public static final int INTERVAL_MAX = 10000;
+    public static final int DEFAULT_INTERVAL_MAX = 10000;
     private static final int RANDOM_MIN = 1;
     private static final List<PrizeCalculationConfig> prizeCalculationConfigList = new ArrayList<>();
 
@@ -65,9 +65,10 @@ public class PrizeService {
             /*
               Проверяем имеется ли последний диапазон (до 10000) в конфиге, если нет - добавляем
              */
-            var endRange = newRanges.stream().filter(range -> range.getIntervalEnd() == INTERVAL_MAX).findFirst();
+            var maxInterval = Objects.isNull(config.getRangeLimit()) ? DEFAULT_INTERVAL_MAX : config.getRangeLimit();
+            var endRange = newRanges.stream().filter(range -> range.getIntervalEnd() == maxInterval).findFirst();
             if (endRange.isEmpty()) {
-                newRanges.add(Range.emptyEndRange());
+                newRanges.add(Range.emptyEndRange(maxInterval));
             }
             /*
               Заполняются нижние значения интервалов
@@ -94,7 +95,7 @@ public class PrizeService {
      * @param price цена
      * @return количество бонусных баллов
      */
-    public List<Integer> getPrize(Game game, Integer modeNumber, Integer price) {
+    public List<Integer> getPrize(BonusGameType game, Integer modeNumber, Integer price) {
        var prizeRandomIds = getRandomIds(game, modeNumber, price, true);
 
         if (Objects.isNull(prizeRandomIds)) {
@@ -111,12 +112,14 @@ public class PrizeService {
                 log.warn("Null prizeCalculationConfig for get prize");
                 return null;
             }
-            var range = calculateRange(prizeCalculationConfig.getRanges());
+            var maxInterval = Objects.isNull(prizeCalculationConfig.getRangeLimit()) ? DEFAULT_INTERVAL_MAX :
+                    prizeCalculationConfig.getRangeLimit();
+            var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
             return Objects.nonNull(range) ? range.getCount() : NO_WIN;
         }).collect(Collectors.toList());
     }
 
-    public List<Reward> getRewards(Game game, Integer modeNumber, Integer price) {
+    public List<Reward> getRewards(BonusGameType game, Integer modeNumber, Integer price) {
         var rewardRandomIds = getRandomIds(game, modeNumber, price, false);
 
         if (Objects.isNull(rewardRandomIds)) {
@@ -133,7 +136,9 @@ public class PrizeService {
                 log.warn("Null prizeCalculationConfig for get rewards");
                 return null;
             }
-            var range = calculateRange(prizeCalculationConfig.getRanges());
+            var maxInterval = Objects.isNull(prizeCalculationConfig.getRangeLimit()) ? DEFAULT_INTERVAL_MAX :
+                    prizeCalculationConfig.getRangeLimit();
+            var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
 
             return Objects.nonNull(range) ? buildReward(range) : null;
         }).filter(Objects::nonNull).collect(Collectors.toList());
@@ -147,7 +152,7 @@ public class PrizeService {
         };
     }
 
-    private List<Integer> getRandomIds(Game game, Integer modeNumber, Integer price, boolean isPrize) {
+    private List<Integer> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
         var modeData = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes().stream()
                 .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrice().equals(price))
                 .findFirst()
@@ -161,8 +166,8 @@ public class PrizeService {
         return isPrize ? modeData.getRandomPrizeIds() : modeData.getRandomRewardIds();
     }
 
-    private Range calculateRange(List<Range> rules) {
-        var randomNumber = getRandomNumber();
+    private Range calculateRange(Integer maxInterval, List<Range> rules) {
+        var randomNumber = getRandomNumber(maxInterval);
         return rules.stream()
                 .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getIntervalBegin(), rule.getIntervalEnd()) ? rule : null)
                 .filter(Objects::nonNull)
@@ -170,8 +175,8 @@ public class PrizeService {
                 .orElse(null);
     }
 
-    private int getRandomNumber() {
-        return random.nextInt(INTERVAL_MAX) + RANDOM_MIN;
+    private int getRandomNumber(Integer maxInterval) {
+        return random.nextInt(maxInterval) + RANDOM_MIN;
     }
 
     private boolean checkIfNumberIsWithinInterval(int randomNumber, int begin, int end) {

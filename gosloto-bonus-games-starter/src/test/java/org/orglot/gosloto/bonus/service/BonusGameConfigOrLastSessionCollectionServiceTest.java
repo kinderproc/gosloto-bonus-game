@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.service;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
@@ -11,7 +12,6 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPub
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -99,10 +99,10 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
                 .thenReturn(Mono.just(List.of(
-                        new Puzzle(2L, Game.SWEETS_CARNIVAL, "url2"),
-                        new Puzzle(1L, Game.SWEETS_CARNIVAL, "url1"),
-                        new Puzzle(3L, Game.SWEETS_CARNIVAL, "url3"),
-                        new Puzzle(4L, Game.SWEETS_CARNIVAL, "url4"))));
+                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2"),
+                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1"),
+                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3"),
+                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4"))));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
                 .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
@@ -113,7 +113,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
                                 new java.sql.Date(new Date().getTime())))));
 
         var collection = bonusGameCollectionService.getUserCollection(1L).block();
-        assertEquals(Game.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
+        assertEquals(BonusGameType.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
         assertEquals(1, collection.get(1).getPuzzleItems().size());

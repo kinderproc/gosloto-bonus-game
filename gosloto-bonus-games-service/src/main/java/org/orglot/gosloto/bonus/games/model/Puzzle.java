@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.orglot.bonus.games.model.BonusGameType;
 
 @Data
 @Builder
@@ -11,10 +12,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Puzzle {
     private Long id;
-    private Game gameType;
+    private BonusGameType gameType;
     private String url;
 
-    public Puzzle(Game gameType, String url) {
+    public Puzzle(BonusGameType gameType, String url) {
         this.gameType = gameType;
         this.url = url;
     }

@@ -2,10 +2,10 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -25,7 +25,7 @@ public class ModeGameConfigService {
      * @param game - тип игры
      * @return ModeTypeGameConfig
      */
-    public Mono<ModeTypeGameConfig> getGameConfig(Game game) {
+    public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game) {
         return Mono.just(bonusGameService.getModes(game))
                 .flatMapMany(Flux::fromIterable)
                 .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getId(), mode.getDescription()))
@@ -33,7 +33,7 @@ public class ModeGameConfigService {
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
 
-    private GameModeResponse buildGameModeResponse(Integer price, Game game, Integer mode, String description) {
+    private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
         var scale = List.of(PriceAndScaleOfMode.builder()
                 .price(price)
                 .scale(bonusGameService.getScale(game.name(), price))
@@ -44,5 +44,4 @@ public class ModeGameConfigService {
                 .priceAndScale(scale)
                 .build();
     }
-
 }

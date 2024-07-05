@@ -3,7 +3,9 @@ package org.orglot.gosloto.bonus.games.service.grpc.mapper;
 import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -39,45 +41,21 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableStringList;
-import org.orglot.gosloto.bonus.games.grpc.model.StringList;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.util.CollectionUtils;
 
 import java.sql.Date;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+@Slf4j
 @UtilityClass
 public class GrpcMapper {
 
-    public static NullableStringList toNullableStringList(List<String> strings) {
-        List<NullableString> stringList = new ArrayList<>();
-        if (CollectionUtils.isEmpty(strings)) {
-            return NullableStringList.newBuilder().setNull(NullValue.NULL_VALUE).build();
-        }
-        strings.forEach(string -> stringList.add(Objects.isNull(string) ?
-                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
-                toNullableString(string)));
-
-        return NullableStringList.newBuilder()
-                .setData(StringList.newBuilder().addAllData(stringList).build())
-                .build();
-    }
-
-    public static NullableString toNullableString(String string) {
-        if (Objects.isNull(string)) {
-            return NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
-        }
-        return NullableString.newBuilder().setValue(string).build();
-    }
-
-    public static GameTypeResponseGrpc toGameTypeResponseGrpc(Game game) {
-        return GameTypeResponseGrpc.newBuilder().setGameName(game.name()).setCode(game.getCode()).build();
+    public static GameTypeResponseGrpc toGameTypeResponseGrpc(BonusGameType game) {
+        return GameTypeResponseGrpc.newBuilder().setGameType(game.name()).setVisible(game.isActive()).build();
     }
 
     public static BonusGameConfigOrLastSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
@@ -217,9 +195,13 @@ public class GrpcMapper {
     }
 
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
+        if (Objects.isNull(gameCompleteResult.getTotalPrize())) {
+            log.warn("Total prize is null for gameCompleteResult {}", gameCompleteResult);
+        }
         var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder()
                 .setStatus(StatusGrpc.valueOf(gameCompleteResult.getStatus().name()));
-            gameCompleteResultGrpc.setTotalPrize(gameCompleteResult.getTotalPrize());
+            gameCompleteResultGrpc.setTotalPrize(Objects.isNull(gameCompleteResult.getTotalPrize()) ? 0 :
+                    gameCompleteResult.getTotalPrize());
         if (Objects.nonNull(gameCompleteResult.getError())) {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setValue(gameCompleteResult.getError()).build());
         } else {

@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillRequest;
@@ -9,7 +10,6 @@ import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.Con
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.ConsumePointsRequest;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.request.TicketItem;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -31,7 +31,7 @@ public class PurchaseService {
 
     private final BonusServiceClient bonusServiceClient;
 
-    public ConsumePointsResponse consumePoints(String mobile, Game game, Integer price, UUID uuid) {
+    public ConsumePointsResponse consumePoints(String mobile, BonusGameType game, Integer price, UUID uuid) {
         var now = new Date();
         var consumeRequest = new ConsumePointsRequest();
         consumeRequest.setAccountId(mobile);
@@ -60,7 +60,7 @@ public class PurchaseService {
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
-                .description(Game.valueOf(gameType).name())
+                .description(BonusGameType.valueOf(gameType).name())
                 .externalId(uuid.toString() + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.ZBONUS_SHOP)
                 .build();

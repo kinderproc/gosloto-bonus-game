@@ -18,11 +18,11 @@ import java.util.List;
 public class AvailableBonusGames {
 
     /**
-     * Список доступных бонусных игр
+     * Список бонусных игр с параметрами
      */
-    private List<String> bonusGamesList;
+    private List<GameTypeResponse> games;
 
     public static AvailableBonusGames empty() {
-        return AvailableBonusGames.builder().bonusGamesList(Collections.emptyList()).build();
+        return AvailableBonusGames.builder().games(Collections.emptyList()).build();
     }
 }

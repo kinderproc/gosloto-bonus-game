@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
@@ -23,7 +23,7 @@ public class DictionaryService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public Long uploadPuzzle(Game game, MultipartFile picture) {
+    public Long uploadPuzzle(BonusGameType game, MultipartFile picture) {
         UploadResponse response = filesFeignClient.upload(List.of(picture), true);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));

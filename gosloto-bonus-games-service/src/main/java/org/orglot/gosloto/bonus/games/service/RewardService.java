@@ -2,8 +2,8 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.gosloto.bonus.games.model.Game;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -26,7 +26,7 @@ public class RewardService {
 
     public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-        return Flux.fromIterable(prizeService.getRewards(Game.valueOf(userSession.getGameType()),
+        return Flux.fromIterable(prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
                         Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE))))
                 .flatMap(reward -> apply(reward, userSession, mobile))
                 .collectList();

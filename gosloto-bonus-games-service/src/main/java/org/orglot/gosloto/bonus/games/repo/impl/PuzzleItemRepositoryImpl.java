@@ -1,6 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
-import org.orglot.gosloto.bonus.games.model.Game;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -33,7 +33,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
      * @return
      */
     @Override
-    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, Game game) {
+    public Mono<List<PuzzleItem>> findAllByUserNotUsed(Long userId, BonusGameType game) {
         return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleItemRepositorySql.FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED,
                 Map.of("user_id", userId,
                         "game_type", game.name()),
