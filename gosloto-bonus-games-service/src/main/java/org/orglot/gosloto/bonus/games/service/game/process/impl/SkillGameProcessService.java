@@ -3,11 +3,15 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -29,6 +33,7 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @RequiredArgsConstructor
 public class SkillGameProcessService implements BonusGameProcessHandler {
 
+    private final BonusGameService bonusGameService;
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
@@ -36,17 +41,32 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(@NotNull BonusGameType game) {
-        return List.of(BonusGameType.MINESWEEPER).contains(game);
+        return BonusGameSpecType.SKILL.equals(game.getType());
     }
 
     @Override
-    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, String mobile) {
+    public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
+        return switch (session.getSessionState()) {
+            case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
+            case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+            case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+            default -> userSessionService.playUserSession(session.getUuid())
+                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+        };
+    }
+
+    @Override
+    public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
+                                                      String mobile) {
         return Mono.just(userSession)
-                .filter(session -> !SessionState.COMPLETED.equals(session.getSessionState()))
+                .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
                 .flatMap(session -> {
+                    if (Objects.isNull(isWin) && (score == 0 || avscore == 0)) {
+                        return Mono.just(GameCompleteResult.error("score or avscore is null"));
+                    }
                     var reward = rewardService.getAndApplyRewards(userSession, mobile);
-                    var prizeSum = userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
-                    if (Objects.nonNull(isWin) && isWin && prizeSum > 0) {
+                    int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
+                    if (prizeSum > 0) {
                         return Mono.fromCallable(() ->
                                         purchaseService.refillBonus(prizeSum, session.getGameType(), mobile, userSession.getUuid()))
                                 .filter(refillSuccess -> refillSuccess)
@@ -81,5 +101,21 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                         .build())
                 )
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+    }
+
+    private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
+        int prizeSum = userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
+        if (Objects.isNull(isWin)) {
+            var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+            var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+            if (bonusGameService.hasScale(userSession.getGameType(), price)) {
+                prizeSum = score / avscore * prizeSum;
+            } else {
+                prizeSum = (score / avscore >= 1) ? prizeSum : NO_WIN;
+            }
+        } else {
+            prizeSum = isWin ? prizeSum : NO_WIN;
+        }
+        return prizeSum;
     }
 }

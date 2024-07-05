@@ -31,22 +31,17 @@ public class UserSession {
      */
     private SessionState sessionState;
     /**
-     * номер билета
-     */
-    @Deprecated
-    private Long ticketId;
-    /**
      * идентификатор элемента пазла
      */
-    @Deprecated
     private String puzzleItemId;
     /**
-     * Выигрыш
+     * Выигрыш (рассчитывается при покупке)
      */
     private List<Integer> prize;
-
-    @Deprecated
-    private Long scalePositionId;
+    /**
+     * Сумма приза на текущем шаге (только для STEP игр, номер режима = номер шага)
+     */
+    private Integer lastPrize;
     /**
      * Ставка пользователя (json)
      */

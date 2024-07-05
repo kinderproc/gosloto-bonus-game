@@ -21,8 +21,6 @@ import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
-import org.orglot.gosloto.bonus.games.repo.redis.UserPuzzleItemRedisRepository;
-import org.orglot.gosloto.bonus.games.repo.redis.UserSessionRedisRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
@@ -50,8 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 @EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class,
-        PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameService.class})
+        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
+        ModeGameConfigService.class, BonusGameService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -77,8 +75,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @MockBean
     SiteSettings siteSettings;
     @MockBean
-    UserPuzzleItemRedisRepository userPuzzleItemRedisRepository;
-    @MockBean
     InstantPlayRequestRepoitory instantPlayRequestRepoitory;
     @MockBean
     InstantPlayPublisher instantPlayPublisher;
@@ -86,8 +82,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     TicketServiceClient ticketServiceClient;
     @MockBean
     TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
-    @MockBean
-    UserSessionRedisRepository userSessionRedisRepository;
     @MockBean
     InvoiceRepository invoiceRepository;
     @MockBean
@@ -149,9 +143,9 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
     @Test
     public void prizeCalculationProperties_hasIntervalEnd() {
-        prizeCalculationProperties.getConfigs().stream().forEach(config -> {
+        prizeCalculationProperties.getConfigs().forEach(config -> {
             List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
-            ranges.stream().forEach(range -> assertNotNull(range.getIntervalBegin()));
+            ranges.forEach(range -> assertNotNull(range.getIntervalBegin()));
         });
     }
 

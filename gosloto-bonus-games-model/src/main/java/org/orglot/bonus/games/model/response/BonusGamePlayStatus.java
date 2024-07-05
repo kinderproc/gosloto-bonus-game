@@ -43,6 +43,11 @@ public class BonusGamePlayStatus {
         this.error = error;
     }
 
+    public BonusGamePlayStatus(String error) {
+        this.status = PlayStatusResponse.ERROR;
+        this.error = error;
+    }
+
     public BonusGamePlayStatus(PlayStatusResponse status, UUID sessionUUID) {
         this.status = status;
         this.sessionUUID = sessionUUID;
@@ -56,6 +61,10 @@ public class BonusGamePlayStatus {
 
     public static BonusGamePlayStatus empty() {
         return BonusGamePlayStatus.builder().build();
+    }
+
+    public static BonusGamePlayStatus error(String error) {
+        return new BonusGamePlayStatus(error);
     }
 
 }

@@ -135,6 +135,8 @@ public class GrpcMapper {
         return BonusGamePlayRequest.newBuilder()
                 .setUuid(gamePlay.getSessionUUID().toString())
                 .setUserId(gamePlay.getUserId())
+                .setMode(Objects.nonNull(gamePlay.getModeNumber()) ? NullableInt.newBuilder().setValue(gamePlay.getModeNumber()).build() :
+                        NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .build();
     }
 
@@ -182,6 +184,8 @@ public class GrpcMapper {
                         NullableBoolean.newBuilder().setValue(bonusGameEnd.getIsWin()).build() :
                         NullableBoolean.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .setMobile(bonusGameEnd.getMobile())
+                .setAvscore(bonusGameEnd.getAvscore())
+                .setScore(bonusGameEnd.getScore())
                 .build();
     }
 

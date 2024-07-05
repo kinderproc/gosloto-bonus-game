@@ -6,7 +6,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.model.UserSessionRedis;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -43,19 +42,6 @@ public class UserSessionService {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
     }
 
-    public Mono<UUID> createUserSession(UserSessionRedis rs, long ticketId) {
-        return Mono.defer(() -> {
-            UserSession userSession = new UserSession();
-            userSession.setUuid(rs.getUuid());
-            userSession.setGameType(rs.getGameType());
-            userSession.setUserId(rs.getUserId());
-            userSession.setPuzzleItemId(rs.getPuzzleItemId());
-            userSession.setScalePositionId(rs.getScalePositionId());
-            userSession.setTicketId(ticketId);
-            return usersSessionsRepository.createUserSession(userSession);
-        });
-    }
-
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
                                         String puzzleItemId, List<Integer> prize) {
         return usersSessionsRepository.createUserSession(UserSession.builder()
@@ -80,6 +66,10 @@ public class UserSessionService {
 
     public Mono<Boolean> playUserSession(UUID uuid) {
         return usersSessionsRepository.updateSessionState(uuid, SessionState.IN_PROGRESS);
+    }
+
+    public Mono<Boolean> playUserSession(UUID uuid, Integer prize) {
+        return usersSessionsRepository.updateLastPrize(uuid, prize);
     }
 
     public Mono<Boolean> endUserSession(UUID uuid, List<Integer> prize) {

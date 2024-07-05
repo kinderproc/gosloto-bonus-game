@@ -26,6 +26,14 @@ public class BonusGameEnd {
      */
     private Boolean isWin;
     /**
+     * Набранное пользователем количество очков
+     */
+    private int score;
+    /**
+     * Максимально возможное количество очков
+     */
+    private int avscore;
+    /**
      * Номер телефона пользователя (для начисления бонусов)
      */
     private String mobile;
