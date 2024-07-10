@@ -127,7 +127,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
-                        var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price);
+                        var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
+                                bonusGameService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
                         var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
                         return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
                                         consumePointsResponse.getSapTransactionId(), puzzleItemId, prize)

@@ -13,8 +13,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import static org.orglot.gosloto.bonus.games.service.BetDataService.DEFAULT_PRICE;
 import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
-import static org.orglot.gosloto.bonus.games.service.BetDataService.PRICE;
 
 @Slf4j
 @Service
@@ -25,16 +25,21 @@ public class RewardService {
     private final PuzzleItemService puzzleItemService;
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
+    private final BonusGameService bonusGameService;
 
     public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
+        var gameType = BonusGameType.valueOf(userSession.getGameType());
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-        var rewards = prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
-                Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE)));
+        var modes = bonusGameService.getModes(gameType);
+        var price = BetDataService.getBetPrice(bet, modes);
+        if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
+            return Mono.just(Collections.emptyList());
+        }
+        var rewards = prizeService.getRewards(gameType, Integer.parseInt(bet.get(MODE)), price);
         if (Objects.isNull(rewards)) {
             return Mono.just(Collections.emptyList());
         }
-        return Flux.fromIterable(prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
-                        Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE))))
+        return Flux.fromIterable(rewards)
                 .flatMap(reward -> apply(reward, userSession, mobile))
                 .collectList();
     }

@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.StringTokenizer;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Service
@@ -52,5 +53,27 @@ public class BonusGameService {
             map.put(Integer.valueOf(keyValue[0]), Integer.valueOf(keyValue[1]));
         }
         return map;
+    }
+
+    /**
+     * Рассчитывается порядковый номер стоимости из списка всех стоимостей игры
+     *
+     * @param game тип игры
+     * @param price стоимость сессии
+     * @return порядковый номер стоимости из списка всех стоимостей игры
+     */
+    public Integer getPriceIndex(BonusGameType game, int price) {
+        var prices = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes()
+                .stream()
+                .sorted((o1, o2) -> {
+                    Integer modeAndPrice1 = Integer.parseInt(String.valueOf(o1.getId() + o1.getPrice()));
+                    Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getId() + o2.getPrice()));
+                    return modeAndPrice1.compareTo(modeAndPrice2);
+                })
+                .map(Mode::getPrice).toList();
+        return IntStream.range(0, prices.size())
+                .filter(i -> price == prices.get(i))
+                .findFirst()
+                .orElse(0);
     }
 }
