@@ -4,13 +4,14 @@ import org.orglot.gosloto.bonus.client.config.BonusServiceClientConfiguration;
 import org.orglot.gosloto.components.log.kafka.KafkaConfig;
 import org.orglot.gosloto.files.client.files.FilesFeignClient;
 import org.orglot.gosloto.metrics.configurer.GoslotoMetricConfig;
+import org.orglot.gosloto.starter.config.dictionaries.DictionaryConfiguration;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-@Import({GoslotoMetricConfig.class, KafkaConfig.class, BonusServiceClientConfiguration.class})
+@Import({GoslotoMetricConfig.class, KafkaConfig.class, BonusServiceClientConfiguration.class, DictionaryConfiguration.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties
