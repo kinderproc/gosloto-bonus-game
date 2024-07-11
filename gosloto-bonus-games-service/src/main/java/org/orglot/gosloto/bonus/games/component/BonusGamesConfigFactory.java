@@ -22,7 +22,7 @@ public class BonusGamesConfigFactory implements BeanFactoryPostProcessor {
       var defBuilder = BeanDefinitionBuilder.rootBeanDefinition(BonusGameConfigRefreshBean.class);
       var def = defBuilder.addConstructorArgValue(value)
         .getBeanDefinition();
-      var beanName = value.getName().toLowerCase(Locale.ROOT) + "GameConfigRefreshBean";
+      var beanName = value.name().toLowerCase(Locale.ROOT) + "GameConfigRefreshBean";
       def.addQualifier(new AutowireCandidateQualifier(Qualifier.class, value.getName().toLowerCase(Locale.ROOT)));
       ((BeanDefinitionRegistry) configurableListableBeanFactory).registerBeanDefinition(beanName, def);
     }
