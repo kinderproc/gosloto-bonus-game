@@ -11,6 +11,7 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
@@ -40,10 +41,11 @@ public class StepGameProcessService implements BonusGameProcessHandler {
     private final PurchaseService purchaseService;
     private final RewardService rewardService;
     private final LogRepository logRepository;
+    private final BonusGameSettingsService bonusGameSettingsService;
 
     @Override
     public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.STEP.equals(game.getType());
+        return BonusGameSpecType.STEP.equals(bonusGameSettingsService.getSpecType(game));
     }
 
     @Override
