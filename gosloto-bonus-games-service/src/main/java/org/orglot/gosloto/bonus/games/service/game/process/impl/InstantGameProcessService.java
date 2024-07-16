@@ -33,7 +33,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(BonusGameType game) {
-        return List.of(BonusGameType.SUPERKUZMICH, BonusGameType.LUCKY_CHARGE, BonusGameType.SWEETS_CARNIVAL).contains(game);
+        return List.of(BonusGameType.SUPERKUZMICH, BonusGameType.LUCKY_CHARGE, BonusGameType.SWEETS_CARNIVAL, BonusGameType.PLINKO)
+                .contains(game);
     }
 
     @Override
