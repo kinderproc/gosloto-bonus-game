@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Service
@@ -58,4 +59,25 @@ public class BonusGameSettingsService {
                 .orElseThrow(() -> new RuntimeException("Config for game type " + gameType + " not found"));
     }
 
+    /**
+     * Рассчитывается порядковый номер стоимости из списка всех стоимостей игры
+     *
+     * @param game тип игры
+     * @param price стоимость сессии
+     * @return порядковый номер стоимости из списка всех стоимостей игры
+     */
+    public Integer getPriceIndex(BonusGameType game, int price) {
+        var prices = getModes(game)
+                .stream()
+                .sorted((o1, o2) -> {
+                    Integer modeAndPrice1 = Integer.parseInt(String.valueOf(o1.getNumber() + o1.getPrice()));
+                    Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getNumber() + o2.getPrice()));
+                    return modeAndPrice1.compareTo(modeAndPrice2);
+                })
+                .map(Mode::getPrice).toList();
+        return IntStream.range(0, prices.size())
+                .filter(i -> price == prices.get(i))
+                .findFirst()
+                .orElse(0);
+    }
 }
