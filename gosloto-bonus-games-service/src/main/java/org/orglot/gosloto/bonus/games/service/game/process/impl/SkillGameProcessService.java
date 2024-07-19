@@ -11,7 +11,7 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
-import org.orglot.gosloto.bonus.games.service.BonusGameService;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -33,7 +33,7 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @RequiredArgsConstructor
 public class SkillGameProcessService implements BonusGameProcessHandler {
 
-    private final BonusGameService bonusGameService;
+    private final BonusGameSettingsService bonusGameSettingsService;
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
@@ -41,7 +41,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(@NotNull BonusGameType game) {
-        return BonusGameSpecType.SKILL.equals(game.getType());
+        return BonusGameSpecType.SKILL.equals(bonusGameSettingsService.getSpecType(game));
     }
 
     @Override
@@ -108,7 +108,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         if (Objects.isNull(isWin)) {
             var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
             var price = Integer.parseInt(bet.get(BetDataService.PRICE));
-            if (bonusGameService.hasScale(userSession.getGameType(), price)) {
+            if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
                 prizeSum = score / avscore * prizeSum;
             } else {
                 prizeSum = (score / avscore >= 1) ? prizeSum : NO_WIN;
