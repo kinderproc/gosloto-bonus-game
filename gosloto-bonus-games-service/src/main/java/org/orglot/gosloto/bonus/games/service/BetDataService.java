@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
-import org.orglot.gosloto.bonus.games.properties.Mode;
+import org.orglot.gosloto.bonus.games.model.Mode;
 
 import java.util.HashMap;
 import java.util.List;
@@ -63,8 +63,8 @@ public class BetDataService {
             var sortedPrice = mode
                     .stream()
                     .sorted((o1, o2) -> {
-                        Integer modeAndPrice1 = Integer.parseInt(String.valueOf(o1.getId() + o1.getPrice()));
-                        Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getId() + o2.getPrice()));
+                        Integer modeAndPrice1 = Integer.parseInt(String.valueOf(o1.getNumber() + o1.getPrice()));
+                        Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getNumber() + o2.getPrice()));
                         return modeAndPrice1.compareTo(modeAndPrice2);
                     }).map(Mode::getPrice).toList();
             return IntStream.range(0, sortedPrice.size())

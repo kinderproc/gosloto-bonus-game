@@ -25,7 +25,7 @@ public class RewardService {
     private final PuzzleItemService puzzleItemService;
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
-    private final BonusGameService bonusGameService;
+    private final BonusGameSettingsService bonusGameService;
 
     public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
         var gameType = BonusGameType.valueOf(userSession.getGameType());
