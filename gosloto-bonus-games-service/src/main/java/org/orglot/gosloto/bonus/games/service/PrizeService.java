@@ -7,14 +7,12 @@ import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
@@ -31,7 +29,7 @@ public class PrizeService {
     private static final int RANDOM_MIN = 1;
     private static final List<PrizeCalculationConfig> prizeCalculationConfigList = new ArrayList<>();
 
-    private final GameConfigProperties gameConfigProperties;
+    private final BonusGameSettingsService bonusGameSettingsService;
     private final PrizeCalculationProperties prizeCalculationProperties;
     private final Random random = new Random();
 
@@ -153,8 +151,8 @@ public class PrizeService {
     }
 
     private List<Integer> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
-        var modeData = gameConfigProperties.getIndividual().get(game.name().toLowerCase(Locale.ROOT)).getModes().stream()
-                .filter(mode -> mode.getId().equals(modeNumber) && mode.getPrice().equals(price))
+        var modeData = bonusGameSettingsService.getModes(game).stream()
+                .filter(mode -> mode.getNumber().equals(modeNumber) && mode.getPrice().equals(price))
                 .findFirst()
                 .orElse(null);
 

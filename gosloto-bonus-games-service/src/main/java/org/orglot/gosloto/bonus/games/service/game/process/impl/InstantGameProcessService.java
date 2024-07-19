@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -32,10 +33,11 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final RewardService rewardService;
+    private final BonusGameSettingsService bonusGameSettingsService;
 
     @Override
     public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.INSTANT.equals(game.getType());
+        return BonusGameSpecType.INSTANT.equals(bonusGameSettingsService.getSpecType(game));
     }
 
     @Override

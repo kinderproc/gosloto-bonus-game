@@ -12,17 +12,17 @@ import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPub
 import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
+import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
-import org.orglot.gosloto.bonus.games.service.BonusGameService;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
@@ -37,6 +37,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -46,10 +47,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@EnableConfigurationProperties(value = {GameConfigProperties.class, PrizeCalculationProperties.class})
+@EnableConfigurationProperties(value = PrizeCalculationProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        GameConfigProperties.class, PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
-        ModeGameConfigService.class, BonusGameService.class})
+        PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
+        ModeGameConfigService.class, BonusGameSettingsService.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -60,12 +61,12 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     PrizeService prizeService;
     @Autowired
-    GameConfigProperties gameConfigProperties;
-    @Autowired
     PrizeCalculationProperties prizeCalculationProperties;
     @Autowired
     ModeGameConfigService modeGameConfigService;
 
+    @MockBean
+    BonusGameSettingsService bonusGameSettingsService;
     @MockBean
     PuzzleRepository puzzleRepository;
     @MockBean
@@ -124,9 +125,18 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getBonusGameStates_MINESWEEPER() {
         var userId = 1L;
         String gameType = "MINESWEEPER";
+        var modes = new ArrayList<Mode>();
+        modes.add(Mode.builder().number(1).price(9).description("режим1").randomPrizeIds(List.of()).randomRewardIds(List.of()).visible(true)
+                .scale(List.of()).build());
+        modes.add(Mode.builder().number(2).price(27).description("режим2").randomPrizeIds(List.of()).randomRewardIds(List.of())
+                .visible(true).scale(List.of()).build());
+        modes.add(Mode.builder().number(3).price(81).description("режим3").randomPrizeIds(List.of()).randomRewardIds(List.of())
+                .visible(true).scale(List.of()).build());
 
         Mockito.when(usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType,
                 List.of(SessionState.COMPLETED.name(), SessionState.EXPIRED.name()))).thenReturn(Mono.empty());
+        Mockito.when(bonusGameSettingsService.getScale(gameType, 0)).thenReturn(Map.of());
+        Mockito.when(bonusGameSettingsService.getModes(BonusGameType.valueOf(gameType))).thenReturn(modes);
 
         List<GameModeResponse> expectedResult = List.of(GameModeResponse.builder().modeNumber(1).description("режим1")
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(9).scale(Map.of()).build())).build(),

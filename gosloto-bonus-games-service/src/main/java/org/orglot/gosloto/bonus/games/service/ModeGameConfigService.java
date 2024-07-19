@@ -6,7 +6,7 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.gosloto.bonus.games.properties.Mode;
+import org.orglot.gosloto.bonus.games.model.Mode;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -18,7 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ModeGameConfigService {
 
-    private final BonusGameService bonusGameService;
+    private final BonusGameSettingsService bonusGameSettingsService;
 
     /**
      * Получение конфигов по типу игры из свойств сервиса (games-config)
@@ -27,10 +27,10 @@ public class ModeGameConfigService {
      * @return ModeTypeGameConfig
      */
     public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game) {
-        return Mono.just(bonusGameService.getModes(game))
+        return Mono.just(bonusGameSettingsService.getModes(game))
                 .flatMapMany(Flux::fromIterable)
                 .filter(Mode::isVisible)
-                .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getId(), mode.getDescription()))
+                .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getNumber(), mode.getDescription()))
                 .collectList()
                 .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
     }
@@ -38,7 +38,7 @@ public class ModeGameConfigService {
     private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
         var scale = List.of(PriceAndScaleOfMode.builder()
                 .price(price)
-                .scale(bonusGameService.getScale(game.name(), price))
+                .scale(bonusGameSettingsService.getScale(game.name(), price))
                 .build());
         return GameModeResponse.builder()
                 .description(description)

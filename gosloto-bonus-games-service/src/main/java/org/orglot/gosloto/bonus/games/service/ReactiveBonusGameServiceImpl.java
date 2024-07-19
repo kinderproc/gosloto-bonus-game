@@ -13,10 +13,9 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.properties.GameConfigProperties;
-import org.orglot.gosloto.bonus.games.properties.Mode;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -27,13 +26,9 @@ import reactor.core.publisher.Mono;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import javax.annotation.PostConstruct;
 import javax.validation.constraints.NotNull;
 
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -43,21 +38,14 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @RequiredArgsConstructor
 public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private static final List<BonusGameType> AVAILABLE_GAMES = Arrays.stream(BonusGameType.values()).toList();
-    private static final Map<String, GameConfigProperties.IndividualGameConfig> gameConfigMap = new HashMap<>();
 
     private final UserSessionService userSessionService;
-    private final GameConfigProperties gameConfigProperties;
     private final LogRepository logRepository;
     private final PurchaseService purchaseService;
     private final ModeGameConfigService modeGameConfigService;
     private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
     private final PrizeService prizeService;
-    private final BonusGameService bonusGameService;
-
-    @PostConstruct
-    private void initGameConfigMap() {
-        gameConfigMap.putAll(gameConfigProperties.getIndividual());
-    }
+    private final BonusGameSettingsService bonusGameSettingsService;
 
     public Flux<BonusGameType> getAvailableBonusGames() {
         return Flux.fromIterable(AVAILABLE_GAMES);
@@ -98,7 +86,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
         var mode = Integer.parseInt(bet.get(BetDataService.MODE));
         var price = Integer.parseInt(bet.get(BetDataService.PRICE));
-        var scale = bonusGameService.getScale(userSession.getGameType(), price);
+        var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
         return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
                 userSession.getPrize()));
     }
@@ -231,10 +219,10 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         if (Objects.isNull(gameBuy.getNominalID()) && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
             return "mode required";
         }
-        var gameModes = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
-                .map(Mode::getId).toList();
-        var gamePrice = gameConfigMap.get(gameBuy.getGameType().toLowerCase(Locale.ROOT)).getModes().stream()
-                .filter(mode -> mode.getId().equals(gameBuy.getMode()))
+        var gameModes = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
+                .map(Mode::getNumber).toList();
+        var gamePrice = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
+                .filter(mode -> mode.getNumber().equals(gameBuy.getMode()))
                 .map(Mode::getPrice).toList();
         if (!gameModes.contains(gameBuy.getMode())) {
             return "mode not found";
