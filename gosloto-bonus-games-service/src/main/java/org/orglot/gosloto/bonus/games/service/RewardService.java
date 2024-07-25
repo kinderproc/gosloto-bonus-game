@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
 import static org.orglot.gosloto.bonus.games.service.BetDataService.PRICE;
@@ -26,6 +28,11 @@ public class RewardService {
 
     public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+        var rewards = prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
+                Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE)));
+        if (Objects.isNull(rewards)) {
+            return Mono.just(Collections.emptyList());
+        }
         return Flux.fromIterable(prizeService.getRewards(BonusGameType.valueOf(userSession.getGameType()),
                         Integer.parseInt(bet.get(MODE)), Integer.parseInt(bet.get(PRICE))))
                 .flatMap(reward -> apply(reward, userSession, mobile))

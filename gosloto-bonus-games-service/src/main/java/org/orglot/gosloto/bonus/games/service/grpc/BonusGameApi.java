@@ -76,7 +76,8 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Override
     public Mono<BonusGamePlayStatusGrpc> play(BonusGamePlayRequest request) {
-        return reactiveBonusGameServiceImpl.play(UUID.fromString(request.getUuid()), request.getUserId())
+        return reactiveBonusGameServiceImpl.play(UUID.fromString(request.getUuid()), request.getUserId(),
+                        request.getMode().hasValue() ? request.getMode().getValue() : null)
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "play")))
@@ -95,7 +96,10 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     @Override
     public Mono<GameCompleteResultGrpc> complete(BonusGameCompleteRequest request) {
         return reactiveBonusGameServiceImpl.completeBonusGame(UUID.fromString(request.getUuid()), request.getUserId(),
-                        request.getIsWin().hasValue() ? request.getIsWin().getValue() : null, request.getMobile())
+                        request.getIsWin().hasValue() ? request.getIsWin().getValue() : null,
+                        request.getScore(),
+                        request.getAvscore(),
+                        request.getMobile())
                 .map(GrpcMapper::toGameCompleteResultGrpc)
                 .switchIfEmpty(Mono.just(GameCompleteResultGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "complete")))

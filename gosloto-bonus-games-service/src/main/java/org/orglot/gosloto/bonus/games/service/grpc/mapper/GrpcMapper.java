@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.grpc.mapper;
 import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
@@ -49,6 +50,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+@Slf4j
 @UtilityClass
 public class GrpcMapper {
 
@@ -193,9 +195,13 @@ public class GrpcMapper {
     }
 
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
+        if (Objects.isNull(gameCompleteResult.getTotalPrize())) {
+            log.warn("Total prize is null for gameCompleteResult {}", gameCompleteResult);
+        }
         var gameCompleteResultGrpc = GameCompleteResultGrpc.newBuilder()
                 .setStatus(StatusGrpc.valueOf(gameCompleteResult.getStatus().name()));
-            gameCompleteResultGrpc.setTotalPrize(gameCompleteResult.getTotalPrize());
+            gameCompleteResultGrpc.setTotalPrize(Objects.isNull(gameCompleteResult.getTotalPrize()) ? 0 :
+                    gameCompleteResult.getTotalPrize());
         if (Objects.nonNull(gameCompleteResult.getError())) {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setValue(gameCompleteResult.getError()).build());
         } else {

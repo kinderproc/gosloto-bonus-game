@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import javax.validation.constraints.NotNull;
 
 @Component
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
@@ -52,7 +51,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updateSessionState(UUID uuid, @NotNull SessionState sessionState) {
+    public Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE, Map.of("uuid", uuid,
                     "session_state", sessionState.name()));
@@ -61,7 +60,17 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NotNull SessionState sessionState) {
+    public Mono<Boolean> updateLastPrize(UUID uuid, Integer lastPrize) {
+        return Mono.fromCallable(() -> {
+            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_LAST_PRIZE,
+                    Map.of("uuid", uuid,
+                            "last_prize", lastPrize));
+            return result > 0;
+        });
+    }
+
+    @Override
+    public Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NonNull SessionState sessionState) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE_AND_COMPLETE_DATE, Map.of(
                     "uuid", uuid,
@@ -72,7 +81,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NotNull String puzzleItemId) {
+    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
                 "puzzle_item_id", puzzleItemId));
@@ -81,7 +90,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<UUID> createUserSession(@NotNull UserSession us) {
+    public Mono<UUID> createUserSession(@NonNull UserSession us) {
         return Mono.fromCallable(() -> {
             Map<String, Object> map = new HashMap<>();
             map.put("uuid", us.getUuid());
@@ -89,7 +98,6 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             map.put("game_type", us.getGameType());
             map.put("session_state", SessionState.START.name());
             map.put("puzzle_item_id", us.getPuzzleItemId());
-            map.put("scale_position_id", us.getScalePositionId());
             map.put("bet", us.getBet());
             map.put("invoice_id", us.getInvoiceId());
             map.put("sap_transaction_id", us.getSapTransactionId());
@@ -119,7 +127,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, SessionState sessionState) {
+    public Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
                     Map.of("session_state", sessionState.name(),

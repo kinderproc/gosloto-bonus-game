@@ -26,9 +26,8 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setPuzzleItemId(rs.getString("puzzle_item_id"));
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
-        us.setScalePositionId(rs.getLong("scale_position_id"));
         us.setBet(rs.getString("bet"));
-
+        us.setLastPrize(rs.getInt("last_prize"));
         String prize = rs.getString("prize");
         if (!rs.wasNull()) {
             List<Integer> values = new ArrayList<>();
@@ -38,10 +37,6 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
                 values.add(Integer.valueOf(s));
             }
             us.setPrize(values);
-        }
-        Long ticketId = rs.getLong("ticket_id");
-        if (!rs.wasNull()) {
-            us.setTicketId(ticketId);
         }
         return us;
     }
