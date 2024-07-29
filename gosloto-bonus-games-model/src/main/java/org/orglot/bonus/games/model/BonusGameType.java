@@ -13,7 +13,12 @@ public enum BonusGameType {
     TREASURE_ISLAND("Остров сокровищ", false, BonusGameSpecType.STEP),
     MINESWEEPER("Сапер", true, BonusGameSpecType.SKILL),
     SUPERKUZMICH("Кузьмич", true, BonusGameSpecType.INSTANT),
-    PLINKO("Плинко", true, BonusGameSpecType.INSTANT);
+    PLINKO("Плинко", true, BonusGameSpecType.INSTANT),
+    SNAKE("Змейка", true, BonusGameSpecType.SKILL),
+    JUMPERKUZMICH("Плинко", true, BonusGameSpecType.INSTANT),
+    SCRATCHES("SCRATCHES", true, BonusGameSpecType.INSTANT),
+    AEROHOCKEY("AEROHOCKEY", true, BonusGameSpecType.SKILL),
+    PINBALL("PINBALL", true, BonusGameSpecType.SKILL);
 
     private String name;
     private boolean isActive;
