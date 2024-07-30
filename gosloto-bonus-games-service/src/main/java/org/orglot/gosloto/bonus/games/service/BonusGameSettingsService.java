@@ -80,4 +80,8 @@ public class BonusGameSettingsService {
                 .findFirst()
                 .orElse(0);
     }
+
+    public boolean isActive(BonusGameType bonusGameType) {
+        return getByGameType(bonusGameType.name()).isVisible();
+    }
 }

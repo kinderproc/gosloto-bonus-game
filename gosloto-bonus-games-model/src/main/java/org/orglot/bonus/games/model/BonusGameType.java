@@ -8,20 +8,19 @@ import lombok.RequiredArgsConstructor;
 @AllArgsConstructor
 @Getter
 public enum BonusGameType {
-    SWEETS_CARNIVAL("Карнавал сладостей", true, BonusGameSpecType.INSTANT),
-    LUCKY_CHARGE("Заряд удачи", true, BonusGameSpecType.INSTANT),
-    TREASURE_ISLAND("Остров сокровищ", false, BonusGameSpecType.STEP),
-    MINESWEEPER("Сапер", true, BonusGameSpecType.SKILL),
-    SUPERKUZMICH("Кузьмич", true, BonusGameSpecType.INSTANT),
-    PLINKO("Плинко", true, BonusGameSpecType.INSTANT),
-    SNAKE("Змейка", true, BonusGameSpecType.SKILL),
-    JUMPERKUZMICH("Плинко", true, BonusGameSpecType.INSTANT),
-    SCRATCHES("SCRATCHES", true, BonusGameSpecType.INSTANT),
-    AEROHOCKEY("AEROHOCKEY", true, BonusGameSpecType.SKILL),
-    PINBALL("PINBALL", true, BonusGameSpecType.SKILL);
+    SWEETS_CARNIVAL("Карнавал сладостей", BonusGameSpecType.INSTANT),
+    LUCKY_CHARGE("Заряд удачи", BonusGameSpecType.INSTANT),
+    TREASURE_ISLAND("Остров сокровищ", BonusGameSpecType.STEP),
+    MINESWEEPER("Сапер", BonusGameSpecType.SKILL),
+    SUPERKUZMICH("Кузьмич", BonusGameSpecType.INSTANT),
+    PLINKO("Плинко", BonusGameSpecType.INSTANT),
+    SNAKE("Змейка", BonusGameSpecType.SKILL),
+    JUMPERKUZMICH("Плинко", BonusGameSpecType.INSTANT),
+    SCRATCHES("SCRATCHES", BonusGameSpecType.INSTANT),
+    AEROHOCKEY("AEROHOCKEY", BonusGameSpecType.SKILL),
+    PINBALL("PINBALL", BonusGameSpecType.SKILL);
 
     private String name;
-    private boolean isActive;
     private BonusGameSpecType type;
 
 }
