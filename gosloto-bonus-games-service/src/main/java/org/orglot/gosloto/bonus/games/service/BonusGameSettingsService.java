@@ -11,6 +11,7 @@ import org.orglot.gosloto.bonus.games.model.ScaleItem;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -38,7 +39,7 @@ public class BonusGameSettingsService {
                 .map(Mode::getScale)
                 .filter(Objects::nonNull)
                 .findFirst()
-                .orElseThrow()
+                .orElse(Collections.emptyList())
                 .stream()
                 .collect(Collectors.toMap(ScaleItem::getMark, ScaleItem::getPrize));
     }
