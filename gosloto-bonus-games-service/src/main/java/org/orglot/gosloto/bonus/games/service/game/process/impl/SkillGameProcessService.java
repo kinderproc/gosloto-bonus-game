@@ -106,19 +106,19 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
         var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
         var modes = bonusGameSettingsService.getModes(BonusGameType.valueOf(userSession.getGameType()));
-        var price = BetDataService.getBetPrice(bet, modes);
+        var prize = BetDataService.getBetPrice(bet, modes);
 
         if (score != 0 || avscore != 0) {
-            if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
-                price = score / avscore * price;
+            if (bonusGameSettingsService.hasScale(userSession.getGameType(), prize)) {
+                prize = score / avscore * prize;
             } else {
-                price = (score / avscore >= 1) ? price : NO_WIN;
+                prize = (score / avscore >= 1) ? prize : NO_WIN;
             }
         } else if (Objects.nonNull(isWin)) {
-            price = isWin ? price : NO_WIN;
+            prize = isWin ? prize : NO_WIN;
         } else {
-            price = NO_WIN;
+            prize = NO_WIN;
         }
-        return price;
+        return prize;
     }
 }
