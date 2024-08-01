@@ -67,18 +67,14 @@ public class BetDataService {
                         Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getNumber() + o2.getPrice()));
                         return modeAndPrice1.compareTo(modeAndPrice2);
                     }).map(Mode::getPrice).toList();
-            log.info("1 {} {} ", indexPrice, sortedPrice);
-
             return IntStream.range(0, sortedPrice.size())
                     .filter(i -> indexPrice == i)
                     .map(sortedPrice::get)
                     .findFirst()
                     .orElse(0);
         } else if (Objects.nonNull(bet.get(PRICE))) {
-            log.info("2 ");
             return Integer.parseInt(bet.get(PRICE));
         } else {
-            log.info("3 ");
             return DEFAULT_PRICE;
         }
     }
