@@ -102,7 +102,7 @@ public class PrizeService {
         }
 
         return prizeRandomIds.stream().map(randomId -> {
-            var prizeCalculationConfig = prizeCalculationProperties.getConfigs().stream()
+            var prizeCalculationConfig = prizeCalculationConfigList.stream()
                     .filter(config -> randomId.equals(config.getId()))
                     .findFirst()
                     .orElse(null);
@@ -126,7 +126,7 @@ public class PrizeService {
         }
 
         return rewardRandomIds.stream().map(randomId -> {
-            var prizeCalculationConfig = prizeCalculationProperties.getConfigs().stream()
+            var prizeCalculationConfig = prizeCalculationConfigList.stream()
                     .filter(config -> randomId.equals(config.getId()))
                     .findFirst()
                     .orElse(null);
