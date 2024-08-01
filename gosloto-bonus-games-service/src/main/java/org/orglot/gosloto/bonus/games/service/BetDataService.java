@@ -67,7 +67,7 @@ public class BetDataService {
                         Integer modeAndPrice2 = Integer.parseInt(String.valueOf(o2.getNumber() + o2.getPrice()));
                         return modeAndPrice1.compareTo(modeAndPrice2);
                     }).map(Mode::getPrice).toList();
-            log.info("1 {} {} ", indexPrice, sortedPrice );
+            log.info("1 {} {} ", indexPrice, sortedPrice);
 
             return IntStream.range(0, sortedPrice.size())
                     .filter(i -> indexPrice == i)
