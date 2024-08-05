@@ -9,7 +9,7 @@ import org.orglot.bonus.games.model.response.PrizeType;
 @Data
 public class Range {
 
-    private static final Integer DEFAULT_COUNT = 1;
+    private static final Integer DEFAULT_COUNT = 0;
     /**
      * Начало интервала
      */
