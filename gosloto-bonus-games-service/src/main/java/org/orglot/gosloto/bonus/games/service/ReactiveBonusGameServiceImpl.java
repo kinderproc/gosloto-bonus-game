@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service;
 
+import com.google.protobuf.NullValue;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -55,13 +57,27 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               return GameTypeResponseGrpc.newBuilder()
                 .setGameType(gameType.name())
                 .setVisible(gameConfig.isVisible())
-                .setSmallIcon(gameConfig.getGraphic().getSmallIcon())
-                .setBigIcon(gameConfig.getGraphic().getBigIcon())
-                .setSmallHover(gameConfig.getGraphic().getSmallHover())
-                .setGameUrl(gameConfig.getGameUrl())
-                .setMpIcon(gameConfig.getGraphic().getMpIcon())
-                .setTitle(gameConfig.getTitle())
-                .setRules(gameConfig.getRules())
+                .setSmallIcon(Objects.isNull(gameConfig.getGraphic()) || Objects.isNull(gameConfig.getGraphic().getSmallIcon()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getGraphic().getSmallIcon()).build())
+                .setBigIcon(Objects.isNull(gameConfig.getGraphic()) || Objects.isNull(gameConfig.getGraphic().getBigIcon()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getGraphic().getBigIcon()).build())
+                .setSmallHover(Objects.isNull(gameConfig.getGraphic()) || Objects.isNull(gameConfig.getGraphic().getSmallHover()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getGraphic().getSmallHover()).build())
+                .setGameUrl(Objects.isNull(gameConfig.getGameUrl()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getGameUrl()).build())
+                .setMpIcon(Objects.isNull(gameConfig.getGraphic()) || Objects.isNull(gameConfig.getGraphic().getMpIcon()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getGraphic().getMpIcon()).build())
+                .setTitle(Objects.isNull(gameConfig.getTitle()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getTitle()).build())
+                .setRules(Objects.isNull(gameConfig.getRules()) ?
+                    NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                    NullableString.newBuilder().setValue(gameConfig.getRules()).build())
                 .build();
             });
     }
