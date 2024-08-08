@@ -38,7 +38,6 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
         return reactiveBonusGameServiceImpl.getAvailableBonusGames()
-                .map(GrpcMapper::toGameTypeResponseGrpc)
                 .collectList()
                 .map(games -> AvailableBonusGamesResponse.newBuilder().addAllGames(games).build())
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))

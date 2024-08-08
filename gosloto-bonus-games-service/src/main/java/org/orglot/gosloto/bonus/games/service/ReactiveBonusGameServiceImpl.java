@@ -13,6 +13,7 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -47,8 +48,22 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     private final PrizeService prizeService;
     private final BonusGameSettingsService bonusGameSettingsService;
 
-    public Flux<BonusGameType> getAvailableBonusGames() {
-        return Flux.fromIterable(AVAILABLE_GAMES);
+    public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
+        return Flux.fromIterable(AVAILABLE_GAMES)
+            .map(gameType -> {
+              var gameConfig = bonusGameSettingsService.getByGameType(gameType.name());
+              return GameTypeResponseGrpc.newBuilder()
+                .setGameType(gameType.name())
+                .setVisible(gameConfig.isVisible())
+                .setSmallIcon(gameConfig.getGraphic().getSmallIcon())
+                .setBigIcon(gameConfig.getGraphic().getBigIcon())
+                .setSmallHover(gameConfig.getGraphic().getSmallHover())
+                .setGameUrl(gameConfig.getGameUrl())
+                .setMpIcon(gameConfig.getGraphic().getMpIcon())
+                .setTitle(gameConfig.getTitle())
+                .setRules(gameConfig.getRules())
+                .build();
+            });
     }
 
     /**

@@ -10,6 +10,13 @@ import "gosloto-games-model.proto";
 message GameTypeResponseGrpc {
   string gameType = 1;
   bool visible = 2;
+  string smallIcon = 3;
+  string bigIcon = 4;
+  string smallHover = 5;
+  string gameUrl = 6;
+  string mpIcon = 7;
+  string rules = 8;
+  string title = 9;
 }
 
 message AvailableBonusGamesResponse {

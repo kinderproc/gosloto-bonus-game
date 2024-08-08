@@ -51,7 +51,7 @@ public class BonusGameSettingsService {
         return BonusGameSpecType.valueOf(getByGameType(game.name()).getGameSpec());
     }
 
-    private BonusGameConfig getByGameType(String gameType) {
+    public BonusGameConfig getByGameType(String gameType) {
         return gameConfigs.stream().map(BonusGameConfigRefreshBean::getConfig)
                 .filter(Objects::nonNull)
                 .filter(bonusGameConfig -> bonusGameConfig.getGameType().equals(gameType))
