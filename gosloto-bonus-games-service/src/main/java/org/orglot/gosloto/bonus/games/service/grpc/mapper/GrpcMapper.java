@@ -54,8 +54,8 @@ import java.util.stream.Collectors;
 @UtilityClass
 public class GrpcMapper {
 
-    public static GameTypeResponseGrpc toGameTypeResponseGrpc(BonusGameType game) {
-        return GameTypeResponseGrpc.newBuilder().setGameType(game.name()).setVisible(game.isActive()).build();
+    public static GameTypeResponseGrpc toGameTypeResponseGrpc(BonusGameType game, boolean isActive) {
+        return GameTypeResponseGrpc.newBuilder().setGameType(game.name()).setVisible(isActive).build();
     }
 
     public static BonusGameConfigOrLastSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
