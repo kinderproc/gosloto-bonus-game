@@ -77,7 +77,7 @@ public class StepGameProcessService implements BonusGameProcessHandler {
         }
         var prizes = prizeService.getPrize(BonusGameType.valueOf(session.getGameType()), modeNumber, lastPrize);
         if (Objects.isNull(prizes)) {
-            prizes = Collections.emptyList();
+            prizes = List.of(NO_WIN);
             log.warn("Prizes null in play multistep. modeNumber {}, lastPrize {}", modeNumber, lastPrize);
         }
 
