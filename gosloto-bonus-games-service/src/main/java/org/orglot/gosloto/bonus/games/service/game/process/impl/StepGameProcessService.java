@@ -22,6 +22,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -75,6 +76,11 @@ public class StepGameProcessService implements BonusGameProcessHandler {
             return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, List.of(NO_WIN), session.getUuid()));
         }
         var prizes = prizeService.getPrize(BonusGameType.valueOf(session.getGameType()), modeNumber, lastPrize);
+        if (Objects.isNull(prizes)) {
+            prizes = Collections.emptyList();
+            log.warn("Prizes null in play multistep. modeNumber {}, lastPrize {}", modeNumber, lastPrize);
+        }
+
         return userSessionService.playUserSession(session.getUuid(), prizes.stream().mapToInt(Integer::intValue).sum())
             .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, prizes, session.getUuid()));
     }
