@@ -43,7 +43,7 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        String puzzleItemId, List<Integer> prize) {
+                                        List<Integer> prize) {
         return usersSessionsRepository.createUserSession(UserSession.builder()
                 .uuid(newUUID)
                 .gameType(gameType)
@@ -51,7 +51,6 @@ public class UserSessionService {
                 .bet(bet)
                 .invoiceId(invoiceId)
                 .sapTransactionId(sapTransactionId)
-                .puzzleItemId(puzzleItemId)
                 .prize(prize)
                 .build());
     }

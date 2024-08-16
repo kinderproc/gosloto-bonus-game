@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -12,6 +14,7 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
@@ -42,10 +45,16 @@ public class StepGameProcessService implements BonusGameProcessHandler {
     private final RewardService rewardService;
     private final LogRepository logRepository;
     private final BonusGameSettingsService bonusGameSettingsService;
+    private final DefaultBuyService defaultBuyService;
 
     @Override
     public boolean supportedGame(BonusGameType game) {
         return BonusGameSpecType.STEP.equals(bonusGameSettingsService.getSpecType(game));
+    }
+
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        return defaultBuyService.buyGame(gameBuy, true);
     }
 
     @Override

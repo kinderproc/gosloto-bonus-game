@@ -18,6 +18,10 @@ public enum PrizeType {
      */
     RANDOM_PUZZLE_ITEM_NOT_USED,
     /**
+     * Попытка сыграть в призовую игру
+     */
+    ATTEMPT_AT_THE_PRIZE_GAME,
+    /**
      * Без выигрыша
      */
     EMPTY

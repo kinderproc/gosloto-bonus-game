@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.1.26.13</version>
+        <version>STLT-18911-SNAPSHOT</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -132,6 +132,11 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-config-starter</artifactId>
             <version>1.0.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.orglot</groupId>
+            <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
+            <version>STLT-18911-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

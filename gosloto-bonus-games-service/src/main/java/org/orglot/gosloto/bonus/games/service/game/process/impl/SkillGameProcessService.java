@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -12,6 +14,7 @@ import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -38,10 +41,16 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final RewardService rewardService;
+    private final DefaultBuyService defaultBuyService;
 
     @Override
     public boolean supportedGame(@NotNull BonusGameType game) {
         return BonusGameSpecType.SKILL.equals(bonusGameSettingsService.getSpecType(game));
+    }
+
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+      return defaultBuyService.buyGame(gameBuy, true);
     }
 
     @Override
@@ -61,7 +70,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
         return Mono.just(userSession)
                 .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
                 .flatMap(session -> {
-                    if (Objects.isNull(isWin) && (score == 0 || avscore == 0)) {
+                    if (Objects.isNull(isWin) && avscore == 0) {
                         return Mono.just(GameCompleteResult.error("score or avscore is null"));
                     }
                     var reward = rewardService.getAndApplyRewards(userSession, mobile);

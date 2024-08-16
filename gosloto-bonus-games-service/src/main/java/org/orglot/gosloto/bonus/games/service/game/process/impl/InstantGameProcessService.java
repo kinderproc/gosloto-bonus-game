@@ -3,12 +3,17 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -31,11 +36,17 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final RewardService rewardService;
+    private final DefaultBuyService defaultBuyService;
+    private final BonusGameSettingsService bonusGameSettingsService;
 
     @Override
     public boolean supportedGame(BonusGameType game) {
-        return List.of(BonusGameType.SUPERKUZMICH, BonusGameType.LUCKY_CHARGE, BonusGameType.SWEETS_CARNIVAL, BonusGameType.PLINKO)
-                .contains(game);
+      return BonusGameSpecType.INSTANT.equals(bonusGameSettingsService.getSpecType(game));
+    }
+
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+      return defaultBuyService.buyGame(gameBuy, true);
     }
 
     @Override

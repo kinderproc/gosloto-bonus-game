@@ -48,6 +48,7 @@ public class RewardService {
         return switch (reward.getType()) {
             case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, userSession);
             case BONUS -> applyBonusReward(reward, userSession, mobile);
+            case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, userSession);
             case EMPTY -> null;
         };
     }
@@ -68,5 +69,11 @@ public class RewardService {
                 .filter(refillSuccess -> refillSuccess)
                 .flatMap(result -> Mono.just(reward))
                 .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()));
+    }
+
+    private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, UserSession userSession) {
+        return purchaseService.refillAttempt(userSession.getUserId(), reward.getValue())
+            .flatMap(result -> Mono.just(reward))
+            .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
     }
 }

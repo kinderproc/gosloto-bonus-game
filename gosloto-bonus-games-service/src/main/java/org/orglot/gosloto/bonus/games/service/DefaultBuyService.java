@@ -1,0 +1,118 @@
+package org.orglot.gosloto.bonus.games.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
+import org.orglot.gosloto.bonus.games.model.Mode;
+import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+
+import java.util.Objects;
+import java.util.UUID;
+import javax.validation.constraints.NotNull;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class DefaultBuyService {
+
+  private final UserSessionService userSessionService;
+  private final LogRepository logRepository;
+  private final PurchaseService purchaseService;
+  private final PrizeService prizeService;
+  private final BonusGameSettingsService bonusGameSettingsService;
+
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, boolean needConsume) {
+    return Mono.defer(() -> {
+          var validate = validateGameBuy(gameBuy);
+          if (StringUtils.isNotBlank(validate)) {
+            return Mono.just(BonusGameBuyStatus.error(validate));
+          }
+          return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
+                  BonusGameType.valueOf(gameBuy.getGameType()), SessionState.START)
+              .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+              .switchIfEmpty(Mono.defer(() -> {
+                    if (needConsume) {
+                      return consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+                    }
+                    return createNewSession(null, gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+                  }))
+              .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
+        })
+        .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
+  }
+
+  private Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
+                                                                    @NotNull Integer price,
+                                                                    UUID newUUID) {
+    return consumePoints(gameBuy, price, newUUID)
+        .flatMap(consumePointsResponse -> createNewSession(consumePointsResponse, gameBuy, price, newUUID))
+        .defaultIfEmpty(BonusGameBuyStatus.error(null))
+        .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
+  }
+
+  private Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Integer price, UUID newUUID) {
+    return Mono.fromCallable(() ->
+        purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID));
+  }
+
+  private Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
+                                                    BonusGameBuy gameBuy,
+                                                    Integer price,
+                                                    UUID newUUID) {
+    //TODO вынести в общую схему логики BetData
+    var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
+        bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
+    var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
+    var sapTransactionId = Objects.isNull(consumePointsResponse) ? null : consumePointsResponse.getSapTransactionId();
+
+    if (Objects.isNull(consumePointsResponse) ||
+        Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
+      return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
+              bet, null, sapTransactionId, prize)
+          .map(uuid -> {
+            logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
+                .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
+            return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
+          });
+    } else {
+      return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
+    }
+  }
+
+  private String validateGameBuy(BonusGameBuy gameBuy) {
+    if (Objects.isNull(gameBuy.getGameType())) {
+      return "game type required";
+    }
+    if (Objects.isNull(gameBuy.getMobile())) {
+      return "mobile required";
+    }
+    if (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice())) {
+      return "mode required";
+    }
+    var gameModes = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
+        .map(Mode::getNumber).toList();
+    var gamePrice = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
+        .filter(mode -> mode.getNumber().equals(gameBuy.getMode()))
+        .map(Mode::getPrice).toList();
+    if (!gameModes.contains(gameBuy.getMode())) {
+      return "mode not found";
+    }
+    if (!gamePrice.contains(gameBuy.getPrice())) {
+      return "price not found";
+    }
+    if (Objects.isNull(gameBuy.getUserId())) {
+      return "user required";
+    }
+    return null;
+  }
+
+}

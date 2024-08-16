@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.service;
 
+import org.gosloto.promo.PromoWalletGrpcClient;
 import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -17,6 +18,7 @@ import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
@@ -47,10 +49,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@EnableConfigurationProperties(value = PrizeCalculationProperties.class)
+@EnableConfigurationProperties(value = {PrizeCalculationProperties.class, AppProperties.class})
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
         PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
-        ModeGameConfigService.class, BonusGameSettingsService.class})
+        ModeGameConfigService.class, BonusGameSettingsService.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -65,6 +67,8 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     ModeGameConfigService modeGameConfigService;
 
+    @MockBean
+    PromoWalletGrpcClient promoWalletGrpcClient;
     @MockBean
     BonusGameSettingsService bonusGameSettingsService;
     @MockBean

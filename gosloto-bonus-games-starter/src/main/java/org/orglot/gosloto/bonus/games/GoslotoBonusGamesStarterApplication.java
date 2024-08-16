@@ -7,6 +7,7 @@ import net.devh.boot.grpc.common.autoconfigure.GrpcCommonCodecAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.starter.grpc.client.CommonGrpcClientInterceptorsAutoConfiguration;
 import org.orglot.gosloto.starter.grpc.server.CommonGrpcServerInterceptorsAutoConfiguration;
@@ -41,7 +42,7 @@ import org.springframework.cloud.sleuth.autoconfig.instrument.redis.TraceRedisAu
         GrpcCommonCodecAutoConfiguration.class,
         TraceRedisAutoConfiguration.class
 })
-@EnableConfigurationProperties(value = PrizeCalculationProperties.class)
+@EnableConfigurationProperties(value = {PrizeCalculationProperties.class, AppProperties.class})
 public class GoslotoBonusGamesStarterApplication {
     public static void main(String[] args) {
         SpringApplication.run(GoslotoBonusGamesStarterApplication.class, args);
