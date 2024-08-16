@@ -90,7 +90,9 @@ public class StepGameProcessService implements BonusGameProcessHandler {
         return Mono.just(userSession)
             .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
             .flatMap(session -> {
-                var prizeSum = userSession.getLastPrize();
+                var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
+                    Objects.isNull(userSession.getPrize()) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum() :
+                    userSession.getLastPrize();
                 var rewards = rewardService.getAndApplyRewards(userSession, mobile);
                 if (prizeSum > 0) {
                     return refillBonusAndCompleteSession(prizeSum, userSession, mobile, rewards);
