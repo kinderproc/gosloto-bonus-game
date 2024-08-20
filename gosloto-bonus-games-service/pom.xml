@@ -7,7 +7,7 @@
     <parent>
         <artifactId>gosloto-bonus-games</artifactId>
         <groupId>org.orglot</groupId>
-        <version>1.1.27.0</version>
+        <version>STLT-15811-SNAPSHOT</version>
     </parent>
 
     <artifactId>gosloto-bonus-games-service</artifactId>
@@ -84,11 +84,6 @@
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
-            <artifactId>gosloto-games</artifactId>
-            <version>1.0.29.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.orglot</groupId>
             <artifactId>gosloto-bonus-client</artifactId>
             <version>1.0.18.0</version>
         </dependency>
@@ -117,21 +112,45 @@
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-model</artifactId>
             <version>1.0.3.4</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-log</artifactId>
             <version>1.0.34.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-grpc-starter</artifactId>
             <version>1.0.2.5</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.orglot</groupId>
             <artifactId>gosloto-config-starter</artifactId>
             <version>1.0.2.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.orglot</groupId>
+                    <artifactId>gosloto-games</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
