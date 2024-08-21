@@ -84,8 +84,8 @@ public class PurchaseService {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithExpiryDate(userId, appProperties.getWalletTypeForAttempt(),
             difference, expiryDate)
         .map(response -> true)
+        .doOnError(e -> log.error("Error when refillAttempt, userId {}, difference {}", userId, difference, e))
         .onErrorReturn(false)
-        .doOnError(e -> log.error("Error when refillAttempt, userId {}, difference {}", userId, difference))
         .defaultIfEmpty(false);
   }
 
@@ -96,15 +96,15 @@ public class PurchaseService {
             return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, appProperties.getWalletTypeForAttempt(),
                     Math.negateExact(difference))
                 .map(r -> true)
-                .onErrorReturn(false)
                 .doOnError(e -> log.error("Error when consumeAttempt, userId {}, difference {}", userId, difference))
+                .onErrorReturn(false)
                 .defaultIfEmpty(false);
           }
           log.error("Error when consumeAttempt. not enough balance, userId {}, difference {}", userId, difference);
           return Mono.just(false);
         })
-        .onErrorReturn(false)
         .doOnError(e -> log.error("Error when consumeAttempt, userId {}, difference {}", userId, difference))
+        .onErrorReturn(false)
         .defaultIfEmpty(false);
 
   }

@@ -106,7 +106,11 @@ public class PrizeGameProcessService implements BonusGameProcessHandler {
                               .status(PlayStatusResponse.SUCCESS)
                               .build()));
                     }
-                  });
+                  })
+                  .defaultIfEmpty(GameCompleteResult.builder()
+                      .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                      .status(PlayStatusResponse.ERROR)
+                      .build());
             }
         )
         .switchIfEmpty(Mono.just(GameCompleteResult.builder()
