@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.validation.constraints.NotNull;
@@ -44,6 +45,10 @@ public class UserSessionService {
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
                                         String puzzleItemId, List<Integer> prize) {
+        if (Objects.isNull(newUUID) || Objects.isNull(prize) || Objects.isNull(gameType) ||
+            Objects.isNull(userId) || Objects.isNull(bet)) {
+            return Mono.empty();
+        }
         return usersSessionsRepository.createUserSession(UserSession.builder()
                 .uuid(newUUID)
                 .gameType(gameType)
