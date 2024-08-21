@@ -17,6 +17,7 @@ import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.LastSession;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
@@ -208,6 +209,7 @@ public class GrpcMapper {
                         .id(rg.getId().hasValue() ? rg.getId().getValue() : null)
                         .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)
                         .value(rg.getValue().hasValue() ? rg.getValue().getValue() : null)
+                        .type(PrizeType.valueOf(rg.getType()))
                         .build()
                 )
                 .collect(Collectors.toList());
