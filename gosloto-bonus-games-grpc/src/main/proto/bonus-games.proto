@@ -24,7 +24,7 @@ message AvailableBonusGamesResponse {
 }
 
 message GetBonusGameConfigRequest {
-  int64 userId = 1;
+  NullableLong userId = 1;
   string gameType = 2;
 }
 

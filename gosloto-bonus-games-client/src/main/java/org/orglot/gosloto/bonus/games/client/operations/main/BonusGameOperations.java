@@ -18,7 +18,7 @@ import java.util.UUID;
 public interface BonusGameOperations {
     Mono<AvailableBonusGames> getAvailableBonusGames();
 
-    Mono<BonusGameConfigOrLastSession> getBonusGameConfig(long userId, String gameType);
+    Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, String gameType);
 
     Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy);
 

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.validation.constraints.NotNull;
@@ -29,9 +30,12 @@ public class UserSessionService {
         return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
     }
 
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
+    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
                                                                        @NonNull BonusGameType gameType,
                                                                        @NonNull List<SessionState> sessionStates) {
+        if (Objects.isNull(userId)) {
+            return Mono.empty();
+        }
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
                 sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
     }
