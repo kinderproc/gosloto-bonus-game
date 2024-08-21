@@ -9,8 +9,8 @@ import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguratio
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
-import org.orglot.gosloto.starter.grpc.client.CommonGrpcClientInterceptorsAutoConfiguration;
-import org.orglot.gosloto.starter.grpc.server.CommonGrpcServerInterceptorsAutoConfiguration;
+import org.orglot.gosloto.grpc.starter.client.CommonGrpcClientInterceptorsAutoConfiguration;
+import org.orglot.gosloto.grpc.starter.server.CommonGrpcServerInterceptorsAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
