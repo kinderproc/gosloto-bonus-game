@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.GameTypeResponse;
 import org.orglot.bonus.games.model.response.LastSession;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
@@ -31,6 +32,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
+import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
@@ -51,6 +53,20 @@ import java.util.stream.Collectors;
 
 @UtilityClass
 public class GrpcMapper {
+    public GameTypeResponse toGameTypeResponse(GameTypeResponseGrpc game) {
+        return GameTypeResponse.builder()
+            .gameType(game.getGameType())
+            .visible(game.getVisible())
+            .smallIcon(game.getSmallIcon().hasValue() ? game.getSmallIcon().getValue() : null)
+            .bigIcon(game.getBigIcon().hasValue() ? game.getBigIcon().getValue() : null)
+            .smallHover(game.getSmallHover().hasValue() ? game.getSmallHover().getValue() : null)
+            .gameUrl(game.getGameUrl().hasValue() ? game.getGameUrl().getValue() : null)
+            .mpIcon(game.getMpIcon().hasValue() ? game.getMpIcon().getValue() : null)
+            .rules(game.getRules().hasValue() ? game.getRules().getValue() : null)
+            .title(game.getTitle().hasValue() ? game.getTitle().getValue() : null)
+            .build();
+    }
+
     public BonusGameConfigOrLastSession toBonusGameConfigOrLastSession(BonusGameConfigOrLastSessionResponse response) {
         return BonusGameConfigOrLastSession.builder()
                 .sessionUUID(response.getSessionUUID().hasValue() ? UUID.fromString(response.getSessionUUID().getValue()) : null)

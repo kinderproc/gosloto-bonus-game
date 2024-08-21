@@ -5,7 +5,6 @@ import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -26,7 +25,6 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
-import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
@@ -53,10 +51,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @UtilityClass
 public class GrpcMapper {
-
-    public static GameTypeResponseGrpc toGameTypeResponseGrpc(BonusGameType game, boolean isActive) {
-        return GameTypeResponseGrpc.newBuilder().setGameType(game.name()).setVisible(isActive).build();
-    }
 
     public static BonusGameConfigOrLastSessionResponse toBonusGameConfigOrUserSessionResponse(BonusGameConfigOrLastSession response) {
         if (Objects.isNull(response)) {

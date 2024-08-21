@@ -20,7 +20,6 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
-import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.springframework.stereotype.Component;
@@ -35,12 +34,10 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     private final ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     private final BonusGameCollectionService bonusGameCollectionService;
-    private final BonusGameSettingsService bonusGameSettingsService;
 
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
         return reactiveBonusGameServiceImpl.getAvailableBonusGames()
-                .map(game -> GrpcMapper.toGameTypeResponseGrpc(game, bonusGameSettingsService.isActive(game)))
                 .collectList()
                 .map(games -> AvailableBonusGamesResponse.newBuilder().addAllGames(games).build())
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))
