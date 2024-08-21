@@ -136,8 +136,8 @@ message RewardsGrpc {
 }
 
 message RewardGrpc {
-  string id = 1;
-  string url = 2;
+  NullableString id = 1;
+  NullableString url = 2;
   NullableInt value = 3;
 }
 
