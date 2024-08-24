@@ -105,7 +105,7 @@ public class PrizeService {
     private Range calculateRange(Integer maxInterval, List<Range> rules) {
         var randomNumber = getRandomNumber(maxInterval);
         return rules.stream()
-                .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getIntervalBegin(), rule.getIntervalEnd()) ? rule : null)
+                .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getStart(), rule.getEnd()) ? rule : null)
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
