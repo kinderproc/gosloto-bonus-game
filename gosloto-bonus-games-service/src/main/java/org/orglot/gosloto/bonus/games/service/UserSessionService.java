@@ -9,7 +9,6 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -32,14 +31,11 @@ public class UserSessionService {
         return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
     }
 
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
+    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
                                                                        @NonNull BonusGameType gameType,
                                                                        @NonNull List<SessionState> sessionStates) {
-        if (Objects.isNull(userId)) {
-            return Mono.empty();
-        }
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
-                sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
+            sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
     }
 
     public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
@@ -49,7 +45,7 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        List<Integer> prize) {
+                                        String puzzleItemId, List<Integer> prize) {
         if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
             Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
             return Mono.empty();
@@ -61,6 +57,7 @@ public class UserSessionService {
                 .bet(bet)
                 .invoiceId(invoiceId)
                 .sapTransactionId(sapTransactionId)
+                .puzzleItemId(puzzleItemId)
                 .prize(prize)
                 .build());
     }
