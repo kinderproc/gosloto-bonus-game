@@ -32,8 +32,16 @@ public class BonusGameConfig {
      */
     private String gameSpec;
     /**
+     * URL для МП
+     */
+    private String gameUrl;
+    /**
      * Конфигурации режимов игры
      */
     private List<Mode> modes = new ArrayList<>();
+    /**
+     * Конфигурация графики
+     */
+    private Graphic graphic;
 
 }
