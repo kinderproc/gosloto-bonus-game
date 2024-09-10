@@ -36,28 +36,28 @@ public class PurchaseService {
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final AppProperties appProperties;
 
-  public ConsumePointsResponse consumePoints(String mobile, BonusGameType game, Integer price, UUID uuid) {
-    var now = new Date();
-    var consumeRequest = new ConsumePointsRequest();
-    consumeRequest.setAccountId(mobile);
-    consumeRequest.setTimestamp(now);
-    consumeRequest.setItems(List.of(TicketItem.builder()
-        .productCode(appProperties.getProductCode())
-        .price(Long.valueOf(price) * COEFFICIENT)
-        .build()));
-    consumeRequest.setExternalTransactionId(uuid.toString() + CONSUME_POSTFIX);
-    consumeRequest.setDescription(game.name());
-    consumeRequest.setAction(ConsumeAction.PAY);
-    ConsumePointsResponse consumeResponse;
-    try {
-      consumeResponse = bonusServiceClient.consumePointsOperations().consumePoints(consumeRequest).block();
-    } catch (Exception ex) {
-      var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
-      log.error("Error while consume points {}, request {}", message, consumeRequest);
-      return new ConsumePointsResponse(null, null, null, null, null,
-          null, null, 0, "Error while sending consume points " + message);
-    }
-    return consumeResponse;
+  public Mono<ConsumePointsResponse> consumePoints(String mobile, BonusGameType game, Integer price, UUID uuid) {
+    return Mono.fromCallable(() -> {
+          var now = new Date();
+          var consumeRequest = new ConsumePointsRequest();
+          consumeRequest.setAccountId(mobile);
+          consumeRequest.setTimestamp(now);
+          consumeRequest.setItems(List.of(TicketItem.builder()
+              .productCode(appProperties.getProductCode())
+              .price(Long.valueOf(price) * COEFFICIENT)
+              .build()));
+          consumeRequest.setExternalTransactionId(uuid.toString() + CONSUME_POSTFIX);
+          consumeRequest.setDescription(game.name());
+          consumeRequest.setAction(ConsumeAction.PAY);
+          return consumeRequest;
+        })
+        .flatMap(request -> bonusServiceClient.consumePointsOperations().consumePoints(request))
+        .onErrorResume(ex -> {
+          var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
+          log.error("Error while consume points {}, mobile {}, game {}, price {}, uuid {}", message, mobile, game, price, uuid);
+          return Mono.just(new ConsumePointsResponse(null, null, null, null, null,
+              null, null, 0, "Error while sending consume points " + message));
+        });
   }
 
   public boolean refillBonus(Integer prize, String gameType, String mobile, UUID uuid) {

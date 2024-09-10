@@ -60,8 +60,7 @@ public class DefaultBuyService {
   }
 
   private Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Integer price, UUID newUUID) {
-    return Mono.fromCallable(() ->
-        purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID));
+    return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID);
   }
 
   private Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,

@@ -67,13 +67,13 @@ public class RewardService {
         return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), userSession.getGameType(),
                         mobile, userSession.getUuid()))
                 .filter(refillSuccess -> refillSuccess)
-                .flatMap(result -> Mono.just(reward))
+                .map(result -> reward)
                 .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()));
     }
 
     private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, UserSession userSession) {
         return purchaseService.refillAttempt(userSession.getUserId(), reward.getValue())
-            .flatMap(result -> Mono.just(reward))
+            .map(result -> reward)
             .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
     }
 }
