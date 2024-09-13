@@ -96,7 +96,8 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                        .totalPrize(Objects.isNull(userSession.getPrize()) ? NO_WIN :
+                                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 )

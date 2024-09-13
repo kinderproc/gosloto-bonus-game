@@ -131,7 +131,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
                     Map.of("session_state", sessionState.name(),
-                            "prize", prize,
+                            "prize", prize.toString(),
                             "uuid", uuid,
                             "complete_date", new Date()));
             return result > 0;

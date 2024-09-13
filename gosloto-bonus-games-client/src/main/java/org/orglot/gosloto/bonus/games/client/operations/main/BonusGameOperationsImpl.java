@@ -14,7 +14,6 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
-import org.orglot.bonus.games.model.response.GameTypeResponse;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
@@ -46,7 +45,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
         return bonusGameService.getAvailableBonusGames(Empty.getDefaultInstance())
                 .map(AvailableBonusGamesResponse::getGamesList)
                 .flatMapIterable(list -> list)
-                .map(game -> GameTypeResponse.builder().gameType(game.getGameType()).visible(game.getVisible()).build())
+                .map(GrpcMapper::toGameTypeResponse)
                 .collectList()
                 .map(games -> AvailableBonusGames.builder().games(games).build())
                 .defaultIfEmpty(AvailableBonusGames.empty())

@@ -21,4 +21,32 @@ public class GameTypeResponse {
      * Активна ли игра
      */
     private boolean visible;
+    /**
+     * Маленькая иконка
+     */
+    private String smallIcon;
+    /**
+     * Большая иконка
+     */
+    private String bigIcon;
+    /**
+     * Маленькая иконка (ховер)
+     */
+    private String smallHover;
+    /**
+     * URL, на который редиректить в WebView для МП
+     */
+    private String gameUrl;
+    /**
+     * Иконка для МП
+     */
+    private String mpIcon;
+    /**
+     * Правила игры
+     */
+    private String rules;
+    /**
+     * Заголовок
+     */
+    private String title;
 }
