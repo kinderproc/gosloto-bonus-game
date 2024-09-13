@@ -31,9 +31,12 @@ public class UserSessionService {
         return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
     }
 
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
+    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
                                                                        @NonNull BonusGameType gameType,
                                                                        @NonNull List<SessionState> sessionStates) {
+        if (Objects.isNull(userId)) {
+            return Mono.empty();
+        }
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
             sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
     }
