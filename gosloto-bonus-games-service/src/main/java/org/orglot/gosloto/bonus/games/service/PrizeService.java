@@ -5,19 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.gosloto.bonus.games.model.prize.PrizeCalculationConfig;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import javax.annotation.PostConstruct;
 
 @Slf4j
 @Service
@@ -25,66 +20,11 @@ import javax.annotation.PostConstruct;
 public class PrizeService {
 
     public static final int NO_WIN = 0;
-    public static final int DEFAULT_INTERVAL_MAX = 10000;
     private static final int RANDOM_MIN = 1;
-    private static final List<PrizeCalculationConfig> prizeCalculationConfigList = new ArrayList<>();
 
     private final BonusGameSettingsService bonusGameSettingsService;
-    private final PrizeCalculationProperties prizeCalculationProperties;
+    private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
     private final Random random = new Random();
-
-    @PostConstruct
-    private void validatePrizeCalculation() {
-        prizeCalculationProperties.getConfigs().forEach(config -> {
-            AtomicReference<PrizeType> prizeTypeDefault = new AtomicReference<>();
-            if (Objects.isNull(config.getId()) || Objects.isNull(config.getRanges())) {
-                throw new RuntimeException("prizeCalculationProperties: config id and range shouldn't be null");
-            }
-            /*
-              Валидация значений в конфиге
-             */
-            List<Range> ranges = config.getRanges().stream()
-                    .peek(range -> {
-                        if (Objects.isNull(range.getIntervalEnd()) || Objects.isNull(range.getCount()) ||
-                                Objects.isNull(range.getPrizeType())) {
-                            throw new RuntimeException("prizeCalculationProperties: interval begin and count " +
-                                    "and prize type shouldn't be null");
-                        }
-                        if (Objects.isNull(prizeTypeDefault.get()) && !PrizeType.EMPTY.equals(range.getPrizeType())) {
-                            prizeTypeDefault.set(range.getPrizeType());
-                        } else {
-                            if (!prizeTypeDefault.get().equals(range.getPrizeType())) {
-                                throw new RuntimeException("prizeCalculationProperties: prize type should be EMPTY or any one");
-                            }
-                        }
-                    })
-                    .sorted(Comparator.comparing(Range::getIntervalEnd)).toList();
-            var newRanges = new ArrayList<>(ranges);
-            /*
-              Проверяем имеется ли последний диапазон (до 10000) в конфиге, если нет - добавляем
-             */
-            var maxInterval = Objects.isNull(config.getRangeLimit()) ? DEFAULT_INTERVAL_MAX : config.getRangeLimit();
-            var endRange = newRanges.stream().filter(range -> range.getIntervalEnd() == maxInterval).findFirst();
-            if (endRange.isEmpty()) {
-                newRanges.add(Range.emptyEndRange(maxInterval));
-            }
-            /*
-              Заполняются нижние значения интервалов
-             */
-            for (int i = 0; i < newRanges.size(); i++) {
-                if (i == 0) {
-                    newRanges.get(i).setIntervalBegin(RANDOM_MIN);
-                    continue;
-                }
-                newRanges.get(i).setIntervalBegin(newRanges.get(i - 1).getIntervalEnd() + 1);
-            }
-            var prizeCalculationConfig = new PrizeCalculationConfig();
-            prizeCalculationConfig.setId(config.getId());
-            prizeCalculationConfig.setRanges(newRanges);
-            prizeCalculationConfigList.add(prizeCalculationConfig);
-        });
-        log.info("Init prize calculation config: {}", prizeCalculationConfigList);
-    }
 
     /**
      * Расчет приза (бонусных баллов) по номеру режима, цене и типу игры, используя имеющийся конфиг
@@ -102,7 +42,7 @@ public class PrizeService {
         }
 
         return prizeRandomIds.stream().map(randomId -> {
-            var prizeCalculationConfig = prizeCalculationConfigList.stream()
+            var prizeCalculationConfig = prizeCalculationProperties.getRandoms().getRandoms().stream()
                     .filter(config -> randomId.equals(config.getId()))
                     .findFirst()
                     .orElse(null);
@@ -110,8 +50,7 @@ public class PrizeService {
                 log.warn("Null prizeCalculationConfig for get prize");
                 return null;
             }
-            var maxInterval = Objects.isNull(prizeCalculationConfig.getRangeLimit()) ? DEFAULT_INTERVAL_MAX :
-                    prizeCalculationConfig.getRangeLimit();
+            var maxInterval = prizeCalculationConfig.getRangeLimit();
             var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
             return Objects.nonNull(range) ? range.getCount() : NO_WIN;
         }).collect(Collectors.toList());
@@ -126,7 +65,7 @@ public class PrizeService {
         }
 
         return rewardRandomIds.stream().map(randomId -> {
-            var prizeCalculationConfig = prizeCalculationConfigList.stream()
+            var prizeCalculationConfig = prizeCalculationProperties.getRandoms().getRandoms().stream()
                     .filter(config -> randomId.equals(config.getId()))
                     .findFirst()
                     .orElse(null);
@@ -134,8 +73,7 @@ public class PrizeService {
                 log.warn("Null prizeCalculationConfig for get rewards");
                 return null;
             }
-            var maxInterval = Objects.isNull(prizeCalculationConfig.getRangeLimit()) ? DEFAULT_INTERVAL_MAX :
-                    prizeCalculationConfig.getRangeLimit();
+            var maxInterval = prizeCalculationConfig.getRangeLimit();
             var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
 
             return Objects.nonNull(range) ? buildReward(range) : null;
@@ -167,7 +105,7 @@ public class PrizeService {
     private Range calculateRange(Integer maxInterval, List<Range> rules) {
         var randomNumber = getRandomNumber(maxInterval);
         return rules.stream()
-                .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getIntervalBegin(), rule.getIntervalEnd()) ? rule : null)
+                .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getStart(), rule.getEnd()) ? rule : null)
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
