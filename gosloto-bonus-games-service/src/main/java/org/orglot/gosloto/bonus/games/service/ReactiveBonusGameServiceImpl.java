@@ -155,7 +155,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                                     logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
                                             .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
                                     return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
-                                });
+                                })
+                            .defaultIfEmpty(BonusGameBuyStatus.error("Error when create user session"));
                     } else {
                         return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
                     }
