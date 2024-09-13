@@ -1,23 +1,18 @@
 package org.orglot.gosloto.bonus.service;
 
-import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
-import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
-import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
 import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
-import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
@@ -30,27 +25,22 @@ import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.components.log.LogRepository;
-import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@EnableConfigurationProperties(value = PrizeCalculationProperties.class)
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
-        ModeGameConfigService.class, BonusGameSettingsService.class})
+    UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
+    RefreshBeanConfiguration.RandomConfigsBean.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -61,10 +51,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     PrizeService prizeService;
     @Autowired
-    PrizeCalculationProperties prizeCalculationProperties;
-    @Autowired
     ModeGameConfigService modeGameConfigService;
-
     @MockBean
     BonusGameSettingsService bonusGameSettingsService;
     @MockBean
@@ -75,16 +62,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     UsersSessionsRepository usersSessionsRepository;
     @MockBean
     SiteSettings siteSettings;
-    @MockBean
-    InstantPlayRequestRepoitory instantPlayRequestRepoitory;
-    @MockBean
-    InstantPlayPublisher instantPlayPublisher;
-    @MockBean
-    TicketServiceClient ticketServiceClient;
-    @MockBean
-    TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
-    @MockBean
-    InvoiceRepository invoiceRepository;
     @MockBean
     LogRepository logRepository;
     @MockBean
@@ -149,14 +126,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig.getModes(), result.getGameConfig().getModes());
-    }
-
-    @Test
-    public void prizeCalculationProperties_hasIntervalEnd() {
-        prizeCalculationProperties.getConfigs().forEach(config -> {
-            List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
-            ranges.forEach(range -> assertNotNull(range.getIntervalBegin()));
-        });
     }
 
 }
