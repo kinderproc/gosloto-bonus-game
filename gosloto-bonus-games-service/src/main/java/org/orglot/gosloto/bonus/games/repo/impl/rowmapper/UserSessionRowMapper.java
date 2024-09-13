@@ -27,7 +27,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
         us.setBet(rs.getString("bet"));
-        us.setLastPrize(rs.getInt("last_prize"));
+        us.setLastPrize(getInt(rs, "last_prize"));
         String prize = rs.getString("prize");
         if (!rs.wasNull()) {
             List<Integer> values = new ArrayList<>();
@@ -39,5 +39,13 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
             us.setPrize(values);
         }
         return us;
+    }
+
+    private Integer getInt(ResultSet rs, String fieldName) throws SQLException {
+        int colValue = rs.getInt(fieldName);
+        if (rs.wasNull()) {
+            return null;
+        }
+        return colValue;
     }
 }
