@@ -19,8 +19,10 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
@@ -91,7 +93,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                        .totalPrize(Objects.isNull(userSession.getPrize()) ? NO_WIN :
+                                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 )
