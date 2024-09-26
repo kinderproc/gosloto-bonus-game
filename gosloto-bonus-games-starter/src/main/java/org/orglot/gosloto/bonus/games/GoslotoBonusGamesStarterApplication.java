@@ -7,8 +7,7 @@ import net.devh.boot.grpc.common.autoconfigure.GrpcCommonCodecAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerFactoryAutoConfiguration;
 import net.devh.boot.grpc.server.autoconfigure.GrpcServerMetricAutoConfiguration;
-import org.orglot.gosloto.starter.grpc.client.CommonGrpcClientInterceptorsAutoConfiguration;
-import org.orglot.gosloto.starter.grpc.server.CommonGrpcServerInterceptorsAutoConfiguration;
+import org.orglot.gosloto.grpc.starter.server.CommonGrpcServerInterceptorsAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.grpc.GrpcTracingAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.kafka.TracingBatchKafkaAutoConfiguration;
 import org.orglot.gosloto.starter.tracing.rabbit.RabbitTracingAutoConfiguration;
@@ -28,7 +27,6 @@ import org.springframework.cloud.sleuth.autoconfig.instrument.redis.TraceRedisAu
         RabbitTracingAutoConfiguration.class,
         GrpcTracingAutoConfiguration.class,
         TracingBatchKafkaAutoConfiguration.class,
-        CommonGrpcClientInterceptorsAutoConfiguration.class,
         CommonGrpcServerInterceptorsAutoConfiguration.class,
         GrpcClientMetricAutoConfiguration.class,
         GrpcServerMetricAutoConfiguration.class,
