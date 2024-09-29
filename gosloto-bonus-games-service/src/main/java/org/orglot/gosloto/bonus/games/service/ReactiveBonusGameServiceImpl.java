@@ -79,7 +79,9 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                     NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                     NullableString.newBuilder().setValue(gameConfig.getRules()).build())
                 .build();
-            });
+            })
+            .doOnError(e -> log.error("Error when get config for bonus game. Error {}", e.getMessage()))
+            .onErrorContinue((e, i) -> Mono.empty());
     }
 
     /**
