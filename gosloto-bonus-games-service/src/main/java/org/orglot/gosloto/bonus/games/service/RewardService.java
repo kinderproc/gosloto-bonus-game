@@ -78,7 +78,7 @@ public class RewardService {
 
     private Mono<Reward> applyCurrencyReward(Reward reward, UserSession userSession) {
         return promoWalletGrpcClient.getPromotionOperation().refill(userSession.getUserId(), reward.getSubType(), reward.getValue(),
-                null)
+                0L)
             .filter(refillSuccess -> Boolean.TRUE)
             .flatMap(result -> Mono.just(reward))
             .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
