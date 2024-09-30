@@ -84,6 +84,7 @@ public class PrizeService {
         return switch (range.getPrizeType()) {
             case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED).build();
             case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
+            case CURRENCY -> Reward.builder().subType(range.getSubType()).value(range.getCount()).type(PrizeType.CURRENCY).build();
             case EMPTY -> null;
         };
     }

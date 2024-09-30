@@ -27,4 +27,8 @@ public class Reward {
      * ценность награды (необязательное поле)
      */
     private Integer value;
+    /**
+     * Подтип
+     */
+    private String subType;
 }

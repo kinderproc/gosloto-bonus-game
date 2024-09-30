@@ -18,6 +18,10 @@ public enum PrizeType {
      */
     RANDOM_PUZZLE_ITEM_NOT_USED,
     /**
+     * Кастомная валюта
+     */
+    CURRENCY,
+    /**
      * Без выигрыша
      */
     EMPTY

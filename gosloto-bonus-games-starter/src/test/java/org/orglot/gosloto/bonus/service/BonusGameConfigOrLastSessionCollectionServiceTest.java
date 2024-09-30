@@ -1,12 +1,12 @@
 package org.orglot.gosloto.bonus.service;
 
+import org.gosloto.promo.PromoWalletGrpcClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.Mode;
@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
     UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
-    RefreshBeanConfiguration.RandomConfigsBean.class})
+    RefreshBeanConfiguration.RandomConfigsBean.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     BonusGameCollectionService bonusGameCollectionService;
@@ -60,8 +60,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     PuzzleItemRepository puzzleItemRepository;
     @MockBean
     UsersSessionsRepository usersSessionsRepository;
-    @MockBean
-    SiteSettings siteSettings;
     @MockBean
     LogRepository logRepository;
     @MockBean
