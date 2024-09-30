@@ -221,8 +221,8 @@ public class GrpcMapper {
         }
         return rewardGrpc.stream()
                 .map(rg -> Reward.builder()
-                        .id(rg.getId())
-                        .url(rg.getUrl())
+                        .id(rg.getId().hasValue() ? rg.getId().getValue() : null)
+                        .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)
                         .value(rg.getValue().hasValue() ? rg.getValue().getValue() : null)
                         .subType(rg.getSubType().hasValue() ? rg.getSubType().getValue() : null)
                         .build()
