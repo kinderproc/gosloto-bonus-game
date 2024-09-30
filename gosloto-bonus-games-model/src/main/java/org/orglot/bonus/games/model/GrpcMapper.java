@@ -224,6 +224,7 @@ public class GrpcMapper {
                         .id(rg.getId())
                         .url(rg.getUrl())
                         .value(rg.getValue().hasValue() ? rg.getValue().getValue() : null)
+                        .subType(rg.getSubType().hasValue() ? rg.getSubType().getValue() : null)
                         .build()
                 )
                 .collect(Collectors.toList());

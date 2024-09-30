@@ -146,6 +146,7 @@ message RewardGrpc {
   string id = 1;
   string url = 2;
   NullableInt value = 3;
+  NullableString subType = 4;
 }
 
 message GetUserCollectionRequest {

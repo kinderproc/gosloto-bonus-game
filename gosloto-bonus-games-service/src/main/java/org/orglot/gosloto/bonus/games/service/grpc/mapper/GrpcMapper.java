@@ -226,6 +226,11 @@ public class GrpcMapper {
                     } else {
                         r.setValue(NullableInt.getDefaultInstance());
                     }
+                    if (Objects.nonNull(reward.getSubType())) {
+                        r.setSubType(NullableString.newBuilder().setValue(reward.getSubType()).build());
+                    } else {
+                        r.setSubType(NullableString.getDefaultInstance());
+                    }
                     return r.build();
                 })
                 .collect(Collectors.toList());
