@@ -6,7 +6,7 @@
     <packaging>pom</packaging>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>GT-SNAPSHOT</version>
+    <version>STLT-20086-SNAPSHOT</version>
     <modules>
         <module>gosloto-bonus-games-api</module>
         <module>gosloto-bonus-games-client</module>
