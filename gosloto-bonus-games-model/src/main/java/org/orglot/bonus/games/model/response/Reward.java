@@ -30,5 +30,5 @@ public class Reward {
     /**
      * Подтип
      */
-    private String subType;
+    private String prizeSubType;
 }

@@ -236,10 +236,10 @@ public class GrpcMapper {
                     } else {
                         r.setValue(NullableInt.getDefaultInstance());
                     }
-                    if (Objects.nonNull(reward.getSubType())) {
-                        r.setSubType(NullableString.newBuilder().setValue(reward.getSubType()).build());
+                    if (Objects.nonNull(reward.getPrizeSubType())) {
+                        r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType()).build());
                     } else {
-                        r.setSubType(NullableString.getDefaultInstance());
+                        r.setPrizeSubType(NullableString.getDefaultInstance());
                     }
                     return r.build();
                 })

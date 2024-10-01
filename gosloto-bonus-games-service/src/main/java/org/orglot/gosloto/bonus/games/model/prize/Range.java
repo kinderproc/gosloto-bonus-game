@@ -27,5 +27,5 @@ public class Range {
     /**
      * Подтип
      */
-    private String subType;
+    private String prizeSubType;
 }

@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Getter
-public enum RewardSubType {
+public enum PrizeSubType {
   NEEDLES,
   SNOWFLAKES
 }
