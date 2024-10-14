@@ -2,15 +2,15 @@
 <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>org.orglot</groupId>
-  <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.1.35.4</version>
-  <packaging>pom</packaging>
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-parent</artifactId>
     <version>1.0.7.2</version>
   </parent>
+  <groupId>org.orglot</groupId>
+  <artifactId>gosloto-bonus-games</artifactId>
+  <version>1.1.35.5</version>
+  <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
     <module>gosloto-bonus-games-client</module>
