@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.1.35.2</version>
+  <version>1.1.35.3</version>
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-parent</artifactId>
