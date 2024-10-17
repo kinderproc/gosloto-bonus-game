@@ -10,7 +10,7 @@ import java.sql.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PuzzleItemWithSessionCreateDate {
-    private String puzzleItemId;
+    private Integer puzzleItemId;
     private Long puzzleId;
     private String url;
     private Date sessionCreateDate;

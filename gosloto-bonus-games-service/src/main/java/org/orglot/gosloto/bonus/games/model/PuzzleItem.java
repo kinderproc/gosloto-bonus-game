@@ -16,7 +16,7 @@ public class PuzzleItem {
     /**
      * координата элемента пазла
      */
-    private String puzzleItemId;
+    private Integer puzzleItemId;
     /**
      * идентификатор пазла
      */

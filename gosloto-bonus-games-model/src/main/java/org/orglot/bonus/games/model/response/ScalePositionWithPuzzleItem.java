@@ -18,9 +18,9 @@ public class ScalePositionWithPuzzleItem {
      */
     private int price;
     /**
-     * значение элемента пазла (составное поле X_Y, где X - идентификатор самого пазла, а Y - порядковый номер элемента в пазле)
+     * значение элемента пазла (порядковый номер элемента в пазле)
      */
-    private String puzzleItemId;
+    private Integer puzzleItemId;
     /**
      * ссылка на картинку элемента пазла
      */

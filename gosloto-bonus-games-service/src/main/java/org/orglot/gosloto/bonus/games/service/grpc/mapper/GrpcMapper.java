@@ -239,12 +239,18 @@ public class GrpcMapper {
     }
 
     public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {
-        var list = collection.stream()
+        List<GetUserCollectionElement> list = collection.stream()
                 .map(element -> GetUserCollectionElement.newBuilder()
                         .setGameType(element.getGameType())
                         .setPuzzleID(element.getPuzzleID())
                         .setCreateDate(dateToTimestamp(element.getCreateDate()))
                         .setPuzzleURL(element.getPuzzleURL())
+                        .setRarity(element.getRarity())
+                        .setPrize(element.getPrize())
+                        .setName(element.getName())
+                        .setType(element.getType())
+                        .setCollected(element.getCollected())
+                        .setStatus(element.getStatus())
                         .addAllPuzzleItems(toPuzzleItems(element.getPuzzleItems()))
                         .build())
                 .collect(Collectors.toList());
@@ -266,7 +272,8 @@ public class GrpcMapper {
             return Collections.emptyList();
         }
         return items.stream()
-                .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())
+                .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl())
+                        .setPuzzleItemId(item.getPuzzleItemId()).build())
                 .collect(Collectors.toList());
     }
 
