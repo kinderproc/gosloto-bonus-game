@@ -5,7 +5,6 @@ import org.hibernate.dialect.PostgreSQL94Dialect;
 import org.orglot.gosloto.app.model.user.GUser;
 import org.orglot.gosloto.app.model.user.ban.BanItem;
 import org.orglot.gosloto.app.model.utils.db.HibernateAnnotationSessionFactoryBean;
-import org.orglot.gosloto.files.model.attachment.Attachment;
 import org.orglot.gosloto.files.model.image.Image;
 import org.orglot.gosloto.files.model.image.ImageResize;
 import org.springframework.context.annotation.Bean;
@@ -47,7 +46,6 @@ public class HibernateConfig {
                 Image.class,
                 ImageResize.class,
                 BanItem.class,
-                Attachment.class,
                 GUser.class
         );
 
