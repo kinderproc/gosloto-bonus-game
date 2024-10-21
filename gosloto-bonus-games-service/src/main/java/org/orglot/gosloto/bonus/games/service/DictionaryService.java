@@ -24,14 +24,14 @@ public class DictionaryService {
     private final PuzzleItemRepository puzzleItemRepository;
 
     public Long uploadPuzzle(BonusGameType game, MultipartFile picture) {
-        UploadResponse response = filesFeignClient.upload(List.of(picture), true);
+        UploadResponse response = filesFeignClient.upload(List.of(picture), true, null, null);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
         return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink())).block();
     }
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
-        UploadResponse response = filesFeignClient.upload(files, true);
+        UploadResponse response = filesFeignClient.upload(files, true, null, null);
         log.info("files size = {}", files.size());
         for (MultipartFile file: files) {
             String fileName = file.getOriginalFilename();
