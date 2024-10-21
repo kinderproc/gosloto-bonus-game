@@ -5,10 +5,15 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.35.5</version>
+    <version>1.1.37.1</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>5.1.0</version>
+    </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
@@ -16,58 +21,8 @@
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
-      <artifactId>gosloto-app-model</artifactId>
-      <version>1.2.4.1</version>
-      <exclusions>
-        <exclusion>
-          <groupId>com.google.errorprone</groupId>
-          <artifactId>error_prone_annotations</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-payout-models</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-payout-models</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-payout-client</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-purchase-models</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-games</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>io.projectreactor.netty</groupId>
-          <artifactId>reactor-netty</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-global-model-client</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-global-configs-client</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-tracing-starter</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>io.projectreactor.netty</groupId>
-          <artifactId>reactor-netty-http</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-ticket-client</artifactId>
-        </exclusion>
-      </exclusions>
+      <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
+      <version>1.0.7.1</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>

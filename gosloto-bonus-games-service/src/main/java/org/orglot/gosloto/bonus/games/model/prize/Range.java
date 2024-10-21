@@ -24,4 +24,8 @@ public class Range {
      * Количество для данного типа приза
      */
     private Integer count;
+    /**
+     * Подтип
+     */
+    private String prizeSubType;
 }

@@ -220,11 +220,26 @@ public class GrpcMapper {
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
         return rewards.stream()
                 .map(reward -> {
-                    var r = RewardGrpc.newBuilder().setId(reward.getId()).setUrl(reward.getUrl());
+                    var r = RewardGrpc.newBuilder();
+                    if (Objects.nonNull(reward.getId())) {
+                        r.setId(NullableString.newBuilder().setValue(reward.getId()).build());
+                    } else {
+                        r.setId(NullableString.getDefaultInstance());
+                    }
+                    if (Objects.nonNull(reward.getUrl())) {
+                        r.setUrl(NullableString.newBuilder().setValue(reward.getUrl()).build());
+                    } else {
+                        r.setUrl(NullableString.getDefaultInstance());
+                    }
                     if (Objects.nonNull(reward.getValue())) {
                         r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
                     } else {
                         r.setValue(NullableInt.getDefaultInstance());
+                    }
+                    if (Objects.nonNull(reward.getPrizeSubType())) {
+                        r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType()).build());
+                    } else {
+                        r.setPrizeSubType(NullableString.getDefaultInstance());
                     }
                     return r.build();
                 })

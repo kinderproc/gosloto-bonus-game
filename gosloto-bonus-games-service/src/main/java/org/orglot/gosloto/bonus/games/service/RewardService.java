@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.gosloto.promo.PromoWalletGrpcClient;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -26,6 +27,7 @@ public class RewardService {
     private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final BonusGameSettingsService bonusGameService;
+    private final PromoWalletGrpcClient promoWalletGrpcClient;
 
     public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
         var gameType = BonusGameType.valueOf(userSession.getGameType());
@@ -48,6 +50,7 @@ public class RewardService {
         return switch (reward.getType()) {
             case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, userSession);
             case BONUS -> applyBonusReward(reward, userSession, mobile);
+            case CURRENCY -> applyCurrencyReward(reward, userSession);
             case EMPTY -> null;
         };
     }
@@ -59,7 +62,9 @@ public class RewardService {
                     reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
                     return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
                             .map(result -> reward);
-                });
+                })
+            .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
+            .onErrorResume(ex -> Mono.empty());
     }
 
     private Mono<Reward> applyBonusReward(Reward reward, UserSession userSession, String mobile) {
@@ -67,6 +72,16 @@ public class RewardService {
                         mobile, userSession.getUuid()))
                 .filter(refillSuccess -> refillSuccess)
                 .flatMap(result -> Mono.just(reward))
-                .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()));
+                .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))
+                .onErrorResume(ex -> Mono.empty());
+    }
+
+    private Mono<Reward> applyCurrencyReward(Reward reward, UserSession userSession) {
+        return promoWalletGrpcClient.getPromotionOperation().refill(userSession.getUserId(), reward.getPrizeSubType(), reward.getValue(),
+                0L)
+            .filter(refillSuccess -> Boolean.TRUE)
+            .flatMap(result -> Mono.just(reward))
+            .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
+            .onErrorResume(ex -> Mono.empty());
     }
 }
