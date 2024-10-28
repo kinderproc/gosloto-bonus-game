@@ -3,6 +3,7 @@ package org.orglot.bonus.games.model.response;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import org.orglot.bonus.games.model.PrizeSubType;
 
 /**
  * Дополнительная награда
@@ -30,5 +31,5 @@ public class Reward {
     /**
      * Подтип
      */
-    private String prizeSubType;
+    private PrizeSubType prizeSubType;
 }

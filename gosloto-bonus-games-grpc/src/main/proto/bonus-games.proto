@@ -131,24 +131,6 @@ message GameCompleteResultGrpc {
   NullableRewardsGrpc rewards = 4;
 }
 
-message NullableRewardsGrpc {
-  oneof val {
-    RewardsGrpc rewards = 1;
-    google.protobuf.NullValue null = 2;
-  }
-}
-
-message RewardsGrpc {
-  repeated RewardGrpc reward = 1;
-}
-
-message RewardGrpc {
-  NullableString id = 1;
-  NullableString url = 2;
-  NullableInt value = 3;
-  NullableString prizeSubType = 4;
-}
-
 message GetUserCollectionRequest {
   int64 userId = 1;
 }

@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option java_package = "org.orglot.gosloto.reward.grpc";
+option java_multiple_files = true;
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "gosloto-games-model.proto";
+
+message GetAndApplyRewardsRequestGrpc {
+  NullableIntegerList randomIds = 1;
+  ApplyRewardUserDataGrpc userData = 2;
+}
+
+message ApplyRewardUserDataGrpc {
+  int64 userId = 1;
+  NullableString mobile = 2;
+  NullableString bonusGameSessionUUID = 3;
+  NullableString refillBonusDescription = 4;
+}
+
+message ApplyRewardRequestGrpc {
+  RewardGrpc reward = 1;
+  ApplyRewardUserDataGrpc userData = 2;
+}
+
+service GrpcRewardService {
+  rpc getRandomRewardsByRandomIds(NullableIntegerList) returns (RewardsGrpc);
+  rpc applyReward(ApplyRewardRequestGrpc) returns (RewardGrpc);
+  rpc getAndApplyRewards(GetAndApplyRewardsRequestGrpc) returns (RewardsGrpc);
+}
