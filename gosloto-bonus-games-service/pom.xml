@@ -27,7 +27,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-bonus-client</artifactId>
-      <version>1.0.28.3</version>
+      <version>STLT-20262-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
