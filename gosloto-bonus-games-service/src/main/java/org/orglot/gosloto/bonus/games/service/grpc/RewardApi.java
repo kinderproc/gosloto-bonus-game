@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
-import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
@@ -33,10 +32,11 @@ public class RewardApi extends ReactorGrpcRewardServiceGrpc.GrpcRewardServiceImp
   }
 
   @Override
-  public Mono<RewardGrpc> applyReward(ApplyRewardRequestGrpc request) {
-    return rewardService.apply(GrpcMapper.fromRewardGrpc(request.getReward()), GrpcMapper.toApplyRewardUserData(request.getUserData()))
-        .map(GrpcMapper::toRewardGrpc)
-        .switchIfEmpty(Mono.just(RewardGrpc.getDefaultInstance()))
+  public Mono<RewardsGrpc> applyReward(ApplyRewardRequestGrpc request) {
+    return rewardService.apply(GrpcMapper.fromRewardsGrpc(request.getRewards()), GrpcMapper.toApplyRewardUserData(request.getUserData()))
+        .collectList()
+        .map(GrpcMapper::toRewardsGrpc)
+        .switchIfEmpty(Mono.just(RewardsGrpc.getDefaultInstance()))
         .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, RewardApi.class.getName(), "applyReward")))
         .doOnError(ex -> log.error(ex.getMessage(), ex));
   }

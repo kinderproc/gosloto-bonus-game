@@ -7,7 +7,6 @@ import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcRewardServiceGrpc;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -29,9 +28,10 @@ public class RewardOperationsImpl implements RewardOperations {
   }
 
   @Override
-  public Mono<Reward> applyReward(Reward reward, ApplyRewardUserData userData) {
-    return rewardService.applyReward(GrpcMapper.toApplyRewardRequestGrpc(reward, userData))
-        .map(GrpcMapper::toReward)
+  public Flux<Reward> applyReward(List<Reward> rewards, ApplyRewardUserData userData) {
+    return rewardService.applyReward(GrpcMapper.toApplyRewardRequestGrpc(rewards, userData))
+        .map(GrpcMapper::toRewards)
+        .flatMapMany(Flux::fromIterable)
         .doOnError(error -> log.error("Error when applyReward: {}", error.getMessage()));
   }
 

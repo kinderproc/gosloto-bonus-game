@@ -20,12 +20,12 @@ message ApplyRewardUserDataGrpc {
 }
 
 message ApplyRewardRequestGrpc {
-  RewardGrpc reward = 1;
+  RewardsGrpc rewards = 1;
   ApplyRewardUserDataGrpc userData = 2;
 }
 
 service GrpcRewardService {
   rpc getRandomRewardsByRandomIds(NullableIntegerList) returns (RewardsGrpc);
-  rpc applyReward(ApplyRewardRequestGrpc) returns (RewardGrpc);
+  rpc applyReward(ApplyRewardRequestGrpc) returns (RewardsGrpc);
   rpc getAndApplyRewards(GetAndApplyRewardsRequestGrpc) returns (RewardsGrpc);
 }

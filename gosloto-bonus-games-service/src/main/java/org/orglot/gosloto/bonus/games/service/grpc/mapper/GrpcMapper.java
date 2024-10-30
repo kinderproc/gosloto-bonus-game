@@ -315,14 +315,17 @@ public class GrpcMapper {
         return r.build();
     }
 
-    public Reward fromRewardGrpc(RewardGrpc rewardGrpc) {
-        return Reward.builder()
-            .type(rewardGrpc.getType().hasValue() ? PrizeType.valueOf(rewardGrpc.getType().getValue()) : null)
-            .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rewardGrpc.getPrizeSubType().getValue()) : null)
-            .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
-            .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
-            .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
-            .build();
+    public List<Reward> fromRewardsGrpc(RewardsGrpc rewardsGrpc) {
+        return rewardsGrpc.getRewardList().stream()
+            .map(rewardGrpc -> Reward.builder()
+                    .type(rewardGrpc.getType().hasValue() ? PrizeType.valueOf(rewardGrpc.getType().getValue()) : null)
+                    .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rewardGrpc.getPrizeSubType().getValue()) :
+                        null)
+                    .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
+                    .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
+                    .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
+                    .build()
+            ).toList();
     }
 
     public ApplyRewardUserData toApplyRewardUserData(ApplyRewardUserDataGrpc userDataGrpc) {

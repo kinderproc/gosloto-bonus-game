@@ -253,41 +253,49 @@ public class GrpcMapper {
         return toRewardList(rewardsGrpc.getRewardList());
     }
 
-    public ApplyRewardRequestGrpc toApplyRewardRequestGrpc(Reward reward, ApplyRewardUserData userData) {
+    public ApplyRewardRequestGrpc toApplyRewardRequestGrpc(List<Reward> rewards, ApplyRewardUserData userData) {
         return ApplyRewardRequestGrpc.newBuilder()
-            .setReward(toRewardGrpc(reward))
+            .setRewards(toRewardsGrpc(rewards))
             .setUserData(toApplyRewardUserDataGrpc(userData))
             .build();
     }
 
-    public static RewardGrpc toRewardGrpc(Reward reward) {
-        RewardGrpc.Builder r = RewardGrpc.newBuilder();
-        if (Objects.nonNull(reward.getId())) {
-            r.setId(NullableString.newBuilder().setValue(reward.getId()).build());
-        } else {
-            r.setId(NullableString.getDefaultInstance());
+    public static RewardsGrpc toRewardsGrpc(List<Reward> rewards) {
+        if (Objects.isNull(rewards) || rewards.isEmpty()) {
+            return RewardsGrpc.getDefaultInstance();
         }
-        if (Objects.nonNull(reward.getUrl())) {
-            r.setUrl(NullableString.newBuilder().setValue(reward.getUrl()).build());
-        } else {
-            r.setUrl(NullableString.getDefaultInstance());
-        }
-        if (Objects.nonNull(reward.getValue())) {
-            r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
-        } else {
-            r.setValue(NullableInt.getDefaultInstance());
-        }
-        if (Objects.nonNull(reward.getPrizeSubType())) {
-            r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType().name()).build());
-        } else {
-            r.setPrizeSubType(NullableString.getDefaultInstance());
-        }
-        if (Objects.nonNull(reward.getType())) {
-            r.setType(NullableString.newBuilder().setValue(reward.getType().name()).build());
-        } else {
-            r.setType(NullableString.getDefaultInstance());
-        }
-        return r.build();
+        List<RewardGrpc> grpcRewards = rewards.stream()
+            .map(rd -> {
+                RewardGrpc.Builder r = RewardGrpc.newBuilder();
+                if (Objects.nonNull(rd.getId())) {
+                    r.setId(NullableString.newBuilder().setValue(rd.getId()).build());
+                } else {
+                    r.setId(NullableString.getDefaultInstance());
+                }
+                if (Objects.nonNull(rd.getUrl())) {
+                    r.setUrl(NullableString.newBuilder().setValue(rd.getUrl()).build());
+                } else {
+                    r.setUrl(NullableString.getDefaultInstance());
+                }
+                if (Objects.nonNull(rd.getValue())) {
+                    r.setValue(NullableInt.newBuilder().setValue(rd.getValue()).build());
+                } else {
+                    r.setValue(NullableInt.getDefaultInstance());
+                }
+                if (Objects.nonNull(rd.getPrizeSubType())) {
+                    r.setPrizeSubType(NullableString.newBuilder().setValue(rd.getPrizeSubType().name()).build());
+                } else {
+                    r.setPrizeSubType(NullableString.getDefaultInstance());
+                }
+                if (Objects.nonNull(rd.getType())) {
+                    r.setType(NullableString.newBuilder().setValue(rd.getType().name()).build());
+                } else {
+                    r.setType(NullableString.getDefaultInstance());
+                }
+                return r.build();
+            }).toList();
+
+        return RewardsGrpc.newBuilder().addAllReward(grpcRewards).build();
     }
 
     public ApplyRewardUserDataGrpc toApplyRewardUserDataGrpc(ApplyRewardUserData userData) {

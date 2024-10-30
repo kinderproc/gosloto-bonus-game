@@ -64,7 +64,9 @@ public class RewardService {
 
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
     return getRandomRewardsByRandomIds(randomIds)
-        .flatMap(reward -> apply(reward, applyRewardUserData));
+        .collectList()
+        .flatMap(reward -> apply(reward, applyRewardUserData).collectList())
+        .flatMapMany(Flux::fromIterable);
   }
 
   public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
@@ -79,25 +81,26 @@ public class RewardService {
     if (Objects.isNull(rewards)) {
       return Mono.just(Collections.emptyList());
     }
-    return Flux.fromIterable(rewards)
-        .flatMap(reward -> apply(reward, ApplyRewardUserData.builder()
-            .userId(userSession.getUserId())
-            .mobile(mobile)
-            .bonusGameSessionUUID(userSession.getUuid())
-            .refillBonusDescription(userSession.getGameType())
-            .build()))
+    return apply(rewards, ApplyRewardUserData.builder()
+        .userId(userSession.getUserId())
+        .mobile(mobile)
+        .bonusGameSessionUUID(userSession.getUuid())
+        .refillBonusDescription(userSession.getGameType())
+        .build())
         .collectList();
   }
 
-  public Mono<Reward> apply(Reward reward, ApplyRewardUserData applyRewardUserData) {
-    return switch (reward.getType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId(),
-          applyRewardUserData.getBonusGameSessionUUID());
-      case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
-          applyRewardUserData.getRefillBonusDescription());
-      case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
-      case EMPTY -> null;
-    };
+  public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
+    return Flux.fromIterable(rewards)
+        .flatMap(reward ->
+            switch (reward.getType()) {
+              case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId(),
+                  applyRewardUserData.getBonusGameSessionUUID());
+              case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
+                  applyRewardUserData.getRefillBonusDescription());
+              case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
+              case EMPTY -> Mono.empty();
+            });
   }
 
   private Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
