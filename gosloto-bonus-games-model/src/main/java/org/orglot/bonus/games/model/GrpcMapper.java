@@ -313,7 +313,7 @@ public class GrpcMapper {
         }
         if (Objects.nonNull(userDataGrpc.getRefillBonusDescription())) {
             userDataGrpc.setRefillBonusDescription(NullableString.newBuilder()
-                .setValue(userData.getRefillBonusReason()).build());
+                .setValue(userData.getRefillBonusDescription()).build());
         } else {
             userDataGrpc.setRefillBonusDescription(NullableString.getDefaultInstance());
         }
