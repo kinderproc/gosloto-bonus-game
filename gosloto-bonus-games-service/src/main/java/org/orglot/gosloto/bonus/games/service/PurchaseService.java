@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -62,7 +63,7 @@ public class PurchaseService {
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
                 .description(refillDescription)
-                .externalId(uuid.toString() + ACCRUE_POSTFIX)
+                .externalId(Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString() + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
                 .lifetimeMonths(lifeTimeMonths)
                 .build();
