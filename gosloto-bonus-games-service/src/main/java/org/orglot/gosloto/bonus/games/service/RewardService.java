@@ -8,6 +8,7 @@ import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
@@ -86,6 +87,7 @@ public class RewardService {
         .mobile(mobile)
         .bonusGameSessionUUID(userSession.getUuid())
         .refillBonusDescription(userSession.getGameType())
+        .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
         .build())
         .collectList();
   }
@@ -97,7 +99,8 @@ public class RewardService {
               case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
               case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
-                  applyRewardUserData.getRefillBonusDescription());
+                  applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
+                  applyRewardUserData.getRefillBonusLifeTime());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case EMPTY -> Mono.empty();
             });
@@ -115,8 +118,11 @@ public class RewardService {
         .onErrorResume(ex -> Mono.empty());
   }
 
-  private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile, String refillDescription) {
-    return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillDescription, mobile, sessionUUID))
+  private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
+                                        String refillReason, String refillBonusDescription,
+                                        Integer bonusLifeTimeMonths) {
+    return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillReason,
+            mobile, sessionUUID, bonusLifeTimeMonths, refillBonusDescription))
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))

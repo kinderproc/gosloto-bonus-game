@@ -19,4 +19,6 @@ public class ApplyRewardUserData {
   private String mobile;
   private UUID bonusGameSessionUUID;
   private String refillBonusDescription;
+  private String refillBonusReason;
+  private Integer refillBonusLifeTime;
 }

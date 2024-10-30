@@ -334,8 +334,12 @@ public class GrpcMapper {
             .mobile(userDataGrpc.getMobile().hasValue() ? userDataGrpc.getMobile().getValue() : null)
             .bonusGameSessionUUID(userDataGrpc.getBonusGameSessionUUID().hasValue() ?
                 UUID.fromString(userDataGrpc.getBonusGameSessionUUID().getValue()) : null)
-            .refillBonusDescription(userDataGrpc.getRefillBonusDescription().hasValue() ?
+            .refillBonusReason(userDataGrpc.getRefillBonusDescription().hasValue() ?
                 userDataGrpc.getRefillBonusDescription().getValue() : null)
+            .refillBonusDescription(userDataGrpc.getRefillBonusReason().hasValue() ?
+                userDataGrpc.getRefillBonusReason().getValue() : null)
+            .refillBonusLifeTime(userDataGrpc.getRefillBonusLifeTime().hasValue() ?
+                userDataGrpc.getRefillBonusLifeTime().getValue() : null)
             .build();
     }
 }

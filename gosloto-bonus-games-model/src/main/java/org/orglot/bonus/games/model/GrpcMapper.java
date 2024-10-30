@@ -313,9 +313,21 @@ public class GrpcMapper {
         }
         if (Objects.nonNull(userDataGrpc.getRefillBonusDescription())) {
             userDataGrpc.setRefillBonusDescription(NullableString.newBuilder()
-                .setValue(userData.getRefillBonusDescription()).build());
+                .setValue(userData.getRefillBonusReason()).build());
         } else {
             userDataGrpc.setRefillBonusDescription(NullableString.getDefaultInstance());
+        }
+        if (Objects.nonNull(userDataGrpc.getRefillBonusReason())) {
+            userDataGrpc.setRefillBonusReason(NullableString.newBuilder()
+                .setValue(userData.getRefillBonusReason()).build());
+        } else {
+            userDataGrpc.setRefillBonusReason(NullableString.getDefaultInstance());
+        }
+        if (Objects.nonNull(userDataGrpc.getRefillBonusLifeTime())) {
+            userDataGrpc.setRefillBonusLifeTime(NullableInt.newBuilder()
+                .setValue(userData.getRefillBonusLifeTime()).build());
+        } else {
+            userDataGrpc.setRefillBonusLifeTime(NullableInt.getDefaultInstance());
         }
         return userDataGrpc.build();
     }

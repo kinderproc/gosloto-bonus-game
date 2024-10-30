@@ -55,14 +55,16 @@ public class PurchaseService {
         return consumeResponse;
     }
 
-    public boolean refillBonus(Integer prize, String refillDescription, String mobile, UUID uuid) {
+    public boolean refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
+                               String refillDescription) {
         boolean result;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
-                .description(BonusGameType.valueOf(refillDescription).name())
+                .description(refillDescription)
                 .externalId(uuid.toString() + ACCRUE_POSTFIX)
-                .reason(BonusRefillReason.ZBONUS_SHOP)
+                .reason(BonusRefillReason.valueOf(refillReason))
+                .lifetimeMonths(lifeTimeMonths)
                 .build();
         try {
             result = bonusServiceClient.bonusRefillOperations().refill(request);

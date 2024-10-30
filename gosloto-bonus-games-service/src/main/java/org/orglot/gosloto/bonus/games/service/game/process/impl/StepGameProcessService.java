@@ -9,6 +9,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -110,7 +111,8 @@ public class StepGameProcessService implements BonusGameProcessHandler {
 
     private Mono<GameCompleteResult> refillBonusAndCompleteSession(Integer prizeSum, UserSession session, String mobile,
                                                                    Mono<List<Reward>> reward) {
-        return Mono.fromCallable(() -> purchaseService.refillBonus(prizeSum, session.getGameType(), mobile, session.getUuid()))
+        return Mono.fromCallable(() -> purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                session.getUuid(), null, session.getGameType()))
             .filter(refillSuccess -> refillSuccess)
             .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), List.of(prizeSum)))
             .doOnNext(endUserSession -> logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
