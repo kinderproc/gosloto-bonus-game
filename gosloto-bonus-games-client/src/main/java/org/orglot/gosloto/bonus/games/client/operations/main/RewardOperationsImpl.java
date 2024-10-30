@@ -19,6 +19,11 @@ public class RewardOperationsImpl implements RewardOperations {
     this.rewardService = ReactorGrpcRewardServiceGrpc.newReactorStub(channel);
   }
 
+  /**
+   * Получение рандомной награды для каждого идентификатора рандома (ссылка на таблицу с вероятностями выпадения наград)
+   * @param randomIds список идентификаторов рандома наград
+   * @return список рандомных наград
+   */
   @Override
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
     return rewardService.getRandomRewardsByRandomIds(GrpcMapper.toNullableIntegerList(randomIds))
@@ -27,6 +32,13 @@ public class RewardOperationsImpl implements RewardOperations {
         .doOnError(error -> log.error("Error when getRandomRewardsByRandomIds: {}", error.getMessage()));
   }
 
+  /**
+   * Применение наград пользователю
+   *
+   * @param rewards список наград, которые необходимо применить пользователю
+   * @param userData данные пользователя, необходимые для применения наград ему
+   * @return список примененных наград
+   */
   @Override
   public Flux<Reward> applyReward(List<Reward> rewards, ApplyRewardUserData userData) {
     return rewardService.applyReward(GrpcMapper.toApplyRewardRequestGrpc(rewards, userData))
@@ -35,6 +47,13 @@ public class RewardOperationsImpl implements RewardOperations {
         .doOnError(error -> log.error("Error when applyReward: {}", error.getMessage()));
   }
 
+  /**
+   * Получение рандомной награды для каждого идентификатора рандома (ссылка на таблицу с вероятностями выпадения наград)
+   * и применение этих наград пользователю
+   * @param randomIds список идентификаторов рандома наград
+   * @param userData данные пользователя, необходимые для применения наград ему
+   * @return список примененных наград
+   */
   @Override
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData userData) {
     return rewardService.getAndApplyRewards(GrpcMapper.toGetAndApplyRewardsRequestGrpc(randomIds, userData))
