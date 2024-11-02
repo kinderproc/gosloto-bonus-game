@@ -59,7 +59,12 @@ public class RewardService {
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
 
-          return Objects.nonNull(range) ? Mono.just(buildReward(range)) : Mono.empty();
+          if (Objects.nonNull(range)) {
+            var reward = buildReward(range);
+            return Objects.nonNull(reward) ? Mono.just(buildReward(range)) : Mono.empty();
+          } else {
+            return Mono.empty();
+          }
         });
   }
 
