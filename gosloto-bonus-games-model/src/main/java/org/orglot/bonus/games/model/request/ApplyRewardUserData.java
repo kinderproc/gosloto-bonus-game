@@ -15,10 +15,28 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ApplyRewardUserData {
+  /**
+   * Ид пользователя
+   */
   private Long userId;
+  /**
+   * Мобильный номер пользователя
+   */
   private String mobile;
+  /**
+   * Идентификатор сессии бонусной игры
+   */
   private UUID bonusGameSessionUUID;
+  /**
+   * Описание для начисления бонусов (для SAP)
+   */
   private String refillBonusDescription;
+  /**
+   * Причина для начисления бонусов (для SAP)
+   */
   private String refillBonusReason;
+  /**
+   * Срок действия бонусов (для SAP)
+   */
   private Integer refillBonusLifeTime;
 }

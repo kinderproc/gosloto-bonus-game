@@ -21,6 +21,7 @@ public class RewardOperationsImpl implements RewardOperations {
 
   /**
    * Получение рандомной награды для каждого идентификатора рандома (ссылка на таблицу с вероятностями выпадения наград)
+   *
    * @param randomIds список идентификаторов рандома наград
    * @return список рандомных наград
    */
@@ -29,13 +30,16 @@ public class RewardOperationsImpl implements RewardOperations {
     return rewardService.getRandomRewardsByRandomIds(GrpcMapper.toNullableIntegerList(randomIds))
         .map(GrpcMapper::toRewards)
         .flatMapMany(Flux::fromIterable)
-        .doOnError(error -> log.error("Error when getRandomRewardsByRandomIds: {}", error.getMessage()));
+        .onErrorResume(error -> {
+          log.error("Error when getRandomRewardsByRandomIds: {}", error.getMessage());
+          return Flux.empty();
+        });
   }
 
   /**
    * Применение наград пользователю
    *
-   * @param rewards список наград, которые необходимо применить пользователю
+   * @param rewards  список наград, которые необходимо применить пользователю
    * @param userData данные пользователя, необходимые для применения наград ему
    * @return список примененных наград
    */
@@ -44,14 +48,18 @@ public class RewardOperationsImpl implements RewardOperations {
     return rewardService.applyReward(GrpcMapper.toApplyRewardRequestGrpc(rewards, userData))
         .map(GrpcMapper::toRewards)
         .flatMapMany(Flux::fromIterable)
-        .doOnError(error -> log.error("Error when applyReward: {}", error.getMessage()));
+        .onErrorResume(error -> {
+          log.error("Error when applyReward: {}", error.getMessage());
+          return Flux.empty();
+        });
   }
 
   /**
    * Получение рандомной награды для каждого идентификатора рандома (ссылка на таблицу с вероятностями выпадения наград)
    * и применение этих наград пользователю
+   *
    * @param randomIds список идентификаторов рандома наград
-   * @param userData данные пользователя, необходимые для применения наград ему
+   * @param userData  данные пользователя, необходимые для применения наград ему
    * @return список примененных наград
    */
   @Override
@@ -59,6 +67,9 @@ public class RewardOperationsImpl implements RewardOperations {
     return rewardService.getAndApplyRewards(GrpcMapper.toGetAndApplyRewardsRequestGrpc(randomIds, userData))
         .map(GrpcMapper::toRewards)
         .flatMapMany(Flux::fromIterable)
-        .doOnError(error -> log.error("Error when getAndApplyRewards: {}", error.getMessage()));
+        .onErrorResume(error -> {
+          log.error("Error when getAndApplyRewards: {}", error.getMessage());
+          return Flux.empty();
+        });
   }
 }
