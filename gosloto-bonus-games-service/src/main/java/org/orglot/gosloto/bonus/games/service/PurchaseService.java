@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -55,14 +56,16 @@ public class PurchaseService {
         return consumeResponse;
     }
 
-    public boolean refillBonus(Integer prize, String gameType, String mobile, UUID uuid) {
+    public boolean refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
+                               String refillDescription) {
         boolean result;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
-                .description(BonusGameType.valueOf(gameType).name())
-                .externalId(uuid.toString() + ACCRUE_POSTFIX)
-                .reason(BonusRefillReason.ZBONUS_SHOP)
+                .description(refillDescription)
+                .externalId(Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString() + ACCRUE_POSTFIX)
+                .reason(BonusRefillReason.valueOf(refillReason))
+                .lifetimeMonths(lifeTimeMonths)
                 .build();
         try {
             result = bonusServiceClient.bonusRefillOperations().refill(request);

@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
@@ -85,7 +86,7 @@ public class PrizeService {
             case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED).build();
             case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
             case CURRENCY -> Reward.builder()
-                .prizeSubType(range.getPrizeSubType())
+                .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
                 .value(range.getCount())
                 .type(PrizeType.CURRENCY)
                 .build();

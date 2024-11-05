@@ -4,8 +4,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.promo.PromoWalletGrpcClient;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.bonus.games.model.request.ApplyRewardUserData;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -13,6 +19,8 @@ import reactor.core.publisher.Mono;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 import static org.orglot.gosloto.bonus.games.service.BetDataService.DEFAULT_PRICE;
 import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
@@ -21,67 +29,147 @@ import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
 @Service
 @RequiredArgsConstructor
 public class RewardService {
+  private static final int RANDOM_MIN = 1;
 
-    private final PrizeService prizeService;
-    private final PuzzleItemService puzzleItemService;
-    private final UserSessionService userSessionService;
-    private final PurchaseService purchaseService;
-    private final BonusGameSettingsService bonusGameService;
-    private final PromoWalletGrpcClient promoWalletGrpcClient;
+  private final PrizeService prizeService;
+  private final PuzzleItemService puzzleItemService;
+  private final UserSessionService userSessionService;
+  private final PurchaseService purchaseService;
+  private final BonusGameSettingsService bonusGameService;
+  private final PromoWalletGrpcClient promoWalletGrpcClient;
+  private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
+  private final Random random = new Random();
 
-    public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
-        var gameType = BonusGameType.valueOf(userSession.getGameType());
-        var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-        var modes = bonusGameService.getModes(gameType);
-        var price = BetDataService.getBetPrice(bet, modes);
-        if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
-            return Mono.just(Collections.emptyList());
-        }
-        var rewards = prizeService.getRewards(gameType, Integer.parseInt(bet.get(MODE)), price);
-        if (Objects.isNull(rewards)) {
-            return Mono.just(Collections.emptyList());
-        }
-        return Flux.fromIterable(rewards)
-                .flatMap(reward -> apply(reward, userSession, mobile))
-                .collectList();
+  public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
+    return Flux.fromIterable(randomIds)
+        .flatMap(randomId -> {
+          var randomsConfig = prizeCalculationProperties.getRandoms();
+          if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
+            log.warn("Null prizeCalculationConfig for get rewards");
+            return Mono.empty();
+          }
+          var prizeCalculationConfig = randomsConfig.getRandoms().stream()
+              .filter(config -> randomId.equals(config.getId()))
+              .findFirst()
+              .orElse(null);
+          if (Objects.isNull(prizeCalculationConfig)) {
+            log.warn("Null prizeCalculationConfig for get rewards");
+            return Mono.empty();
+          }
+          var maxInterval = prizeCalculationConfig.getRangeLimit();
+          var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
+
+          if (Objects.nonNull(range)) {
+            var reward = buildReward(range);
+            return Objects.nonNull(reward) ? Mono.just(buildReward(range)) : Mono.empty();
+          } else {
+            return Mono.empty();
+          }
+        });
+  }
+
+  public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
+    return getRandomRewardsByRandomIds(randomIds)
+        .collectList()
+        .flatMap(reward -> apply(reward, applyRewardUserData).collectList())
+        .flatMapMany(Flux::fromIterable);
+  }
+
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
+    var gameType = BonusGameType.valueOf(userSession.getGameType());
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    var modes = bonusGameService.getModes(gameType);
+    var price = BetDataService.getBetPrice(bet, modes);
+    if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
+      return Mono.just(Collections.emptyList());
     }
-
-    private Mono<Reward> apply(Reward reward, UserSession userSession, String mobile) {
-        return switch (reward.getType()) {
-            case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, userSession);
-            case BONUS -> applyBonusReward(reward, userSession, mobile);
-            case CURRENCY -> applyCurrencyReward(reward, userSession);
-            case EMPTY -> null;
-        };
+    var rewards = prizeService.getRewards(gameType, Integer.parseInt(bet.get(MODE)), price);
+    if (Objects.isNull(rewards)) {
+      return Mono.just(Collections.emptyList());
     }
+    return apply(rewards, ApplyRewardUserData.builder()
+        .userId(userSession.getUserId())
+        .mobile(mobile)
+        .bonusGameSessionUUID(userSession.getUuid())
+        .refillBonusDescription(userSession.getGameType())
+        .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
+        .build())
+        .collectList();
+  }
 
-    private Mono<Reward> applyPuzzleItemReward(Reward reward, UserSession userSession) {
-        return puzzleItemService.getRandomNotUsed(userSession.getUserId())
-                .flatMap(randomPuzzleItemNotUsed -> {
-                    reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-                    reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
-                    return userSessionService.updatePuzzleItemId(userSession.getUuid(), randomPuzzleItemNotUsed.getPuzzleItemId())
-                            .map(result -> reward);
-                })
-            .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
-            .onErrorResume(ex -> Mono.empty());
-    }
+  public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
+    return Flux.fromIterable(rewards)
+        .flatMap(reward ->
+            switch (reward.getType()) {
+              case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId(),
+                  applyRewardUserData.getBonusGameSessionUUID());
+              case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
+                  applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
+                  applyRewardUserData.getRefillBonusLifeTime());
+              case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
+              case EMPTY -> Mono.empty();
+            });
+  }
 
-    private Mono<Reward> applyBonusReward(Reward reward, UserSession userSession, String mobile) {
-        return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), userSession.getGameType(),
-                        mobile, userSession.getUuid()))
-                .filter(refillSuccess -> refillSuccess)
-                .flatMap(result -> Mono.just(reward))
-                .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))
-                .onErrorResume(ex -> Mono.empty());
-    }
+  private Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
+    return puzzleItemService.getRandomNotUsed(userId)
+        .flatMap(randomPuzzleItemNotUsed -> {
+          reward.setUrl(randomPuzzleItemNotUsed.getUrl());
+          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
+          return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getPuzzleItemId())
+              .map(result -> reward);
+        })
+        .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
+        .onErrorResume(ex -> Mono.empty());
+  }
 
-    private Mono<Reward> applyCurrencyReward(Reward reward, UserSession userSession) {
-        return promoWalletGrpcClient.getPromotionOperation().refill(userSession.getUserId(), reward.getPrizeSubType(), reward.getValue(),
-                0L)
-            .filter(refillSuccess -> Boolean.TRUE)
-            .flatMap(result -> Mono.just(reward))
-            .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
-            .onErrorResume(ex -> Mono.empty());
-    }
+  private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
+                                        String refillReason, String refillBonusDescription,
+                                        Integer bonusLifeTimeMonths) {
+    return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillReason,
+            mobile, sessionUUID, bonusLifeTimeMonths, refillBonusDescription))
+        .filter(refillSuccess -> refillSuccess)
+        .flatMap(result -> Mono.just(reward))
+        .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))
+        .onErrorResume(ex -> Mono.empty());
+  }
+
+  private Mono<Reward> applyCurrencyReward(Reward reward, Long userId) {
+    return promoWalletGrpcClient.getPromotionOperation().refill(userId, reward.getPrizeSubType().name(), reward.getValue(),
+            0L)
+        .filter(refillSuccess -> Boolean.TRUE)
+        .flatMap(result -> Mono.just(reward))
+        .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
+        .onErrorResume(ex -> Mono.empty());
+  }
+
+  private Range calculateRange(Integer maxInterval, List<Range> rules) {
+    var randomNumber = getRandomNumber(maxInterval);
+    return rules.stream()
+        .map(rule -> checkIfNumberIsWithinInterval(randomNumber, rule.getStart(), rule.getEnd()) ? rule : null)
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
+  }
+
+  private int getRandomNumber(Integer maxInterval) {
+    return random.nextInt(maxInterval) + RANDOM_MIN;
+  }
+
+  private boolean checkIfNumberIsWithinInterval(int randomNumber, int begin, int end) {
+    return randomNumber >= begin && randomNumber <= end;
+  }
+
+  private Reward buildReward(Range range) {
+    return switch (range.getPrizeType()) {
+      case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED).build();
+      case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
+      case CURRENCY -> Reward.builder()
+          .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+          .value(range.getCount())
+          .type(PrizeType.CURRENCY)
+          .build();
+      case EMPTY -> null;
+    };
+  }
 }

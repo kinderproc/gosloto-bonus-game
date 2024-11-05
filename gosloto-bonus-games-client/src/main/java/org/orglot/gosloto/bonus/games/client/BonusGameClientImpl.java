@@ -4,6 +4,8 @@ import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperations;
 import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperationsImpl;
+import org.orglot.gosloto.bonus.games.client.operations.main.RewardOperations;
+import org.orglot.gosloto.bonus.games.client.operations.main.RewardOperationsImpl;
 import org.orglot.gosloto.grpc.starter.client.GrpcClient;
 
 import java.util.Objects;
@@ -12,6 +14,7 @@ import java.util.Objects;
 public class BonusGameClientImpl implements BonusGameClient {
 
     private BonusGameOperations bonusGameOperations;
+    private RewardOperations rewardOperations;
     private GrpcClient grpcClient;
 
     public BonusGameClientImpl(GrpcClient grpcClient) {
@@ -30,6 +33,14 @@ public class BonusGameClientImpl implements BonusGameClient {
             this.bonusGameOperations = new BonusGameOperationsImpl(grpcClient.getChannel());
         }
         return this.bonusGameOperations;
+    }
+
+    @Override
+    public RewardOperations rewardOperations() {
+        if (Objects.isNull(this.rewardOperations)) {
+            this.rewardOperations = new RewardOperationsImpl(grpcClient.getChannel());
+        }
+        return this.rewardOperations;
     }
 
 }
