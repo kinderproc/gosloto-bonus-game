@@ -300,30 +300,30 @@ public class GrpcMapper {
 
     public ApplyRewardUserDataGrpc toApplyRewardUserDataGrpc(ApplyRewardUserData userData) {
         ApplyRewardUserDataGrpc.Builder userDataGrpc = ApplyRewardUserDataGrpc.newBuilder().setUserId(userData.getUserId());
-        if (Objects.nonNull(userDataGrpc.getMobile())) {
+        if (Objects.nonNull(userData.getMobile())) {
             userDataGrpc.setMobile(NullableString.newBuilder().setValue(userData.getMobile()).build());
         } else {
             userDataGrpc.setMobile(NullableString.getDefaultInstance());
         }
-        if (Objects.nonNull(userDataGrpc.getBonusGameSessionUUID())) {
+        if (Objects.nonNull(userData.getBonusGameSessionUUID())) {
             userDataGrpc.setBonusGameSessionUUID(NullableString.newBuilder()
                 .setValue(userData.getBonusGameSessionUUID().toString()).build());
         } else {
             userDataGrpc.setBonusGameSessionUUID(NullableString.getDefaultInstance());
         }
-        if (Objects.nonNull(userDataGrpc.getRefillBonusDescription())) {
+        if (Objects.nonNull(userData.getRefillBonusDescription())) {
             userDataGrpc.setRefillBonusDescription(NullableString.newBuilder()
                 .setValue(userData.getRefillBonusDescription()).build());
         } else {
             userDataGrpc.setRefillBonusDescription(NullableString.getDefaultInstance());
         }
-        if (Objects.nonNull(userDataGrpc.getRefillBonusReason())) {
+        if (Objects.nonNull(userData.getRefillBonusReason())) {
             userDataGrpc.setRefillBonusReason(NullableString.newBuilder()
                 .setValue(userData.getRefillBonusReason()).build());
         } else {
             userDataGrpc.setRefillBonusReason(NullableString.getDefaultInstance());
         }
-        if (Objects.nonNull(userDataGrpc.getRefillBonusLifeTime())) {
+        if (Objects.nonNull(userData.getRefillBonusLifeTime())) {
             userDataGrpc.setRefillBonusLifeTime(NullableInt.newBuilder()
                 .setValue(userData.getRefillBonusLifeTime()).build());
         } else {
