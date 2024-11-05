@@ -3,6 +3,7 @@ package org.orglot.bonus.games.model.response;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.orglot.bonus.games.model.PrizeSubType;
 
 /**
@@ -10,6 +11,7 @@ import org.orglot.bonus.games.model.PrizeSubType;
  */
 @Data
 @Builder
+@NoArgsConstructor
 @AllArgsConstructor
 public class Reward {
     /**
