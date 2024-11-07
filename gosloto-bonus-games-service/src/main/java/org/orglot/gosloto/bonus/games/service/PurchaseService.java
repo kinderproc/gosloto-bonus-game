@@ -63,7 +63,7 @@ public class PurchaseService {
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
                 .description(refillDescription)
-                .externalId(Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString() + ACCRUE_POSTFIX)
+                .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
                 .lifetimeMonths(lifeTimeMonths)
                 .build();
