@@ -62,7 +62,7 @@ public class PurchaseService {
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
                 .amount(prize * COEFFICIENT)
-                .description(refillDescription)
+                .description(Objects.isNull(refillDescription) ? "" : refillDescription)
                 .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
                 .lifetimeMonths(lifeTimeMonths)
@@ -71,7 +71,7 @@ public class PurchaseService {
             result = bonusServiceClient.bonusRefillOperations().refill(request);
         } catch (Exception ex) {
             var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
-            log.error("Error while refill points {}, request {}", message, request);
+            log.error("Error while refill points {}, request {}", message, request, ex);
             return false;
         }
         return result;
