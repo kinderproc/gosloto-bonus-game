@@ -22,7 +22,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
-      <version>1.0.7.2</version>
+      <version>1.0.7.3</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
