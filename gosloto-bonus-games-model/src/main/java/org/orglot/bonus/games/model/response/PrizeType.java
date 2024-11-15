@@ -22,6 +22,34 @@ public enum PrizeType {
      */
     CURRENCY,
     /**
+     * Рамки и аватарки
+     */
+    PROFILE_ELEMENTS,
+    /**
+     * Игрушки
+     */
+    TOYS,
+    /**
+     * Гирлянды
+     */
+    GARLAND,
+    /**
+     * Навершие
+     */
+    TOPPER,
+    /**
+     * Подароки
+     */
+    GIFT,
+    /**
+     * Окружение для елки
+     */
+    ENVIRONMENT,
+    /**
+     * Физические награды
+     */
+    PHYSICAL,
+    /**
      * Без выигрыша
      */
     EMPTY
