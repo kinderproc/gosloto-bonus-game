@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
+import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.springframework.stereotype.Service;
@@ -179,7 +180,13 @@ public class RewardService {
     }
     return userProfileService.addUserElement(userId, elementType, elementId)
         .thenReturn(reward)
-        .doOnError(ex -> log.error("Error in userProfileService.addUserElement()", ex))
+        .doOnError(ex -> {
+          if (ex instanceof IllegalProfileElementException) {
+            log.warn("Can't add element to user: {}", ex.getMessage());
+          } else {
+            log.error("Error in userProfileService.addUserElement()", ex);
+          }
+        })
         .onErrorResume(ex -> Mono.empty());
   }
 

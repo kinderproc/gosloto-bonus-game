@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.user.service.client.grpc.UserServiceGrpcClient;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class UserProfileService {
   private final UserServiceGrpcClient userServiceGrpcClient;
 
   /**
-   * Добавление элемента в профиль пользователю, если этого элемента еще нет
+   * Добавление элемента в профиль пользователя
    *
    * @param userId      ID пользователя
    * @param elementType Тип элемента
@@ -27,12 +28,22 @@ public class UserProfileService {
   public Mono<Void> addUserElement(long userId, @NonNull String elementType, int elementId) {
     return userServiceGrpcClient.profileElementOperation().getAllByUser(userId, elementType)
         .flatMap(elements -> {
-          boolean elementExists = elements.stream()
-              .anyMatch(el -> el.getType().equals(elementType) && el.getId() == elementId);
-          if (elementExists) {
-            log.debug("User already have {} with id {}", elementType, elementId);
-            return Mono.empty();
+          // Ищем элемент
+          var element = elements.stream()
+              .filter(el -> el.getId() == elementId)
+              .findFirst()
+              .orElse(null);
+          // Если элемент не нашли, ничего не делаем
+          if (element == null || !element.getType().equals(elementType)) {
+            return Mono.error(new IllegalProfileElementException("Element %s with id %d not found"
+                .formatted(elementType, elementId)));
           }
+          // Если нашли и он уже есть у пользователя, ничего не делаем
+          if (element.isAcquired()) {
+            return Mono.error(new IllegalProfileElementException("User already have element %s with id %d"
+                .formatted(elementType, elementId)));
+          }
+          // Добавляем элемент пользователю
           return userServiceGrpcClient.profileElementOperation().addUserElement(userId, elementType, elementId)
               .doOnSuccess(res -> log.debug("Element {} with id {} was added to profile of user {}", elementType, elementId, userId));
         });
