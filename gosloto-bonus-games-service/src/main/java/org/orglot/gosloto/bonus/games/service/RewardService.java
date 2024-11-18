@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
+import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.springframework.stereotype.Service;
@@ -30,12 +31,15 @@ import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
 @RequiredArgsConstructor
 public class RewardService {
   private static final int RANDOM_MIN = 1;
+  private static final String AVATAR_TYPE = "avatar";
+  private static final String FRAME_TYPE = "frame";
 
   private final PrizeService prizeService;
   private final PuzzleItemService puzzleItemService;
   private final UserSessionService userSessionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
+  private final UserProfileService userProfileService;
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
   private final Random random = new Random();
@@ -107,7 +111,8 @@ public class RewardService {
                   applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
                   applyRewardUserData.getRefillBonusLifeTime());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
-              case EMPTY -> Mono.empty();
+              case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
+              default -> Mono.empty();
             });
   }
 
@@ -142,6 +147,49 @@ public class RewardService {
         .onErrorResume(ex -> Mono.empty());
   }
 
+  /**
+   * Выдача награды в виде аватора или рамки пользователю
+   *
+   * @param reward Награда
+   * @param userId ID пользователя
+   * @return Выданная награда или empty(), если что-то пошло не так.
+   */
+  private Mono<Reward> applyProfileElementsReward(Reward reward, long userId) {
+    if (reward.getPrizeSubType() == null) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "prizeSubType is null, expected AVATARS or FRAMES, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    var elementType = switch (reward.getPrizeSubType()) {
+      case AVATARS -> AVATAR_TYPE;
+      case FRAMES -> FRAME_TYPE;
+      default -> null;
+    };
+    if (elementType == null) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "Cannot determine element type by prizeSubType, expected AVATARS or FRAMES, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    int elementId;
+    try {
+      elementId = Integer.parseInt(reward.getId());
+    } catch (NumberFormatException e) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "Expected number in id, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    return userProfileService.addUserElement(userId, elementType, elementId)
+        .thenReturn(reward)
+        .doOnError(ex -> {
+          if (ex instanceof IllegalProfileElementException) {
+            log.warn("Can't add element to user: {}", ex.getMessage());
+          } else {
+            log.error("Error in userProfileService.addUserElement()", ex);
+          }
+        })
+        .onErrorResume(ex -> Mono.empty());
+  }
+
   private Range calculateRange(Integer maxInterval, List<Range> rules) {
     var randomNumber = getRandomNumber(maxInterval);
     return rules.stream()
@@ -166,10 +214,10 @@ public class RewardService {
           .value(range.getCount())
           .build();
       case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
-      case CURRENCY -> Reward.builder()
+      case CURRENCY, PROFILE_ELEMENTS, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Reward.builder()
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
-          .type(PrizeType.CURRENCY)
+          .type(range.getPrizeType())
           .build();
       case EMPTY -> null;
     };
