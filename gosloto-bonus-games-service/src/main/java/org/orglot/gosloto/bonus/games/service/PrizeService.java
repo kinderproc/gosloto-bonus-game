@@ -89,6 +89,7 @@ public class PrizeService {
                 .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
                 .value(range.getCount())
                 .type(range.getPrizeType())
+                .id(Objects.nonNull(range.getPrizeId()) ? String.valueOf(range.getPrizeId()) : null)
                 .build();
             case EMPTY -> null;
         };

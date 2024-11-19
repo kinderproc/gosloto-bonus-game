@@ -65,7 +65,7 @@ public class RewardService {
 
           if (Objects.nonNull(range)) {
             var reward = buildReward(range);
-            return Objects.nonNull(reward) ? Mono.just(buildReward(range)) : Mono.empty();
+            return Objects.nonNull(reward) ? Mono.just(reward) : Mono.empty();
           } else {
             return Mono.empty();
           }
@@ -218,6 +218,7 @@ public class RewardService {
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
           .type(range.getPrizeType())
+          .id(Objects.nonNull(range.getPrizeId()) ? String.valueOf(range.getPrizeId()) : null)
           .build();
       case EMPTY -> null;
     };
