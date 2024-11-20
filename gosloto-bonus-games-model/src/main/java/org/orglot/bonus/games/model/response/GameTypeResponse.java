@@ -49,4 +49,8 @@ public class GameTypeResponse {
      * Заголовок
      */
     private String title;
+    /**
+     * Приоритет игры для отображения (чем ниже число, тем выше приоритет)
+     */
+    private int order;
 }
