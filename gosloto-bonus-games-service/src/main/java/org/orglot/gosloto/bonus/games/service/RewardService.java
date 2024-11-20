@@ -112,6 +112,7 @@ public class RewardService {
                   applyRewardUserData.getRefillBonusLifeTime());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
+              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Mono.just(reward);
               default -> Mono.empty();
             });
   }
@@ -135,8 +136,10 @@ public class RewardService {
             mobile, sessionUUID, bonusLifeTimeMonths, refillBonusDescription))
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
-        .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))
-        .onErrorResume(ex -> Mono.empty());
+        .onErrorResume(ex -> {
+          log.error("Error when applyBonusReward: {}", ex.getMessage());
+          return Mono.empty();
+        });
   }
 
   private Mono<Reward> applyCurrencyReward(Reward reward, Long userId) {
