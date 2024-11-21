@@ -50,7 +50,7 @@ public class GameTypeResponse {
      */
     private String title;
     /**
-     * Приоритет игры для отображения (чем ниже число, тем выше приоритет)
+     * Порядок отображения
      */
     private int order;
 }

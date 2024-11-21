@@ -36,7 +36,7 @@ public class BonusGameConfig {
      */
     private String gameUrl;
     /**
-     * Приоритет игры для отображения (чем ниже число, тем выше приоритет)
+     * Порядок отображения
      */
     private int order;
     /**
