@@ -62,14 +62,9 @@ public class RewardService {
           }
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
-
-          if (Objects.nonNull(range)) {
-            var reward = buildReward(range);
-            return Objects.nonNull(reward) ? Mono.just(reward) : Mono.empty();
-          } else {
-            return Mono.empty();
-          }
-        });
+          return Objects.nonNull(range) ? Mono.just(range) : Mono.empty();
+        })
+        .flatMap(this::buildReward);
   }
 
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
@@ -183,6 +178,10 @@ public class RewardService {
     }
     return userProfileService.addUserElement(userId, elementType, elementId)
         .thenReturn(reward)
+        .flatMap(r -> userProfileService.getElementUrl(elementId).map(link -> {
+          r.setUrl(link);
+          return r;
+        }))
         .doOnError(ex -> {
           if (ex instanceof IllegalProfileElementException) {
             log.warn("Can't add element to user: {}", ex.getMessage());
@@ -210,20 +209,38 @@ public class RewardService {
     return randomNumber >= begin && randomNumber <= end;
   }
 
-  private Reward buildReward(Range range) {
+  private Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder()
+      case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(Reward.builder()
           .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
           .value(range.getCount())
-          .build();
-      case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
-      case CURRENCY, PROFILE_ELEMENTS, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Reward.builder()
+          .build());
+      case BONUS -> Mono.just(Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build());
+      case PROFILE_ELEMENTS -> buildProfileElement(range);
+      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Mono.just(Reward.builder()
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
           .type(range.getPrizeType())
           .id(Objects.nonNull(range.getPrizeId()) ? String.valueOf(range.getPrizeId()) : null)
-          .build();
-      case EMPTY -> null;
+          .build());
+      case EMPTY -> Mono.empty();
     };
+  }
+
+  private Mono<Reward> buildProfileElement(Range range) {
+    return Objects.isNull(range.getPrizeId()) ? Mono.just(Reward.builder()
+        .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+        .value(range.getCount())
+        .type(range.getPrizeType())
+        .build()) : Mono.just(Reward.builder()
+            .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+            .value(range.getCount())
+            .type(range.getPrizeType())
+            .id(String.valueOf(range.getPrizeId()))
+            .build())
+        .flatMap(reward -> userProfileService.getElementUrl(range.getPrizeId()).map(link -> {
+          reward.setUrl(link);
+          return reward;
+        }));
   }
 }

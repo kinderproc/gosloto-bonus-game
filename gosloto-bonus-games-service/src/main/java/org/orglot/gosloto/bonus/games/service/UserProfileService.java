@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.user.service.client.grpc.UserServiceGrpcClient;
+import org.orglot.gosloto.user.service.model.elements.ProfileElement;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -47,6 +48,10 @@ public class UserProfileService {
           return userServiceGrpcClient.profileElementOperation().addUserElement(userId, elementType, elementId)
               .doOnSuccess(res -> log.debug("Element {} with id {} was added to profile of user {}", elementType, elementId, userId));
         });
+  }
+
+  public Mono<String> getElementUrl(int id) {
+    return userServiceGrpcClient.profileElementOperation().getById(id).map(ProfileElement::getLink);
   }
 
 }
