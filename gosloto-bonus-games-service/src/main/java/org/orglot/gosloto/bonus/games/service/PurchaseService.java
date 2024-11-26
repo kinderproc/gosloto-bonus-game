@@ -57,7 +57,7 @@ public class PurchaseService {
     }
 
     public boolean refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
-                               String refillDescription) {
+                               Integer lifeTimeDays, String refillDescription) {
         boolean result;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
@@ -66,6 +66,7 @@ public class PurchaseService {
                 .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
                 .lifetimeMonths(Objects.isNull(lifeTimeMonths) ? 0 : lifeTimeMonths)
+                .lifetimeDays(Objects.isNull(lifeTimeDays) ? 0 : lifeTimeDays)
                 .build();
         try {
             result = bonusServiceClient.bonusRefillOperations().refill(request);

@@ -70,7 +70,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                     if (prizeSum > 0) {
                         return Mono.fromCallable(() ->
                             purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                                userSession.getUuid(), null, session.getGameType()))
+                                userSession.getUuid(), null, null, session.getGameType()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), userSession.getPrize()))
                                 .doOnNext(endUserSession ->
