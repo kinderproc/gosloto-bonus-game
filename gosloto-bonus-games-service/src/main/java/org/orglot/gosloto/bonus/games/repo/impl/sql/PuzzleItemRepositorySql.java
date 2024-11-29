@@ -4,7 +4,7 @@ public final class PuzzleItemRepositorySql {
     public static final String FIND_ALL_BY_USER_COMPLETED = """
             select pi.*, us.create_date as session_create_date
             from users_sessions us
-                     left join puzzle_items pi on us.puzzle_item_id = pi.puzzle_item_id
+                     left join puzzle_items pi on us.puzzle_item_id = pi.id
             where us.user_id = :user_id
               and us.session_state in (:session_state)
             """;
