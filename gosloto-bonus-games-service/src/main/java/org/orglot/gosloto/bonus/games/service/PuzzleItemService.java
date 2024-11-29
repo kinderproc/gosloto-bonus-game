@@ -34,13 +34,13 @@ public class PuzzleItemService {
         });
   }
 
-  public Mono<Void> checkCollectedByUserIdAndSetCollectedIfNeeded(Long userId, Long puzzleId) {
+  public Mono<Boolean> checkCollectedByUserIdAndSetCollectedIfNeeded(Long userId, Long puzzleId) {
     return isCollectedUserPuzzle(userId, puzzleId)
         .flatMap(isCollected -> {
           if (isCollected) {
-            return updateUserPuzzleCollected(userId, puzzleId);
+            return updateUserPuzzleCollected(userId, puzzleId).then(Mono.just(Boolean.TRUE));
           }
-          return Mono.empty();
+          return Mono.just(Boolean.TRUE);
         });
   }
 
