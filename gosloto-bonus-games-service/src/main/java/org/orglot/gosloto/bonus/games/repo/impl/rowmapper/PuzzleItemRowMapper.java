@@ -10,6 +10,7 @@ public class PuzzleItemRowMapper implements RowMapper<PuzzleItem> {
     @Override
     public PuzzleItem mapRow(ResultSet rs, int rowNum) throws SQLException {
         PuzzleItem item = new PuzzleItem();
+        item.setId(rs.getLong("id"));
         item.setPuzzleId(rs.getLong("puzzle_id"));
         item.setPuzzleItemId(rs.getString("puzzle_item_id"));
         item.setUrl(rs.getString("url"));

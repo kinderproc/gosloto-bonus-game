@@ -21,7 +21,7 @@ public class Reward {
     /**
      * идентификатор награды
      */
-    private String id;
+    private Long id;
     /**
      * ссылка на картинку награды
      */

@@ -54,4 +54,11 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
             return null;
         });
     }
+
+    @Override
+    public Mono<Boolean> isCollectedByUser(Long userId, Long puzzleId) {
+        return Mono.fromCallable(() ->
+            namedParameterJdbcTemplate.queryForObject(PuzzleItemRepositorySql.IS_PUZZLE_ITEMS_COLLECTED_BY_USER_ID_AND_PUZZLE_ID,
+                Map.of("user_id", userId, "puzzle_id", puzzleId), Boolean.class));
+    }
 }

@@ -15,6 +15,7 @@ import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -60,6 +61,8 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     PuzzleItemRepository puzzleItemRepository;
     @MockBean
     UsersSessionsRepository usersSessionsRepository;
+    @MockBean
+    UsersPuzzleRepository usersPuzzleRepository;
     @MockBean
     LogRepository logRepository;
     @MockBean

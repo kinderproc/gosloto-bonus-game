@@ -69,7 +69,7 @@ public class UserSessionService {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
     }
 
-    public Mono<Boolean> updatePuzzleItemId(@NotNull UUID uuid, @NotNull String puzzleItemId) {
+    public Mono<Boolean> updatePuzzleItemId(@NotNull UUID uuid, @NotNull Long puzzleItemId) {
         return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
     }
 

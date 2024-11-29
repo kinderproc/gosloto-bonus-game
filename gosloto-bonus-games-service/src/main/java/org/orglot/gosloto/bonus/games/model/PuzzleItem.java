@@ -14,6 +14,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PuzzleItem {
     /**
+     * идентификатор элемента пазла
+     */
+    private Long id;
+    /**
      * координата элемента пазла
      */
     private String puzzleItemId;

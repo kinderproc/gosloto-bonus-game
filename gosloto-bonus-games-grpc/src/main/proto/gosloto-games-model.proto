@@ -17,7 +17,7 @@ message RewardsGrpc {
 }
 
 message RewardGrpc {
-  NullableString id = 1;
+  NullableLong id = 1;
   NullableString url = 2;
   NullableInt value = 3;
   NullableString prizeSubType = 4;

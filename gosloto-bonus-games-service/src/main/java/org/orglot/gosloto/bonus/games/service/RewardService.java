@@ -14,6 +14,7 @@ import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -112,12 +113,15 @@ public class RewardService {
             });
   }
 
-  private Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
+  @Transactional(transactionManager = "connectionFactoryTransactionManager")
+  public Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
     return puzzleItemService.getRandomNotUsed(userId)
         .flatMap(randomPuzzleItemNotUsed -> {
           reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
-          return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getPuzzleItemId())
+          reward.setId(randomPuzzleItemNotUsed.getId());
+          return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getId())
+              .flatMap(result ->
+                  puzzleItemService.checkCollectedByUserIdAndSetCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
               .map(result -> reward);
         })
         .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
@@ -170,7 +174,7 @@ public class RewardService {
     }
     int elementId;
     try {
-      elementId = Integer.parseInt(reward.getId());
+      elementId = reward.getId().intValue();
     } catch (NumberFormatException e) {
       log.warn("Error in applyProfileElementsReward(). " +
           "Expected number in id, userId: {}, reward: {}", userId, reward);
@@ -221,7 +225,7 @@ public class RewardService {
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
           .type(range.getPrizeType())
-          .id(Objects.nonNull(range.getPrizeId()) ? String.valueOf(range.getPrizeId()) : null)
+          .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
           .build());
       case EMPTY -> Mono.empty();
     };
@@ -236,9 +240,9 @@ public class RewardService {
             .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
             .value(range.getCount())
             .type(range.getPrizeType())
-            .id(String.valueOf(range.getPrizeId()))
+            .id(range.getPrizeId())
             .build())
-        .flatMap(reward -> userProfileService.getElementUrl(range.getPrizeId()).map(link -> {
+        .flatMap(reward -> userProfileService.getElementUrl(range.getPrizeId().intValue()).map(link -> {
           reward.setUrl(link);
           return reward;
         }));

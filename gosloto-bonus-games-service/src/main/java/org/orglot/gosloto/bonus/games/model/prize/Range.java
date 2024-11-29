@@ -31,5 +31,5 @@ public class Range {
     /**
      * Идентификатор приза (например, номер элемента пазла)
      */
-    private Integer prizeId;
+    private Long prizeId;
 }

@@ -38,6 +38,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
@@ -288,9 +289,9 @@ public class GrpcMapper {
     public static RewardGrpc toRewardGrpc(Reward reward) {
         var r = RewardGrpc.newBuilder();
         if (Objects.nonNull(reward.getId())) {
-            r.setId(NullableString.newBuilder().setValue(reward.getId()).build());
+            r.setId(NullableLong.newBuilder().setValue(reward.getId()).build());
         } else {
-            r.setId(NullableString.getDefaultInstance());
+            r.setId(NullableLong.getDefaultInstance());
         }
         if (Objects.nonNull(reward.getUrl())) {
             r.setUrl(NullableString.newBuilder().setValue(reward.getUrl()).build());

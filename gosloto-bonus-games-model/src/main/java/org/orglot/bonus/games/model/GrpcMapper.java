@@ -268,9 +268,9 @@ public class GrpcMapper {
             .map(rd -> {
                 RewardGrpc.Builder r = RewardGrpc.newBuilder();
                 if (Objects.nonNull(rd.getId())) {
-                    r.setId(NullableString.newBuilder().setValue(rd.getId()).build());
+                    r.setId(NullableLong.newBuilder().setValue(rd.getId()).build());
                 } else {
-                    r.setId(NullableString.getDefaultInstance());
+                    r.setId(NullableLong.getDefaultInstance());
                 }
                 if (Objects.nonNull(rd.getUrl())) {
                     r.setUrl(NullableString.newBuilder().setValue(rd.getUrl()).build());

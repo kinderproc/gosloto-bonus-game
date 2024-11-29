@@ -15,4 +15,6 @@ public interface PuzzleItemRepository {
     Mono<List<PuzzleItemWithSessionCreateDate>> findAllByUserCompleted(Long userId);
 
     Mono<Void> save(PuzzleItem puzzleItem);
+
+    Mono<Boolean> isCollectedByUser(Long userId, Long puzzleId);
 }

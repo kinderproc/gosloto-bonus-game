@@ -14,29 +14,40 @@ public final class PuzzleItemRepositorySql {
             (:puzzle_item_id, :puzzle_id, :url)
             """;
 
-    public static final String FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED = """
-            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
-            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-            where p.game_type = :game_type and not exists(
-                    select se.*
-                    from users_sessions se
-                    where pi.puzzle_item_id = se.puzzle_item_id
-                      and se.user_id = :user_id)
-            order by item_count asc
-            """;
-
     public static final String FIND_ALL_BY_USER_NOT_COMPLETED = """
-            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
-            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-            where not exists(
-                    select se.*
-                    from users_sessions se
-                    where pi.puzzle_item_id = se.puzzle_item_id
-                      and se.user_id = :user_id)
-            order by item_count asc
-            """;
+        select  pi.* from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
+        where not exists(
+            select * from users_sessions us
+            inner join puzzle_items pi1 on pi1.id = us.puzzle_item_id
+            inner join users_puzzle up on up.puzzle_id  = pi1.puzzle_id
+            where us.user_id = :user_id and up.collected = true and us.puzzle_item_id = pi.id);
+        """;
 
-    public static final String FIND_BY_ID = """
-            select * from puzzle_items where puzzle_item_id = :puzzle_item_id
-            """;
+    public static final String IS_PUZZLE_ITEMS_COLLECTED_BY_USER_ID_AND_PUZZLE_ID = """
+        select
+          (select count(*) from users_sessions us
+              inner join puzzle_items pi on pi.id = us.puzzle_item_id
+            where
+              us.user_id = :user_id
+              and us.puzzle_item_id is not null
+              and pi.puzzle_id = :puzzle_id
+              and (
+                not exists(
+                  select up.exchange_date from users_puzzle up
+                  where up.puzzle_id = :puzzle_id and up.user_id = :user_id
+                  limit 1
+                )
+                or us.complete_date > (
+                  select up.exchange_date from users_puzzle up
+                  where up.puzzle_id = :puzzle_id and up.user_id = :user_id
+                  limit 1
+                )
+              )
+          ) = (
+            select count(*)
+            from puzzle_items pi1
+            where pi1.puzzle_id = :puzzle_id
+          )
+        """;
+    
 }
