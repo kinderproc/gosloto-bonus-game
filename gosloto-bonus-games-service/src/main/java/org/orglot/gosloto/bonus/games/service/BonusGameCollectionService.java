@@ -47,7 +47,7 @@ public class BonusGameCollectionService {
         if (Objects.nonNull(items)) {
             collection.setCreateDate(getCreationDate(items));
             collection.setPuzzleItems(items.stream()
-                    .map(item -> new BonusGameCollectionItem(item.getPuzzleItemId(), item.getUrl()))
+                    .map(item -> new BonusGameCollectionItem(item.getPuzzleId() + "_" + item.getPuzzleItemId(), item.getUrl()))
                     .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
                     .collect(Collectors.toList()));
         }
