@@ -16,9 +16,13 @@ public class BonusGameCollectionItem {
     /**
      * Идентификатор элемента пазла
      */
-    private String id;
+    private Long id;
     /**
      * Урл на картинку элемента пазла
      */
     private String url;
+    /**
+     * Порядковый номер элемента пазла
+     */
+    private Integer puzzleItemId;
 }

@@ -144,12 +144,19 @@ message GetUserCollectionElement {
   int64 puzzleID = 2;
   string puzzleURL = 3;
   string gameType = 4;
-  repeated BonusGameCollectionItem puzzleItems = 5;
+  string rarity = 5;
+  int32 prize = 6;
+  string name = 7;
+  string type = 8;
+  int32 collected = 9;
+  int32 status = 10;
+  repeated BonusGameCollectionItem puzzleItems = 11;
 }
 
 message BonusGameCollectionItem {
-  string id = 1;
+  int64 id = 1;
   string url = 2;
+  int32 puzzleItemId = 3;
 }
 
 message BonusGameTransferStatusGrpc {

@@ -116,7 +116,7 @@ public class RewardService {
     return puzzleItemService.getRandomNotUsed(userId)
         .flatMap(randomPuzzleItemNotUsed -> {
           reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
+          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId().toString());
           return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getPuzzleItemId())
               .map(result -> reward);
         })
