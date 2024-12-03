@@ -65,7 +65,7 @@ public class PurchaseService {
                 .description(Objects.isNull(refillDescription) ? "" : refillDescription)
                 .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
-                .lifetimeMonths(Objects.isNull(lifeTimeMonths) ? 0 : lifeTimeMonths)
+                .lifetimeMonths(determineMonth(lifeTimeMonths, lifeTimeDays))
                 .lifetimeDays(Objects.isNull(lifeTimeDays) ? 0 : lifeTimeDays)
                 .build();
         try {
@@ -76,5 +76,15 @@ public class PurchaseService {
             return false;
         }
         return result;
+    }
+
+    private Integer determineMonth(Integer month, Integer days) {
+        if (month == null || month == 0) {
+            if (days != null && days > 0) {
+                return -1;
+            }
+            return 0;
+        }
+        return month;
     }
 }
