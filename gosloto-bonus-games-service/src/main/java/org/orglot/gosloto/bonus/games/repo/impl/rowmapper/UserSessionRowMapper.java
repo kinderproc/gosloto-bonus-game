@@ -23,7 +23,7 @@ public class UserSessionRowMapper implements RowMapper<UserSession> {
         us.setUserId(rs.getLong("user_id"));
         us.setGameType(rs.getString("game_type"));
         us.setSessionState(SessionState.valueOf(rs.getString("session_state")));
-        us.setPuzzleItemId(rs.getInt("puzzle_item_id"));
+        us.setPuzzleItemId(rs.getLong("puzzle_item_id"));
         us.setCreateDate(rs.getTimestamp("create_date"));
         us.setUpdateDate(rs.getTimestamp("update_date"));
         us.setBet(rs.getString("bet"));
