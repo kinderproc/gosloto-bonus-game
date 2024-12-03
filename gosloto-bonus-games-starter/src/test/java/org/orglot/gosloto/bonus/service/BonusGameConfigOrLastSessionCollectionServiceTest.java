@@ -17,11 +17,11 @@ import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
-import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -39,12 +39,12 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
+@SpringBootTest(classes = {PuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
     UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
     RefreshBeanConfiguration.RandomConfigsBean.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
-    BonusGameCollectionService bonusGameCollectionService;
+    PuzzleCollectionService puzzleCollectionService;
     @Autowired
     ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     @Autowired
@@ -72,10 +72,10 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
                 .thenReturn(Mono.just(List.of(
-                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2"),
-                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1"),
-                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3"),
-                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4"))));
+                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2", null),
+                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1", null),
+                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3", null),
+                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4", null))));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
                 .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
@@ -85,7 +85,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
                         new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
                                 new java.sql.Date(new Date().getTime())))));
 
-        var collection = bonusGameCollectionService.getUserCollection(1L).block();
+        var collection = puzzleCollectionService.getUserCollection(1L).block();
         assertEquals(BonusGameType.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());

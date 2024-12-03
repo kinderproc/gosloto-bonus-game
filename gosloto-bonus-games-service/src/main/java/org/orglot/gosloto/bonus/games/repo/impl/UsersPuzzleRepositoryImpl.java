@@ -53,4 +53,24 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
       return result > 0;
     });
   }
+
+  @Override
+  public Mono<Boolean> existCollected(Long userId, Long puzzleId) {
+    return Mono.fromCallable(() -> {
+      var result = namedJdbcTemplate.update(UsersPuzzleRepositorySql.EXIST_COLLECTED,
+          Map.of("puzzle_id", puzzleId,
+              "user_id", userId));
+      return result > 0;
+    });
+  }
+
+  @Override
+  public Mono<Void> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+    return Mono.fromCallable(() -> {
+      Map<String, Object> map = new HashMap<>();
+      map.put("puzzle_id", puzzleId);
+      map.put("user_id", userId);
+      return namedJdbcTemplate.update(UsersPuzzleRepositorySql.UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT, map);
+    }).then();
+  }
 }

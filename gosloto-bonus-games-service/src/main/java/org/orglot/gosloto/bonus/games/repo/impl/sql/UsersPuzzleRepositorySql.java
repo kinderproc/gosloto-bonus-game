@@ -4,18 +4,30 @@ public final class UsersPuzzleRepositorySql {
   public static final String SAVE = """
                          INSERT INTO users_puzzle
                          (puzzle_id, user_id, collected_count, collected, exchange_date)
-                         VALUES(:puzzle_id, :user_id, :collected_count, :collected, :exchange_date);
+                         VALUES(:puzzle_id, :user_id, :collected_count, :collected, :exchange_date)
             """;
 
   public static final String UPDATE_COLLECTED_STATUS_TRUE = """
                           UPDATE users_puzzle
                           SET collected = true
-                          WHERE user_id = :user_id and puzzle_id = :puzzle_id;
+                          WHERE user_id = :user_id and puzzle_id = :puzzle_id
+            """;
+
+  public static final String UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT = """
+                          UPDATE users_puzzle
+                          SET collected = false, collected_count = collected_count + 1
+                          WHERE user_id = :user_id and puzzle_id = :puzzle_id
             """;
 
   public static final String EXIST = """
                     SELECT *
                     FROM "bonus-games".users_puzzle
-                    where user_id = :user_id and puzzle_id = :puzzle_id limit 1;
+                    where user_id = :user_id and puzzle_id = :puzzle_id limit 1
+            """;
+
+  public static final String EXIST_COLLECTED = """
+                    SELECT *
+                    FROM "bonus-games".users_puzzle
+                    where user_id = :user_id and puzzle_id = :puzzle_id and collected = true limit 1
             """;
 }

@@ -1,13 +1,17 @@
 package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
 import java.sql.Date;
@@ -15,13 +19,18 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class BonusGameCollectionService {
+public class PuzzleCollectionService {
+    private static final String REFILL_DESCRIPTION = "collection_assemble";
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
+    private final UsersPuzzleRepository usersPuzzleRepository;
+    private final PurchaseService purchaseService;
 
     public Mono<List<BonusGameCollection>> getUserCollection(Long userId) {
         return Mono.zip(puzzleRepository.findAll(), puzzleItemRepository.findAllByUserCompleted(userId))
@@ -36,6 +45,36 @@ public class BonusGameCollectionService {
                                                     Comparator.nullsLast(Comparator.naturalOrder())))
                                     .collect(Collectors.toList());
                         });
+    }
+
+    @Transactional(transactionManager = "connectionFactoryTransactionManager")
+    public Mono<Void> collectAndRefillBonus(Long userId, Long puzzleId, String mobile) {
+        return existCollected(userId, puzzleId)
+            .flatMap(isExistCollected -> {
+                if (isExistCollected) {
+                    return updateCollectedStatusFalseAndIncrementCollectedCount(userId, puzzleId)
+                        .flatMap(r -> refillBonusToUserForCollectedPuzzle(puzzleId, mobile));
+                }
+                log.warn("Collected puzzle {} not exist for user {}", puzzleId, userId);
+                return Mono.empty();
+            });
+    }
+
+    private Mono<Void> refillBonusToUserForCollectedPuzzle(Long puzzleId, String mobile) {
+        return findPuzzleById(puzzleId)
+            .flatMap(puzzle ->
+                Mono.fromCallable(() -> purchaseService.refillBonus(Objects.nonNull(puzzle.getPrize()) ? puzzle.getPrize() : 0,
+                    BonusRefillReason.ZBONUS_SHOP.name(), mobile, UUID.randomUUID(), null, REFILL_DESCRIPTION))
+                    .map(isSuccess -> {
+                        if (!isSuccess) {
+                            return Mono.error(new RuntimeException(
+                                String.format("Error when refillBonusToUserForCollectedPuzzle %s %s", puzzleId, mobile)
+                            ));
+                        }
+                        return Mono.just(mobile);
+                    })
+                    .then()
+            );
     }
 
     private BonusGameCollection buildCollection(Puzzle puzzle, Map<Long, List<PuzzleItemWithSessionCreateDate>> itemsMap) {
@@ -63,5 +102,27 @@ public class BonusGameCollectionService {
                     .findFirst().orElse(null);
         }
         return null;
+    }
+
+    private Mono<Void> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+        return usersPuzzleRepository.updateCollectedStatusFalseAndIncrementCollectedCount(userId, puzzleId)
+            .onErrorResume(e ->
+                Mono.error(new RuntimeException(String.format("Error when update collected user puzzle %s %s", userId, puzzleId))))
+            .switchIfEmpty(Mono.error(
+                new RuntimeException(String.format("Error when update collected user puzzle (empty) %s %s", userId, puzzleId))
+            ));
+    }
+
+    private Mono<Boolean> existCollected(Long userId, Long puzzleId) {
+        return usersPuzzleRepository.existCollected(userId, puzzleId)
+            .defaultIfEmpty(Boolean.FALSE)
+            .onErrorResume(e ->
+                Mono.error(new RuntimeException(String.format("Error when check exist collected user puzzle %s %s", userId, puzzleId))));
+    }
+
+    private Mono<Puzzle> findPuzzleById(Long puzzleId) {
+        return puzzleRepository.findById(puzzleId)
+            .onErrorResume(e ->
+                Mono.error(new RuntimeException(String.format("Error when find puzzle %s", puzzleId))));
     }
 }

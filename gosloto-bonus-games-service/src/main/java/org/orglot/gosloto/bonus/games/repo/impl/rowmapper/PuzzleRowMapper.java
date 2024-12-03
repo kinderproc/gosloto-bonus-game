@@ -17,6 +17,7 @@ public class PuzzleRowMapper implements RowMapper<Puzzle> {
         puzzle.setId(rs.getLong("id"));
         puzzle.setGameType(BonusGameType.valueOf(rs.getString("game_type")));
         puzzle.setUrl(rs.getString("url"));
+        puzzle.setPrize(rs.getInt("prize"));
         return puzzle;
     }
 
