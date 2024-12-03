@@ -14,7 +14,12 @@ public class Puzzle {
     private Long id;
     private BonusGameType gameType;
     private String url;
+    private String name;
+    private String rarity;
     private Integer prize;
+    private String type;
+    private Integer collected;
+    private Integer status;
 
     public Puzzle(BonusGameType gameType, String url) {
         this.gameType = gameType;

@@ -72,17 +72,21 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
                 .thenReturn(Mono.just(List.of(
-                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2", null),
-                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1", null),
-                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3", null),
-                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4", null))));
+                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2", "puzzle2", "обычный",
+                                20, "luckystar", 0, 0),
+                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1", "puzzle1", "обычный",
+                                10, "luckystar", 0, 0),
+                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3", "puzzle3", "обычный",
+                                30, "luckystar", 0, 0),
+                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4", "puzzle4", "обычный",
+                                40, "luckystar", 0, 0))));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
-                .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
+                .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate(1, 3L, "itemUrl3",
                                 new java.sql.Date(new Date().getTime())),
-                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1",
+                        new PuzzleItemWithSessionCreateDate(1, 2L, "itemUrl1",
                                 new java.sql.Date(new Date().getTime())),
-                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
+                        new PuzzleItemWithSessionCreateDate(2, 2L, "itemUrl2",
                                 new java.sql.Date(new Date().getTime())))));
 
         var collection = puzzleCollectionService.getUserCollection(1L).block();

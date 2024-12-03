@@ -12,7 +12,7 @@ public class PuzzleItemRowMapper implements RowMapper<PuzzleItem> {
         PuzzleItem item = new PuzzleItem();
         item.setId(rs.getLong("id"));
         item.setPuzzleId(rs.getLong("puzzle_id"));
-        item.setPuzzleItemId(rs.getString("puzzle_item_id"));
+        item.setPuzzleItemId(rs.getInt("puzzle_item_id"));
         item.setUrl(rs.getString("url"));
         return item;
     }

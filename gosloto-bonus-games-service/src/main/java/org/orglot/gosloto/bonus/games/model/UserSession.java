@@ -33,7 +33,7 @@ public class UserSession {
     /**
      * идентификатор элемента пазла
      */
-    private String puzzleItemId;
+    private Integer puzzleItemId;
     /**
      * Выигрыш (рассчитывается при покупке)
      */
