@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 import lombok.NonNull;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserPuzzleRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -47,20 +48,20 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   @Override
   public Mono<Boolean> exist(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
-      var result = namedJdbcTemplate.update(UsersPuzzleRepositorySql.EXIST,
+      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.EXIST,
           Map.of("puzzle_id", puzzleId,
-              "user_id", userId));
-      return result > 0;
+              "user_id", userId), new UserPuzzleRowMapper());
+      return result.size() > 0;
     });
   }
 
   @Override
   public Mono<Boolean> existCollected(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
-      var result = namedJdbcTemplate.update(UsersPuzzleRepositorySql.EXIST_COLLECTED,
+      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.EXIST_COLLECTED,
           Map.of("puzzle_id", puzzleId,
-              "user_id", userId));
-      return result > 0;
+              "user_id", userId), new UserPuzzleRowMapper());
+      return result.size() > 0;
     });
   }
 

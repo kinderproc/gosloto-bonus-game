@@ -57,7 +57,8 @@ public class PuzzleItemService {
   private Mono<Boolean> existUserPuzzle(Long userId, Long puzzleId) {
     return usersPuzzleRepository.exist(userId, puzzleId)
         .onErrorResume(e ->
-            Mono.error(new RuntimeException(String.format("Error when check exist user puzzle %s %s", userId, puzzleId))))
+            Mono.error(new RuntimeException(
+                String.format("Error when check exist user puzzle %s %s %s", userId, puzzleId, e.getMessage()))))
         .switchIfEmpty(
             Mono.error(new RuntimeException(String.format("Error when check exist user puzzle (empty) %s %s", userId, puzzleId))));
   }
