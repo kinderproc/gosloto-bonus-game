@@ -15,7 +15,7 @@ public final class UsersPuzzleRepositorySql {
 
   public static final String UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT = """
                           UPDATE users_puzzle
-                          SET collected = false, collected_count = collected_count + 1
+                          SET collected = false, collected_count = collected_count + 1, exchange_date = now()
                           WHERE user_id = :user_id and puzzle_id = :puzzle_id
             """;
 
