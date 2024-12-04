@@ -26,14 +26,11 @@ public final class PuzzleItemRepositorySql {
             """;
 
     public static final String FIND_ALL_BY_USER_NOT_COMPLETED = """
-            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
-            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-            where not exists(
-                    select se.*
-                    from users_sessions se
-                    where pi.puzzle_item_id = se.puzzle_item_id
-                      and se.user_id = :user_id)
-            order by item_count asc
+            SELECT pi.*
+            FROM puzzle_items pi
+            LEFT JOIN users_sessions se ON pi.puzzle_item_id = se.puzzle_item_id AND se.user_id = :user_id
+            LEFT JOIN puzzle p ON pi.puzzle_id = p.id
+            WHERE se.puzzle_item_id IS NULL;
             """;
 
     public static final String FIND_BY_ID = """
