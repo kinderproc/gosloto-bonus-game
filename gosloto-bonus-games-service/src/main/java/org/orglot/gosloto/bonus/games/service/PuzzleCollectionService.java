@@ -104,7 +104,7 @@ public class PuzzleCollectionService {
         return null;
     }
 
-    private Mono<Void> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+    private Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
         return usersPuzzleRepository.updateCollectedStatusFalseAndIncrementCollectedCount(userId, puzzleId)
             .onErrorResume(e ->
                 Mono.error(new RuntimeException(String.format("Error when update collected user puzzle %s %s", userId, puzzleId))))

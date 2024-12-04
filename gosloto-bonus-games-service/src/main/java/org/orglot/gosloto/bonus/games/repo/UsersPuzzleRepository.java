@@ -13,5 +13,5 @@ public interface UsersPuzzleRepository {
 
   Mono<Boolean> existCollected(Long userId, Long puzzleId);
 
-  Mono<Void> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId);
+  Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId);
 }

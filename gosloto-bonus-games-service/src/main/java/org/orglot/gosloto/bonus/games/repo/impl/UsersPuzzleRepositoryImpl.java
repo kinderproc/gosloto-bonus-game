@@ -66,12 +66,12 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
-  public Mono<Void> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+  public Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
       Map<String, Object> map = new HashMap<>();
       map.put("puzzle_id", puzzleId);
       map.put("user_id", userId);
       return namedJdbcTemplate.update(UsersPuzzleRepositorySql.UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT, map);
-    }).then();
+    });
   }
 }
