@@ -43,7 +43,7 @@ public final class PuzzleItemRepositorySql {
                   OR us.complete_date > ed.exchange_date
               )
         )
-        SELECT session_count = (SELECT COUNT(*)-1 FROM puzzle_items pi1 WHERE pi1.puzzle_id = :puzzle_id)
+        SELECT session_count = (SELECT COUNT(*) FROM puzzle_items pi1 WHERE pi1.puzzle_id = :puzzle_id)
         FROM count_sessions;
         """;
     
