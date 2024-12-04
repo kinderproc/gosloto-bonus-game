@@ -10,7 +10,7 @@ public final class PuzzleItemRepositorySql {
             """;
 
     public static final String SAVE = """
-            insert into puzzle_items (puzzle_item_id, puzzle_id, url) values 
+            insert into puzzle_items (puzzle_item_id, puzzle_id, url) values
             (:puzzle_item_id, :puzzle_id, :url)
             """;
 
@@ -24,30 +24,27 @@ public final class PuzzleItemRepositorySql {
         """;
 
     public static final String IS_PUZZLE_ITEMS_COLLECTED_BY_USER_ID_AND_PUZZLE_ID = """
-        select
-          (select count(*) from users_sessions us
-              inner join puzzle_items pi on pi.id = us.puzzle_item_id
-            where
-              us.user_id = :user_id
-              and us.puzzle_item_id is not null
-              and pi.puzzle_id = :puzzle_id
-              and (
-                not exists(
-                  select up.exchange_date from users_puzzle up
-                  where up.puzzle_id = :puzzle_id and up.user_id = :user_id
-                  limit 1
-                )
-                or us.complete_date > (
-                  select up.exchange_date from users_puzzle up
-                  where up.puzzle_id = :puzzle_id and up.user_id = :user_id
-                  limit 1
-                )
+        WITH exchange_date AS (
+            SELECT up.exchange_date
+            FROM users_puzzle up
+            WHERE up.puzzle_id = :puzzle_id AND up.user_id = :user_id
+            LIMIT 1
+        ),
+        count_sessions AS (
+            SELECT COUNT(DISTINCT us.puzzle_item_id) AS session_count
+            FROM users_sessions us
+            INNER JOIN puzzle_items pi ON pi.id = us.puzzle_item_id
+            LEFT JOIN exchange_date ed ON true
+            WHERE us.user_id = :user_id
+              AND us.puzzle_item_id IS NOT NULL
+              AND pi.puzzle_id = :puzzle_id
+              AND (
+                  ed.exchange_date IS NULL
+                  OR us.complete_date > ed.exchange_date
               )
-          ) = (
-            select count(*)
-            from puzzle_items pi1
-            where pi1.puzzle_id = :puzzle_id
-          )
+        )
+        SELECT session_count = (SELECT COUNT(*)-1 FROM puzzle_items pi1 WHERE pi1.puzzle_id = :puzzle_id)
+        FROM count_sessions;
         """;
     
 }
