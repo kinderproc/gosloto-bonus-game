@@ -190,8 +190,11 @@ public class GrpcMapper {
                             .collected(element.getCollected())
                             .status(element.getStatus())
                             .puzzleItems(element.getPuzzleItemsList().stream()
-                                    .map(item -> BonusGameCollectionItem.builder().id(item.getId()).url(item.getUrl())
-                                            .build())
+                                    .map(item -> BonusGameCollectionItem.builder()
+                                        .id(item.getId())
+                                        .url(item.getUrl())
+                                        .puzzleItemId(item.getPuzzleItemId())
+                                        .build())
                                     .collect(Collectors.toList()))
                             .build())
                     .collect(Collectors.toList());
