@@ -48,4 +48,14 @@ public class UserPuzzle {
         .collectedCount(0)
         .build();
   }
+
+  public static UserPuzzle buildUserPuzzle(Long userId, Long puzzleId, boolean isCollected, int collectedCount, Instant exchangeDate) {
+    return UserPuzzle.builder()
+        .userId(userId)
+        .puzzleId(puzzleId)
+        .collected(isCollected)
+        .collectedCount(collectedCount)
+        .exchangeDate(exchangeDate)
+        .build();
+  }
 }

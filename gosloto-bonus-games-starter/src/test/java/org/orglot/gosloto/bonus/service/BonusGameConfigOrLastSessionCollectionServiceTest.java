@@ -22,7 +22,6 @@ import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.PuzzleCollectionService;
-import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -39,7 +38,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@SpringBootTest(classes = {PuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
+@SpringBootTest(classes = {PuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class,
     UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
     RefreshBeanConfiguration.RandomConfigsBean.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {

@@ -28,7 +28,7 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
 
   @Override
   protected Throwable onErrorMap(Throwable throwable) {
-    log.error("handled in reward handler - {} ", throwable.getMessage(), throwable);
+    log.error("handled in collections of puzzles handler - {} ", throwable.getMessage(), throwable);
     if (throwable instanceof ApiGrpcBonusGameException grpcBonusGameException) {
       return GrpcBonusGameExceptionHandler.forException(grpcBonusGameException);
     }

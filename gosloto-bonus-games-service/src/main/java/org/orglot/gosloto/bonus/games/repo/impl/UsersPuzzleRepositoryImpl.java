@@ -8,6 +8,7 @@ import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.HashMap;
@@ -46,9 +47,17 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
+  public Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId) {
+    return Mono.fromCallable(() -> namedJdbcTemplate.query(UsersPuzzleRepositorySql.SELECT_BY_PUZZLE_AND_USER,
+          Map.of("puzzle_id", puzzleId, "user_id", userId), new UserPuzzleRowMapper()))
+        .flatMapMany(Flux::fromIterable)
+        .next();
+  }
+
+  @Override
   public Mono<Boolean> exist(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
-      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.EXIST,
+      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.SELECT_BY_PUZZLE_AND_USER,
           Map.of("puzzle_id", puzzleId,
               "user_id", userId), new UserPuzzleRowMapper());
       return result.size() > 0;

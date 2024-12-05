@@ -19,7 +19,7 @@ public final class UsersPuzzleRepositorySql {
                           WHERE user_id = :user_id and puzzle_id = :puzzle_id
             """;
 
-  public static final String EXIST = """
+  public static final String SELECT_BY_PUZZLE_AND_USER = """
                     SELECT *
                     FROM "bonus-games".users_puzzle
                     where user_id = :user_id and puzzle_id = :puzzle_id limit 1
