@@ -125,6 +125,12 @@ public class PuzzleCollectionService {
     collection.setPuzzleURL(puzzle.getUrl());
     collection.setPuzzleID(puzzle.getId());
     collection.setGameType(puzzle.getGameType().name());
+    collection.setName(puzzle.getName());
+    collection.setRarity(puzzle.getRarity());
+    collection.setPrize(puzzle.getPrize());
+    collection.setCollected(puzzle.getCollected());
+    collection.setType(puzzle.getType());
+    collection.setStatus(puzzle.getStatus());
     var items = itemsMap.get(puzzle.getId());
     if (Objects.nonNull(items)) {
       collection.setCreateDate(getCreationDate(items));

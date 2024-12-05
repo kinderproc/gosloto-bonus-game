@@ -71,14 +71,14 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     public void getUserCollectionTest() {
         Mockito.when(puzzleRepository.findAll())
                 .thenReturn(Mono.just(List.of(
-                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2", "puzzle2", "обычный",
-                                20, "luckystar", 0, 0),
-                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1", "puzzle1", "обычный",
-                                10, "luckystar", 0, 0),
-                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3", "puzzle3", "обычный",
-                                30, "luckystar", 0, 0),
-                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4", "puzzle4", "обычный",
-                                40, "luckystar", 0, 0))));
+                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2", "1", "1",
+                            1, "1", 1, 1),
+                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1", "1", "1",
+                            1, "1", 1, 1),
+                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3", "1", "1",
+                            1, "1", 1, 1),
+                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4", "1", "1",
+                            1, "1", 1, 1))));
 
         Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
                 .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate(1, 3L, "itemUrl3",
