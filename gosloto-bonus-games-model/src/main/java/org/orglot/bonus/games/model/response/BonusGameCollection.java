@@ -55,7 +55,7 @@ public class BonusGameCollection {
     /**
      * Статус пазла
      */
-    private Integer status;
+    private Boolean status;
     /**
      * Список элементов пазла
      */

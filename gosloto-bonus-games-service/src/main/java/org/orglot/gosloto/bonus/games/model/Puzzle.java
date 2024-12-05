@@ -19,7 +19,7 @@ public class Puzzle {
     private Integer prize;
     private String type;
     private Integer collected;
-    private Integer status;
+    private Boolean status;
 
     public Puzzle(BonusGameType gameType, String url) {
         this.gameType = gameType;

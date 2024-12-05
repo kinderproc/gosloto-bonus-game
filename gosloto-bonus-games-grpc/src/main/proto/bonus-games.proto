@@ -147,7 +147,7 @@ message GetUserCollectionElement {
   string name = 7;
   string type = 8;
   int32 collected = 9;
-  int32 status = 10;
+  bool status = 10;
   repeated BonusGameCollectionItem puzzleItems = 11;
 }
 

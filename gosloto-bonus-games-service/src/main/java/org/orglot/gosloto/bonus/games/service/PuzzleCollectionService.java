@@ -38,7 +38,7 @@ public class PuzzleCollectionService {
   private final PurchaseService purchaseService;
 
   public Mono<List<BonusGameCollection>> getUserCollection(Long userId) {
-    return Mono.zip(puzzleRepository.findAll(), puzzleItemRepository.findAllByUserCompleted(userId))
+    return Mono.zip(puzzleRepository.findAllByUserId(userId), puzzleItemRepository.findAllByUserCompleted(userId))
         .map(data -> {
           var itemsMap = data.getT2().stream()
               .collect(Collectors.groupingBy(PuzzleItemWithSessionCreateDate::getPuzzleId));

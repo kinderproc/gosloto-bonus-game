@@ -43,4 +43,11 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     public Mono<List<Puzzle>> findAll() {
         return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL, new PuzzleRowMapper()));
     }
+
+    @Override
+    public Mono<List<Puzzle>> findAllByUserId(Long userId) {
+        return Mono.fromCallable(() -> namedParameterJdbcTemplate.query(PuzzleRepositorySql.FIND_ALL_BY_USER_ID,
+            Map.of("user_id", userId),
+            new PuzzleRowMapper()));
+    }
 }
