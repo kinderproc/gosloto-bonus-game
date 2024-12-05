@@ -10,7 +10,7 @@ public class PuzzleItemWithSessionCreateDateRowMapper implements RowMapper<Puzzl
     @Override
     public PuzzleItemWithSessionCreateDate mapRow(ResultSet rs, int rowNum) throws SQLException {
         PuzzleItemWithSessionCreateDate item = new PuzzleItemWithSessionCreateDate();
-        item.setPuzzleItemId(rs.getString("puzzle_item_id"));
+        item.setPuzzleItemId(rs.getInt("puzzle_item_id"));
         item.setPuzzleId(rs.getLong("puzzle_id"));
         item.setUrl(rs.getString("url"));
         item.setSessionCreateDate(rs.getDate("session_create_date"));

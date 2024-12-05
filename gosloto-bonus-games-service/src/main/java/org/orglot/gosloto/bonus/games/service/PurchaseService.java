@@ -65,7 +65,7 @@ public class PurchaseService {
                 .description(Objects.isNull(refillDescription) ? "" : refillDescription)
                 .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
-                .lifetimeMonths(lifeTimeMonths)
+                .lifetimeMonths(Objects.isNull(lifeTimeMonths) ? 0 : lifeTimeMonths)
                 .build();
         try {
             result = bonusServiceClient.bonusRefillOperations().refill(request);

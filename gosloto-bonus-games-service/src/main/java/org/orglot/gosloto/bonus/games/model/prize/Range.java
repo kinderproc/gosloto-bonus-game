@@ -28,4 +28,8 @@ public class Range {
      * Подтип
      */
     private String prizeSubType;
+    /**
+     * Идентификатор приза (например, номер элемента пазла)
+     */
+    private Integer prizeId;
 }

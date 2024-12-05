@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
+import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.springframework.stereotype.Service;
@@ -30,12 +31,15 @@ import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
 @RequiredArgsConstructor
 public class RewardService {
   private static final int RANDOM_MIN = 1;
+  private static final String AVATAR_TYPE = "avatar";
+  private static final String FRAME_TYPE = "frame";
 
   private final PrizeService prizeService;
   private final PuzzleItemService puzzleItemService;
   private final UserSessionService userSessionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
+  private final UserProfileService userProfileService;
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
   private final Random random = new Random();
@@ -58,14 +62,9 @@ public class RewardService {
           }
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
-
-          if (Objects.nonNull(range)) {
-            var reward = buildReward(range);
-            return Objects.nonNull(reward) ? Mono.just(buildReward(range)) : Mono.empty();
-          } else {
-            return Mono.empty();
-          }
-        });
+          return Objects.nonNull(range) ? Mono.just(range) : Mono.empty();
+        })
+        .flatMap(this::buildReward);
   }
 
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
@@ -107,7 +106,9 @@ public class RewardService {
                   applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
                   applyRewardUserData.getRefillBonusLifeTime());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
-              case EMPTY -> Mono.empty();
+              case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
+              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Mono.just(reward);
+              default -> Mono.empty();
             });
   }
 
@@ -115,7 +116,7 @@ public class RewardService {
     return puzzleItemService.getRandomNotUsed(userId)
         .flatMap(randomPuzzleItemNotUsed -> {
           reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId());
+          reward.setId(randomPuzzleItemNotUsed.getPuzzleItemId().toString());
           return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getPuzzleItemId())
               .map(result -> reward);
         })
@@ -130,16 +131,64 @@ public class RewardService {
             mobile, sessionUUID, bonusLifeTimeMonths, refillBonusDescription))
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
-        .doOnError(error -> log.error("Error when applyBonusReward: {}", error.getMessage()))
-        .onErrorResume(ex -> Mono.empty());
+        .onErrorResume(ex -> {
+          log.error("Error when applyBonusReward: {}", ex.getMessage());
+          return Mono.empty();
+        });
   }
 
   private Mono<Reward> applyCurrencyReward(Reward reward, Long userId) {
-    return promoWalletGrpcClient.getPromotionOperation().refill(userId, reward.getPrizeSubType().name(), reward.getValue(),
-            0L)
+    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(), reward.getValue())
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
+        .onErrorResume(ex -> Mono.empty());
+  }
+
+  /**
+   * Выдача награды в виде аватора или рамки пользователю
+   *
+   * @param reward Награда
+   * @param userId ID пользователя
+   * @return Выданная награда или empty(), если что-то пошло не так.
+   */
+  private Mono<Reward> applyProfileElementsReward(Reward reward, long userId) {
+    if (reward.getPrizeSubType() == null) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "prizeSubType is null, expected AVATARS or FRAMES, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    var elementType = switch (reward.getPrizeSubType()) {
+      case AVATARS -> AVATAR_TYPE;
+      case FRAMES -> FRAME_TYPE;
+      default -> null;
+    };
+    if (elementType == null) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "Cannot determine element type by prizeSubType, expected AVATARS or FRAMES, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    int elementId;
+    try {
+      elementId = Integer.parseInt(reward.getId());
+    } catch (NumberFormatException e) {
+      log.warn("Error in applyProfileElementsReward(). " +
+          "Expected number in id, userId: {}, reward: {}", userId, reward);
+      return Mono.empty();
+    }
+    return userProfileService.addUserElement(userId, elementType, elementId)
+        .thenReturn(reward)
+        .flatMap(r -> userProfileService.getElementUrl(elementId).map(link -> {
+          r.setUrl(link);
+          return r;
+        }))
+        .doOnError(ex -> {
+          if (ex instanceof IllegalProfileElementException) {
+            log.warn("Can't add element to user: {}", ex.getMessage());
+          } else {
+            log.error("Error in userProfileService.addUserElement()", ex);
+          }
+        })
         .onErrorResume(ex -> Mono.empty());
   }
 
@@ -160,16 +209,38 @@ public class RewardService {
     return randomNumber >= begin && randomNumber <= end;
   }
 
-  private Reward buildReward(Range range) {
+  private Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED).build();
-      case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
-      case CURRENCY -> Reward.builder()
+      case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(Reward.builder()
+          .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
+          .value(range.getCount())
+          .build());
+      case BONUS -> Mono.just(Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build());
+      case PROFILE_ELEMENTS -> buildProfileElement(range);
+      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Mono.just(Reward.builder()
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
-          .type(PrizeType.CURRENCY)
-          .build();
-      case EMPTY -> null;
+          .type(range.getPrizeType())
+          .id(Objects.nonNull(range.getPrizeId()) ? String.valueOf(range.getPrizeId()) : null)
+          .build());
+      case EMPTY -> Mono.empty();
     };
+  }
+
+  private Mono<Reward> buildProfileElement(Range range) {
+    return Objects.isNull(range.getPrizeId()) ? Mono.just(Reward.builder()
+        .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+        .value(range.getCount())
+        .type(range.getPrizeType())
+        .build()) : Mono.just(Reward.builder()
+            .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+            .value(range.getCount())
+            .type(range.getPrizeType())
+            .id(String.valueOf(range.getPrizeId()))
+            .build())
+        .flatMap(reward -> userProfileService.getElementUrl(range.getPrizeId()).map(link -> {
+          reward.setUrl(link);
+          return reward;
+        }));
   }
 }

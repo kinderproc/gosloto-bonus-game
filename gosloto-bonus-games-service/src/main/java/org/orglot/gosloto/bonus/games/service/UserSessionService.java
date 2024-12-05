@@ -48,7 +48,7 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        String puzzleItemId, List<Integer> prize) {
+                                        Integer puzzleItemId, List<Integer> prize) {
         if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
             Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
             return Mono.empty();
@@ -69,7 +69,7 @@ public class UserSessionService {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
     }
 
-    public Mono<Boolean> updatePuzzleItemId(@NotNull UUID uuid, @NotNull String puzzleItemId) {
+    public Mono<Boolean> updatePuzzleItemId(@NotNull UUID uuid, @NotNull Integer puzzleItemId) {
         return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
     }
 

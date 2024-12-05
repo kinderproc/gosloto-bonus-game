@@ -81,7 +81,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
     }
 
     @Override
-    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull String puzzleItemId) {
+    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull Integer puzzleItemId) {
         return Mono.fromCallable(() -> {
             var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
                 "puzzle_item_id", puzzleItemId));

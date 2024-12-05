@@ -142,7 +142,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
                                                                      @NotNull Integer price,
-                                                                     String puzzleItemId) {
+                                                                     Integer puzzleItemId) {
         var newUUID = UUID.randomUUID();
         return Mono.fromCallable(() ->
                         purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID))

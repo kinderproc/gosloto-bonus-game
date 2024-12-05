@@ -15,7 +15,7 @@ public class UserSessionRedis {
     private String gameType;
     private SessionState sessionState;
     private Long ticketId;
-    private String puzzleItemId;
+    private Integer puzzleItemId;
     private Long scalePositionId;
     private String mobile;
     private String registrationRequestId;
