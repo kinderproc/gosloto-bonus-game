@@ -347,6 +347,8 @@ public class GrpcMapper {
                 userDataGrpc.getRefillBonusDescription().getValue() : null)
             .refillBonusLifeTime(userDataGrpc.getRefillBonusLifeTime().hasValue() ?
                 userDataGrpc.getRefillBonusLifeTime().getValue() : null)
+            .refillBonusLifeTimeDays(userDataGrpc.getRefillBonusLifeTimeDays().hasValue() ?
+                userDataGrpc.getRefillBonusLifeTimeDays().getValue() : null)
             .build();
     }
 }

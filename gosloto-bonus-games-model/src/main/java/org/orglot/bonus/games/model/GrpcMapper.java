@@ -337,6 +337,12 @@ public class GrpcMapper {
         } else {
             userDataGrpc.setRefillBonusLifeTime(NullableInt.getDefaultInstance());
         }
+        if (Objects.nonNull(userData.getRefillBonusLifeTimeDays())) {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.newBuilder()
+                .setValue(userData.getRefillBonusLifeTimeDays()).build());
+        } else {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.getDefaultInstance());
+        }
         return userDataGrpc.build();
     }
 

@@ -112,7 +112,7 @@ public class StepGameProcessService implements BonusGameProcessHandler {
     private Mono<GameCompleteResult> refillBonusAndCompleteSession(Integer prizeSum, UserSession session, String mobile,
                                                                    Mono<List<Reward>> reward) {
         return Mono.fromCallable(() -> purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                session.getUuid(), null, session.getGameType()))
+                session.getUuid(), null, null, session.getGameType()))
             .filter(refillSuccess -> refillSuccess)
             .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), List.of(prizeSum)))
             .doOnNext(endUserSession -> logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
