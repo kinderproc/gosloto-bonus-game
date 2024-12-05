@@ -31,12 +31,6 @@ public class BonusGameConfigOrLastSession {
     private LastSession lastSession;
 
     /**
-     * Список позиций шкалы игры с подобранным элементом пазла
-     */
-    @Deprecated
-    private List<ScalePositionWithPuzzleItem> scalePositionWithPuzzleItemList;
-
-    /**
      * Возможные конфигурации игры для выбора пользователем
      */
     private ModeTypeGameConfig gameConfig;

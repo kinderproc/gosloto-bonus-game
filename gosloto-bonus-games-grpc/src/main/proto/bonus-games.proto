@@ -31,7 +31,6 @@ message GetBonusGameConfigRequest {
 message BonusGameConfigOrLastSessionResponse {
   NullableString sessionUUID = 1;
   NullableLastSession lastSession = 2;
-  repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
   NullableGameConfig gameConfig = 4;
 }
 
@@ -60,7 +59,6 @@ message NullableGameConfig {
 message GameConfig {
   string gameType = 1;
   repeated GameModeResponseGrpc modes = 2;
-  repeated ScalePositionWithPuzzleItemGrpc scalePositionWithPuzzleItemList = 3;
 }
 
 message GameModeResponseGrpc {
