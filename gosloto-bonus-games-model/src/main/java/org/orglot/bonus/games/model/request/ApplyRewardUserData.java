@@ -36,7 +36,11 @@ public class ApplyRewardUserData {
    */
   private String refillBonusReason;
   /**
-   * Срок действия бонусов (для SAP)
+   * Срок действия бонусов (для SAP) в месяцах
    */
   private Integer refillBonusLifeTime;
+  /**
+   * Срок действия бонусов (для SAP) в днях
+   */
+  private Integer refillBonusLifeTimeDays;
 }

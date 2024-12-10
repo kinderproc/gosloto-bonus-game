@@ -14,14 +14,14 @@ public final class PuzzleItemRepositorySql {
             (:puzzle_item_id, :puzzle_id, :url)
             """;
 
-    public static final String FIND_ALL_BY_USER_NOT_COMPLETED = """
-        select  pi.* from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-        where not exists(
-            select * from users_sessions us
-            inner join puzzle_items pi1 on pi1.id = us.puzzle_item_id
-            inner join users_puzzle up on up.puzzle_id  = pi1.puzzle_id
-            where us.user_id = :user_id and up.collected = true and us.puzzle_item_id = pi.id);
-        """;
+    public static final String FIND_ALL_BY_USER_NOT_COMPLETED =  """
+            SELECT pi.*
+            FROM puzzle_items pi
+            LEFT JOIN users_sessions se ON pi.puzzle_item_id = se.puzzle_item_id AND se.user_id = :user_id
+            LEFT JOIN puzzle p ON pi.puzzle_id = p.id
+            WHERE se.puzzle_item_id IS NULL;
+            """;
+
 
     public static final String IS_PUZZLE_ITEMS_COLLECTED_BY_USER_ID_AND_PUZZLE_ID = """
         select

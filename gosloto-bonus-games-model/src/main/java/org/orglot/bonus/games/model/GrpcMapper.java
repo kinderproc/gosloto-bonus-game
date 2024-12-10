@@ -71,6 +71,7 @@ public class GrpcMapper {
             .mpIcon(game.getMpIcon().hasValue() ? game.getMpIcon().getValue() : null)
             .rules(game.getRules().hasValue() ? game.getRules().getValue() : null)
             .title(game.getTitle().hasValue() ? game.getTitle().getValue() : null)
+            .order(game.getOrder())
             .build();
     }
 
@@ -183,8 +184,15 @@ public class GrpcMapper {
                             .createDate(timestampToDate(element.getCreateDate()))
                             .puzzleID(element.getPuzzleID())
                             .puzzleURL(element.getPuzzleURL())
+                            .rarity(element.getRarity())
+                            .prize(element.getPrize())
+                            .name(element.getName())
+                            .type(element.getType())
+                            .collected(element.getCollected())
+                            .status(element.getStatus())
                             .puzzleItems(element.getPuzzleItemsList().stream()
-                                    .map(item -> BonusGameCollectionItem.builder().id(item.getId()).url(item.getUrl()).build())
+                                    .map(item -> BonusGameCollectionItem.builder().id(item.getId()).url(item.getUrl())
+                                            .build())
                                     .collect(Collectors.toList()))
                             .build())
                     .collect(Collectors.toList());
@@ -328,6 +336,12 @@ public class GrpcMapper {
                 .setValue(userData.getRefillBonusLifeTime()).build());
         } else {
             userDataGrpc.setRefillBonusLifeTime(NullableInt.getDefaultInstance());
+        }
+        if (Objects.nonNull(userData.getRefillBonusLifeTimeDays())) {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.newBuilder()
+                .setValue(userData.getRefillBonusLifeTimeDays()).build());
+        } else {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.getDefaultInstance());
         }
         return userDataGrpc.build();
     }

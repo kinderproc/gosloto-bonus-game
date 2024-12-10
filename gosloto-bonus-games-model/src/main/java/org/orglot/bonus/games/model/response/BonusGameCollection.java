@@ -33,6 +33,30 @@ public class BonusGameCollection {
      */
     private String gameType;
     /**
+     * Редкость игры
+     */
+    private String rarity;
+    /**
+     * Количество бонусов
+     */
+    private Integer prize;
+    /**
+     * Название пазла
+     */
+    private String name;
+    /**
+     * Тип пазла
+     */
+    private String type;
+    /**
+     * Количество операций по обмену пазлов на бонусы
+     */
+    private Integer collected;
+    /**
+     * Статус пазла
+     */
+    private Integer status;
+    /**
      * Список элементов пазла
      */
     private List<BonusGameCollectionItem> puzzleItems;

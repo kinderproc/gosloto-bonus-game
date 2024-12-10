@@ -19,6 +19,7 @@ message ApplyRewardUserDataGrpc {
   NullableString refillBonusDescription = 4;
   NullableString refillBonusReason = 5;
   NullableInt refillBonusLifeTime = 6;
+  NullableInt refillBonusLifeTimeDays = 7;
 }
 
 message ApplyRewardRequestGrpc {

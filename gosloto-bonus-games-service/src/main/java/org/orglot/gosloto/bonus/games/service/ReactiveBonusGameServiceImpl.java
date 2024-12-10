@@ -78,6 +78,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 .setRules(Objects.isNull(gameConfig.getRules()) ?
                     NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                     NullableString.newBuilder().setValue(gameConfig.getRules()).build())
+                .setOrder(gameConfig.getOrder())
                 .build();
             })
             .doOnError(e -> log.error("Error when get config for bonus game. Error {}", e.getMessage()))
@@ -141,7 +142,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
     public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
                                                                      @NotNull Integer price,
-                                                                     String puzzleItemId) {
+                                                                     Integer puzzleItemId) {
         var newUUID = UUID.randomUUID();
         return Mono.fromCallable(() ->
                         purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID))

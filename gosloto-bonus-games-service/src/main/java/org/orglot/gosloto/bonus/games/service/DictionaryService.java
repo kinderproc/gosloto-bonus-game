@@ -36,7 +36,7 @@ public class DictionaryService {
         for (MultipartFile file: files) {
             String fileName = file.getOriginalFilename();
             log.info("fileName = {}", fileName);
-            String puzzleItemId = puzzleId.toString().concat("_").concat(fileName.split("\\.")[0]);
+            Integer puzzleItemId = Integer.parseInt(fileName.split("\\.")[0]);
 
             VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(fileName));
 
