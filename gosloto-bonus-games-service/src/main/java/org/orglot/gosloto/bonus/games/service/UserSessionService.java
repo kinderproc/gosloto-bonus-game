@@ -48,7 +48,7 @@ public class UserSessionService {
     }
 
     public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        String puzzleItemId, List<Integer> prize) {
+                                        Long puzzleItemId, List<Integer> prize) {
         if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
             Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
             return Mono.empty();
