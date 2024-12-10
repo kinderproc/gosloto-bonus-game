@@ -65,16 +65,6 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
-  public Mono<Boolean> existCollected(Long userId, Long puzzleId) {
-    return Mono.fromCallable(() -> {
-      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.EXIST_COLLECTED,
-          Map.of("puzzle_id", puzzleId,
-              "user_id", userId), new UserPuzzleRowMapper());
-      return result.size() > 0;
-    });
-  }
-
-  @Override
   public Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
       Map<String, Object> map = new HashMap<>();
