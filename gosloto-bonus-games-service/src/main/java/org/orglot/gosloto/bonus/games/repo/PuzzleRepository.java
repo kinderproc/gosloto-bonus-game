@@ -11,4 +11,6 @@ public interface PuzzleRepository {
     Mono<Puzzle> findById(Long id);
 
     Mono<List<Puzzle>> findAll();
+
+    Mono<List<Puzzle>> findAllByUserId(Long userId);
 }

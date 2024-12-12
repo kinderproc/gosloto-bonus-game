@@ -21,8 +21,8 @@ public class PuzzleRowMapper implements RowMapper<Puzzle> {
         puzzle.setRarity(rs.getString("rarity"));
         puzzle.setPrize(rs.getInt("prize"));
         puzzle.setType(rs.getString("type"));
-        puzzle.setCollected(rs.getInt("collected"));
-        puzzle.setStatus(rs.getInt("status"));
+        puzzle.setCollected(rs.getInt("collected_count"));
+        puzzle.setStatus(rs.getBoolean("collected"));
         return puzzle;
     }
 
