@@ -107,7 +107,7 @@ public class PuzzleCollectionService {
     return findPuzzleById(puzzleId)
         .flatMap(puzzle ->
             Mono.fromCallable(() -> purchaseService.refillBonus(Objects.nonNull(puzzle.getPrize()) ? puzzle.getPrize() : 0,
-                    BonusRefillReason.ZBONUS_SHOP.name(), mobile, UUID.randomUUID(), null, REFILL_DESCRIPTION))
+                    BonusRefillReason.ZBONUS_SHOP.name(), mobile, UUID.randomUUID(), null, null, REFILL_DESCRIPTION))
                 .map(isSuccess -> {
                   if (!isSuccess) {
                     return Mono.error(new RuntimeException(
