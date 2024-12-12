@@ -17,6 +17,7 @@ message GameTypeResponseGrpc {
   NullableString mpIcon = 7;
   NullableString rules = 8;
   NullableString title = 9;
+  int32 order = 10;
 }
 
 message AvailableBonusGamesResponse {

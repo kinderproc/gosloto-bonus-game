@@ -49,4 +49,8 @@ public class GameTypeResponse {
      * Заголовок
      */
     private String title;
+    /**
+     * Порядок отображения
+     */
+    private int order;
 }

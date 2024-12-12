@@ -36,6 +36,10 @@ public class BonusGameConfig {
      */
     private String gameUrl;
     /**
+     * Порядок отображения
+     */
+    private int order;
+    /**
      * Конфигурации режимов игры
      */
     private List<Mode> modes = new ArrayList<>();

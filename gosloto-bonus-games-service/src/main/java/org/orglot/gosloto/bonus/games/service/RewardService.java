@@ -105,7 +105,7 @@ public class RewardService {
                   applyRewardUserData.getBonusGameSessionUUID());
               case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
                   applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
-                  applyRewardUserData.getRefillBonusLifeTime());
+                  applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Mono.just(reward);
@@ -130,9 +130,9 @@ public class RewardService {
 
   private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
                                         String refillReason, String refillBonusDescription,
-                                        Integer bonusLifeTimeMonths) {
+                                        Integer bonusLifeTimeMonths, Integer bonusLifeTimeDays) {
     return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillReason,
-            mobile, sessionUUID, bonusLifeTimeMonths, refillBonusDescription))
+            mobile, sessionUUID, bonusLifeTimeMonths, bonusLifeTimeDays, refillBonusDescription))
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
         .onErrorResume(ex -> {

@@ -57,7 +57,7 @@ public class PurchaseService {
     }
 
     public boolean refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
-                               String refillDescription) {
+                               Integer lifeTimeDays, String refillDescription) {
         boolean result;
         var request = BonusRefillRequest.builder()
                 .accountId(mobile)
@@ -65,7 +65,8 @@ public class PurchaseService {
                 .description(Objects.isNull(refillDescription) ? "" : refillDescription)
                 .externalId((Objects.isNull(uuid) ? UUID.randomUUID().toString() : uuid.toString()) + ACCRUE_POSTFIX)
                 .reason(BonusRefillReason.valueOf(refillReason))
-                .lifetimeMonths(Objects.isNull(lifeTimeMonths) ? 0 : lifeTimeMonths)
+                .lifetimeMonths(determineMonth(lifeTimeMonths, lifeTimeDays))
+                .lifetimeDays(Objects.isNull(lifeTimeDays) ? 0 : lifeTimeDays)
                 .build();
         try {
             result = bonusServiceClient.bonusRefillOperations().refill(request);
@@ -75,5 +76,15 @@ public class PurchaseService {
             return false;
         }
         return result;
+    }
+
+    private Integer determineMonth(Integer month, Integer days) {
+        if (month == null || month == 0) {
+            if (days != null && days > 0) {
+                return -1;
+            }
+            return 0;
+        }
+        return month;
     }
 }

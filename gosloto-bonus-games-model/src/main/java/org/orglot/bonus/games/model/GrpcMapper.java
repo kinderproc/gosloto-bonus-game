@@ -71,6 +71,7 @@ public class GrpcMapper {
             .mpIcon(game.getMpIcon().hasValue() ? game.getMpIcon().getValue() : null)
             .rules(game.getRules().hasValue() ? game.getRules().getValue() : null)
             .title(game.getTitle().hasValue() ? game.getTitle().getValue() : null)
+            .order(game.getOrder())
             .build();
     }
 
@@ -338,6 +339,12 @@ public class GrpcMapper {
                 .setValue(userData.getRefillBonusLifeTime()).build());
         } else {
             userDataGrpc.setRefillBonusLifeTime(NullableInt.getDefaultInstance());
+        }
+        if (Objects.nonNull(userData.getRefillBonusLifeTimeDays())) {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.newBuilder()
+                .setValue(userData.getRefillBonusLifeTimeDays()).build());
+        } else {
+            userDataGrpc.setRefillBonusLifeTimeDays(NullableInt.getDefaultInstance());
         }
         return userDataGrpc.build();
     }
