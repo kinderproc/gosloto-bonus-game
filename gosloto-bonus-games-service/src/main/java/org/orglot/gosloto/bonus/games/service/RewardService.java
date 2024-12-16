@@ -36,7 +36,7 @@ public class RewardService {
   private static final String FRAME_TYPE = "frame";
 
   private final PrizeService prizeService;
-  private final PuzzleItemService puzzleItemService;
+  private final PuzzleCollectionService puzzleCollectionService;
   private final UserSessionService userSessionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
@@ -115,13 +115,13 @@ public class RewardService {
 
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
   public Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
-    return puzzleItemService.getRandomNotUsed(userId)
+    return puzzleCollectionService.getRandomNotUsed(userId)
         .flatMap(randomPuzzleItemNotUsed -> {
           reward.setUrl(randomPuzzleItemNotUsed.getUrl());
           reward.setId(randomPuzzleItemNotUsed.getId());
           return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getId())
               .flatMap(result ->
-                  puzzleItemService.checkCollectedByUserIdAndSetCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
+                  puzzleCollectionService.checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
               .map(result -> reward);
         })
         .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))

@@ -9,5 +9,9 @@ public interface UsersPuzzleRepository {
 
   Mono<Void> updateCollectedStatusTrue(Long userId, Long puzzleId);
 
+  Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId);
+
   Mono<Boolean> exist(Long userId, Long puzzleId);
+
+  Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId);
 }

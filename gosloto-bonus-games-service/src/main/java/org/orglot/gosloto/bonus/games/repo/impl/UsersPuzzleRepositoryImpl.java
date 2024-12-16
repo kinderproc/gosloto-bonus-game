@@ -3,10 +3,12 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 import lombok.NonNull;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserPuzzleRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleRepositorySql;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.HashMap;
@@ -45,12 +47,30 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
+  public Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId) {
+    return Mono.fromCallable(() -> namedJdbcTemplate.query(UsersPuzzleRepositorySql.SELECT_BY_PUZZLE_AND_USER,
+          Map.of("puzzle_id", puzzleId, "user_id", userId), new UserPuzzleRowMapper()))
+        .flatMapMany(Flux::fromIterable)
+        .next();
+  }
+
+  @Override
   public Mono<Boolean> exist(Long userId, Long puzzleId) {
     return Mono.fromCallable(() -> {
-      var result = namedJdbcTemplate.update(UsersPuzzleRepositorySql.EXIST,
+      var result = namedJdbcTemplate.query(UsersPuzzleRepositorySql.SELECT_BY_PUZZLE_AND_USER,
           Map.of("puzzle_id", puzzleId,
-              "user_id", userId));
-      return result > 0;
+              "user_id", userId), new UserPuzzleRowMapper());
+      return result.size() > 0;
+    });
+  }
+
+  @Override
+  public Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+    return Mono.fromCallable(() -> {
+      Map<String, Object> map = new HashMap<>();
+      map.put("puzzle_id", puzzleId);
+      map.put("user_id", userId);
+      return namedJdbcTemplate.update(UsersPuzzleRepositorySql.UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT, map);
     });
   }
 }

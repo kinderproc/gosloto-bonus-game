@@ -15,4 +15,10 @@ public class PuzzleRepositorySql {
     public static final String FIND_ALL = """
             select * from puzzle
             """;
+
+    public static final String FIND_ALL_BY_USER_ID = """
+            select p.*, up.collected_count, up.collected
+            FROM puzzle p
+            LEFT JOIN users_puzzle up ON up.puzzle_id = p.id AND up.user_id = :user_id
+            """;
 }
