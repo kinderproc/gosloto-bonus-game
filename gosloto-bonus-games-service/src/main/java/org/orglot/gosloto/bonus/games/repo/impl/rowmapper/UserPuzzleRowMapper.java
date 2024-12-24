@@ -16,11 +16,7 @@ public class UserPuzzleRowMapper implements RowMapper<UserPuzzle> {
     item.setUserId(rs.getLong("user_id"));
     item.setCollected(rs.getBoolean("collected"));
     item.setCollectedCount(rs.getInt("collected_count"));
-    item.setExchangeDate(toInstant(rs.getLong("exchange_date")));
+    item.setExchangeDate(rs.getTimestamp("exchange_date").toInstant());
     return item;
-  }
-
-  private static Instant toInstant(Long date) {
-    return date != null ? Instant.ofEpochMilli(date) : null;
   }
 }
