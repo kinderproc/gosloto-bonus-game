@@ -85,7 +85,7 @@ public class PuzzleCollectionService {
     return isCollectedUserPuzzle(userId, puzzleId)
         .flatMap(isCollected -> {
           if (isCollected) {
-            return updateUserPuzzleCollected(userId, puzzleId).then(Mono.just(Boolean.TRUE));
+            return saveUserPuzzle(userId, puzzleId, Instant.now()).then(Mono.just(Boolean.TRUE));
           }
           return Mono.just(Boolean.FALSE);
         });
@@ -95,7 +95,7 @@ public class PuzzleCollectionService {
     return isCollectedUserPuzzle(userId, puzzleId)
         .flatMap(isCollected -> {
           if (isCollected) {
-            return saveUserPuzzle(userId, puzzleId, Instant.now())
+            return updateUserPuzzleCollected(userId, puzzleId)
                 .then(Mono.just(Boolean.TRUE));
           }
           log.error("This puzzle {} not collected for user {}", puzzleId, userId);
