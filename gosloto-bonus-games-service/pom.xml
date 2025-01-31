@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.46.4</version>
+    <version>1.1.46.9</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
@@ -43,12 +43,12 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-client</artifactId>
-      <version>1.0.15.14</version>
+      <version>1.0.15.15</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-model</artifactId>
-      <version>1.0.15.14</version>
+      <version>1.0.15.15</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
@@ -68,7 +68,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-user-service-grpc-client</artifactId>
-      <version>1.1.48.2</version>
+      <version>1.1.52.1</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
@@ -95,7 +95,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-config-starter</artifactId>
-      <version>1.0.4.2</version>
+      <version>1.0.4.9</version>
       <exclusions>
         <exclusion>
           <groupId>org.orglot</groupId>
