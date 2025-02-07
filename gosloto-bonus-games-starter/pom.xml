@@ -65,6 +65,17 @@
       <artifactId>gosloto-metrics-configurer</artifactId>
       <version>1.0.46.8</version>
     </dependency>
+    <dependency>
+      <groupId>org.orglot</groupId>
+      <artifactId>gosloto-tournaments-service</artifactId>
+      <version>${project.parent.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>io.projectreactor.netty</groupId>
+          <artifactId>reactor-netty-http-brave</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
