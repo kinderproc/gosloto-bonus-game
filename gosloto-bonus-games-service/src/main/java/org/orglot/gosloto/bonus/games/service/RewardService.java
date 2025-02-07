@@ -121,17 +121,17 @@ public class RewardService {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ? Flux.empty() :
         Flux.range(1, reward.getValue())
             .flatMap(next -> puzzleItemService.getRandomNotUsed(userId)
-                  .flatMap(randomPuzzleItemNotUsed -> {
-                    reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-                    reward.setId(randomPuzzleItemNotUsed.getId());
-                    return userPuzzleItemService.saveUserPuzzleItem(userId, randomPuzzleItemNotUsed.getPuzzleId(),
-                            randomPuzzleItemNotUsed.getId())
-                        .flatMap(result -> puzzleCollectionService
-                            .checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
-                        .map(result -> reward);
-                  })
-                  .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
-                  .onErrorResume(ex -> Mono.empty())
+                .flatMap(randomPuzzleItemNotUsed -> {
+                  reward.setUrl(randomPuzzleItemNotUsed.getUrl());
+                  reward.setId(randomPuzzleItemNotUsed.getId());
+                  return userPuzzleItemService.saveUserPuzzleItem(userId, randomPuzzleItemNotUsed.getPuzzleId(),
+                          randomPuzzleItemNotUsed.getId())
+                      .flatMap(result -> puzzleCollectionService
+                          .checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
+                      .map(result -> reward);
+                })
+                .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
+                .onErrorResume(ex -> Mono.empty())
             );
   }
 
@@ -142,6 +142,10 @@ public class RewardService {
             mobile, sessionUUID, bonusLifeTimeMonths, bonusLifeTimeDays, refillBonusDescription))
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
+        .switchIfEmpty(Mono.defer(() -> {
+          log.error("Error when refill bonus: {} {}", reward, mobile);
+          return Mono.empty();
+        }))
         .onErrorResume(ex -> {
           log.error("Error when applyBonusReward: {}", ex.getMessage());
           return Mono.empty();

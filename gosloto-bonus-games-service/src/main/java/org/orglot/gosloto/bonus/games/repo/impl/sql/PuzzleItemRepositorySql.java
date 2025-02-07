@@ -37,7 +37,7 @@ public final class PuzzleItemRepositorySql {
         up.collected,
         pi.id AS id,
         pi.url AS url,
-        pi.puzzle_item_id AS position,
+        pi.position,
         upi.create_date AS session_create_date
       FROM
           "bonus-games".puzzle_items pi
