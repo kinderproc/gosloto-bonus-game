@@ -67,7 +67,7 @@
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
-      <artifactId>gosloto-tournaments-service</artifactId>
+      <artifactId>gosloto-bonus-games-service</artifactId>
       <version>${project.parent.version}</version>
       <exclusions>
         <exclusion>
