@@ -22,12 +22,16 @@ public class PuzzleItemWithSessionCreateDateRowMapper {
           .puzzleRarity(row.get("puzzle_rarity", String.class))
           .puzzleType(row.get("puzzle_type", String.class))
           .puzzlePrize(row.get("puzzle_prize", Integer.class))
-          .userPuzzleCollectedCount(row.get("collected_count", Integer.class))
+          .userPuzzleCollectedCount(getInt(row.get("collected_count", Integer.class)))
           .userPuzzleCollected(getBoolean(row.get("collected", Boolean.class)))
           .sessionCreateDate(row.get("session_create_date", Date.class))
           .build();
 
   private static boolean getBoolean(Boolean value) {
     return !Objects.isNull(value) && value;
+  }
+
+  private static int getInt(Integer value) {
+    return Objects.isNull(value) ? 0 : value;
   }
 }
