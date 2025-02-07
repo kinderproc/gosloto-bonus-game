@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -49,9 +50,9 @@ public class UserSession {
     /**
      * дата создания
      */
-    private Date createDate;
+    private Instant createDate;
     /**
      * дата обновления
      */
-    private Date updateDate;
+    private Instant updateDate;
 }

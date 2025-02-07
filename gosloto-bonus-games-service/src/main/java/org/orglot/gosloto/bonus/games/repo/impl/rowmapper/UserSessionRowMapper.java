@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 
-import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,8 +21,8 @@ public class UserSessionRowMapper {
         .userId(row.get("user_id", Long.class))
         .gameType(row.get("game_type", String.class))
         .sessionState(SessionState.valueOf(row.get("session_state", String.class)))
-        .createDate(row.get("create_date", Timestamp.class))
-        .updateDate(row.get("update_date", Timestamp.class))
+        .createDate(row.get("create_date", Instant.class))
+        .updateDate(row.get("update_date", Instant.class))
         .bet(row.get("bet", String.class))
         .lastPrize(row.get("last_prize", Integer.class))
         .prize(getPrizeList(row.get("prize", String.class)))
