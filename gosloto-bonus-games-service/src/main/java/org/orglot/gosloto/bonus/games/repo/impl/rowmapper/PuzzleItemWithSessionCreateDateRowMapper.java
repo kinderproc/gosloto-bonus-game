@@ -1,19 +1,29 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
-import org.springframework.jdbc.core.RowMapper;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.Date;
+import java.util.function.BiFunction;
 
-public class PuzzleItemWithSessionCreateDateRowMapper implements RowMapper<PuzzleItemWithSessionCreateDate> {
-    @Override
-    public PuzzleItemWithSessionCreateDate mapRow(ResultSet rs, int rowNum) throws SQLException {
-        PuzzleItemWithSessionCreateDate item = new PuzzleItemWithSessionCreateDate();
-        item.setPuzzleItemId(rs.getInt("puzzle_item_id"));
-        item.setPuzzleId(rs.getLong("puzzle_id"));
-        item.setUrl(rs.getString("url"));
-        item.setSessionCreateDate(rs.getDate("session_create_date"));
-        return item;
-    }
+public class PuzzleItemWithSessionCreateDateRowMapper {
+
+  public static final BiFunction<Row, RowMetadata, PuzzleItemWithSessionCreateDate> MAPPING_FUNCTION = (row, rowMetaData) ->
+      PuzzleItemWithSessionCreateDate.builder()
+          .id(row.get("id", Long.class))
+          .url(row.get("url", String.class))
+          .position(row.get("position", Integer.class))
+          .puzzleId(row.get("puzzle_id", Long.class))
+          .puzzleGameType(row.get("puzzle_game_type", String.class))
+          .puzzleUrl(row.get("puzzle_url", String.class))
+          .puzzleName(row.get("puzzle_name", String.class))
+          .puzzleRarity(row.get("puzzle_rarity", String.class))
+          .puzzleType(row.get("puzzle_type", String.class))
+          .puzzlePrize(row.get("puzzle_prize", Integer.class))
+          .userPuzzleCollectedCount(row.get("collected_count", Integer.class))
+          .userPuzzleCollected(row.get("collected", Boolean.class))
+          .sessionCreateDate(row.get("session_create_date", Date.class))
+          .build();
+
 }

@@ -25,17 +25,4 @@ public class GrpcBonusGameException extends RuntimeException {
     this.status = Status.fromThrowable(npe);
   }
 
-  public GrpcBonusGameException(String message, Throwable cause, String clazz, String method) {
-    super(message, cause);
-    this.clazz = clazz;
-    this.method = method;
-    this.status = null;
-  }
-
-  public GrpcBonusGameException(String message, Throwable cause, String clazz, String method, Status status) {
-    super(message, cause);
-    this.clazz = clazz;
-    this.method = method;
-    this.status = status;
-  }
 }

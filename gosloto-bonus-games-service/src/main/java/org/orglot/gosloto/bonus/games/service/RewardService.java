@@ -13,6 +13,9 @@ import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -37,12 +40,13 @@ public class RewardService {
 
   private final PrizeService prizeService;
   private final PuzzleCollectionService puzzleCollectionService;
-  private final UserSessionService userSessionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
   private final UserProfileService userProfileService;
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
+  private final UserPuzzleItemService userPuzzleItemService;
+  private final PuzzleItemService puzzleItemService;
   private final Random random = new Random();
 
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
@@ -101,8 +105,7 @@ public class RewardService {
     return Flux.fromIterable(rewards)
         .flatMap(reward ->
             switch (reward.getType()) {
-              case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId(),
-                  applyRewardUserData.getBonusGameSessionUUID());
+              case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId());
               case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
                   applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
                   applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
@@ -114,18 +117,22 @@ public class RewardService {
   }
 
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
-  public Mono<Reward> applyPuzzleItemReward(Reward reward, Long userId, UUID sessionUUID) {
-    return puzzleCollectionService.getRandomNotUsed(userId)
-        .flatMap(randomPuzzleItemNotUsed -> {
-          reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-          reward.setId(randomPuzzleItemNotUsed.getId());
-          return userSessionService.updatePuzzleItemId(sessionUUID, randomPuzzleItemNotUsed.getId())
-              .flatMap(result ->
-                  puzzleCollectionService.checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
-              .map(result -> reward);
-        })
-        .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
-        .onErrorResume(ex -> Mono.empty());
+  public Flux<Reward> applyPuzzleItemReward(Reward reward, Long userId) {
+    return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ? Flux.empty() :
+        Flux.range(1, reward.getValue())
+            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId)
+                  .flatMap(randomPuzzleItemNotUsed -> {
+                    reward.setUrl(randomPuzzleItemNotUsed.getUrl());
+                    reward.setId(randomPuzzleItemNotUsed.getId());
+                    return userPuzzleItemService.saveUserPuzzleItem(userId, randomPuzzleItemNotUsed.getPuzzleId(),
+                            randomPuzzleItemNotUsed.getId())
+                        .flatMap(result -> puzzleCollectionService
+                            .checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
+                        .map(result -> reward);
+                  })
+                  .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
+                  .onErrorResume(ex -> Mono.empty())
+            );
   }
 
   private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,

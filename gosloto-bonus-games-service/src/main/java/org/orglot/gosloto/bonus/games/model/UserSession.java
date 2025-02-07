@@ -31,10 +31,6 @@ public class UserSession {
      */
     private SessionState sessionState;
     /**
-     * идентификатор элемента пазла
-     */
-    private Long puzzleItemId;
-    /**
      * Выигрыш (рассчитывается при покупке)
      */
     private List<Integer> prize;
@@ -46,19 +42,10 @@ public class UserSession {
      * Ставка пользователя (json)
      */
     private String bet;
-
-    /**
-     * идентификатор инвойса
-     */
-    private Long invoiceId;
     /**
      * идентификатор транзакции в SAP
      */
     private String sapTransactionId;
-    /**
-     * Дополнительная награда
-     */
-    private String reward;
     /**
      * дата создания
      */

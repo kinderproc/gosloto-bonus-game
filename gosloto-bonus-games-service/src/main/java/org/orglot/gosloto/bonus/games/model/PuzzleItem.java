@@ -20,7 +20,7 @@ public class PuzzleItem {
     /**
      * координата элемента пазла
      */
-    private Integer puzzleItemId;
+    private Integer position;
     /**
      * идентификатор пазла
      */

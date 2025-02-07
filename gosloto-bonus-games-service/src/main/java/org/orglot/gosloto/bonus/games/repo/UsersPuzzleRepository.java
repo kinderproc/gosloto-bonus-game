@@ -1,17 +1,16 @@
 package org.orglot.gosloto.bonus.games.repo;
 
+import lombok.NonNull;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import reactor.core.publisher.Mono;
 
 public interface UsersPuzzleRepository {
 
-  Mono<Void> save(UserPuzzle userPuzzle);
+  Mono<Integer> save(UserPuzzle userPuzzle);
 
-  Mono<Void> updateCollectedStatusTrue(Long userId, Long puzzleId);
+  Mono<Integer> saveOrUpdateCollectedTrue(@NonNull UserPuzzle userPuzzle);
 
   Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId);
-
-  Mono<Boolean> exist(Long userId, Long puzzleId);
 
   Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId);
 }

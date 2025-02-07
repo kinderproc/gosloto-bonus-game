@@ -135,8 +135,6 @@ public class GrpcMapper {
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .setNominalID(Objects.nonNull(gameBuy.getNominalID()) ? NullableLong.newBuilder().setValue(gameBuy.getNominalID()).build() :
-            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .build();
   }
 
@@ -304,7 +302,7 @@ public class GrpcMapper {
             r.setType(NullableString.getDefaultInstance());
           }
           return r.build();
-        }).toList();
+        }).collect(Collectors.toList());
 
     return RewardsGrpc.newBuilder().addAllReward(grpcRewards).build();
   }

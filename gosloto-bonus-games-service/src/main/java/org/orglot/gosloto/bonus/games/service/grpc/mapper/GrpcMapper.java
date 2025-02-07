@@ -146,7 +146,6 @@ public class GrpcMapper {
                 .mode(request.getMode().hasValue() ? request.getMode().getValue() : null)
                 .price(request.getPrice().hasValue() ? request.getPrice().getValue() : null)
                 .userId(request.getUserId())
-                .nominalID(request.getNominalID().hasValue() ? request.getNominalID().getValue() : null)
                 .mobile(request.getMobile())
                 .build();
     }

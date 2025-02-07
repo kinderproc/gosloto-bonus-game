@@ -1,21 +1,23 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
-import org.springframework.jdbc.core.RowMapper;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.Objects;
+import java.util.function.BiFunction;
 
-public class UserPuzzleRowMapper implements RowMapper<UserPuzzle> {
-  @Override
-  public UserPuzzle mapRow(ResultSet rs, int rowNum) throws SQLException {
-    UserPuzzle item = new UserPuzzle();
-    item.setId(rs.getLong("id"));
-    item.setPuzzleId(rs.getLong("puzzle_id"));
-    item.setUserId(rs.getLong("user_id"));
-    item.setCollected(rs.getBoolean("collected"));
-    item.setCollectedCount(rs.getInt("collected_count"));
-    item.setExchangeDate(rs.getTimestamp("exchange_date").toInstant());
-    return item;
-  }
+public class UserPuzzleRowMapper {
+
+  public static final BiFunction<Row, RowMetadata, UserPuzzle> MAPPING_FUNCTION = (row, rowMetaData) -> UserPuzzle.builder()
+      .id(row.get("id", Long.class))
+      .puzzleId(row.get("puzzle_id", Long.class))
+      .userId(row.get("user_id", Long.class))
+      .collected(row.get("collected", Boolean.class))
+      .collectedCount(row.get("collected_count", Integer.class))
+      .exchangeDate(Objects.isNull(row.get("exchange_date", Timestamp.class)) ? null :
+          row.get("exchange_date", Timestamp.class).toInstant())
+      .build();
+
 }
