@@ -5,7 +5,6 @@ import io.r2dbc.spi.RowMetadata;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 
 import java.time.Instant;
-import java.util.Objects;
 import java.util.function.BiFunction;
 
 public class UserPuzzleRowMapper {

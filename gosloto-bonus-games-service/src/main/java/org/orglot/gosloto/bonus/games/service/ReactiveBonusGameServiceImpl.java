@@ -270,7 +270,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
 
     private Boolean isUserSessionExpired(UserSession userSession) {
-        return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
+        return LocalDateTime.from(userSession.getCreateDate().atZone(ZoneId.systemDefault()))
                 .plusDays(30)
                 .isBefore(LocalDateTime.now());
     }

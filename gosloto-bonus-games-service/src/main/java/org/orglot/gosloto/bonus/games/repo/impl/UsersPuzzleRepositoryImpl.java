@@ -7,6 +7,8 @@ import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserPuzzleRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleRepositorySql;
+import org.springframework.context.event.ContextRefreshedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
@@ -36,6 +38,17 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
         .bind("user_id", userPuzzle.getUserId())
         .fetch()
         .rowsUpdated();
+  }
+
+  @EventListener(ContextRefreshedEvent.class)
+  public void test() {
+    findByUserIdAndPuzzleId(175479435L, 81L)
+        .onErrorResume(e -> {
+          log.error("error", e);
+          return Mono.just(UserPuzzle.builder().build());
+        })
+        .doOnSuccess(e -> log.info("successfully {}", e))
+        .block();
   }
 
   @Override
