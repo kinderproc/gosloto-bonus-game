@@ -119,7 +119,7 @@ public class RewardService {
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
   public Flux<Reward> applyPuzzleItemReward(Reward reward, Long userId) {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ? Flux.empty() :
-        Flux.range(1, reward.getValue())
+        Flux.range(0, reward.getValue())
             .flatMap(next -> puzzleItemService.getRandomNotUsed(userId)
                 .flatMap(randomPuzzleItemNotUsed -> {
                   reward.setUrl(randomPuzzleItemNotUsed.getUrl());
