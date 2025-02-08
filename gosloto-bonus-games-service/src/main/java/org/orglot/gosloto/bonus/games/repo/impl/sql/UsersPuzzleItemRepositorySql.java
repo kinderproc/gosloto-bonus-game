@@ -3,14 +3,14 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 public final class UsersPuzzleItemRepositorySql {
 
   public static final String SAVE = """
-      INSERT INTO users_puzzle_item
+      INSERT INTO users_puzzle_items
       (puzzle_id, user_id, puzzle_item_id)
       VALUES(:puzzle_id, :user_id, :puzzle_item_id)
       """;
 
   public static final String DELETE = """
       DELETE FROM "bonus-games".users_puzzle_items
-      WHERE puzzle_id = :puzzle_id and user_id = :user_id;                                             
+      WHERE puzzle_id = :puzzle_id and user_id = :user_id;                                       
       """;
 
   public static final String IS_PUZZLE_ITEMS_COLLECTED_BY_USER_ID_AND_PUZZLE_ID = """
