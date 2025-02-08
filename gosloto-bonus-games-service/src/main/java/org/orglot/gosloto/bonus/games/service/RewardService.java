@@ -111,8 +111,8 @@ public class RewardService {
                   applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
-              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Mono.just(reward);
-              default -> Mono.empty();
+              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Flux.just(reward);
+              default -> Flux.empty();
             });
   }
 
@@ -136,7 +136,7 @@ public class RewardService {
             );
   }
 
-  private Mono<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
+  private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
                                         String refillReason, String refillBonusDescription,
                                         Integer bonusLifeTimeMonths, Integer bonusLifeTimeDays) {
     return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillReason,
@@ -150,15 +150,17 @@ public class RewardService {
         .onErrorResume(ex -> {
           log.error("Error when applyBonusReward: {}", ex.getMessage());
           return Mono.empty();
-        });
+        })
+        .flux();
   }
 
-  private Mono<Reward> applyCurrencyReward(Reward reward, Long userId) {
+  private Flux<Reward> applyCurrencyReward(Reward reward, Long userId) {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(), reward.getValue())
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
-        .onErrorResume(ex -> Mono.empty());
+        .onErrorResume(ex -> Mono.empty())
+        .flux();
   }
 
   /**
