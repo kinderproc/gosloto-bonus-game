@@ -50,7 +50,6 @@ import org.orglot.gosloto.reward.grpc.ApplyRewardRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.orglot.gosloto.reward.grpc.GetAndApplyRewardsRequestGrpc;
 
-import java.sql.Date;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
@@ -201,12 +200,11 @@ public class GrpcMapper {
     return Collections.emptyList();
   }
 
-  public static java.sql.Date timestampToDate(Timestamp timestamp) {
+  public static Instant timestampToDate(Timestamp timestamp) {
     if (Timestamp.getDefaultInstance().equals(timestamp)) {
       return null;
     }
-    Instant instant = Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
-    return new Date(instant.toEpochMilli());
+    return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
   }
 
   public static BonusGameCompleteRequest toBonusGameCompleteRequest(BonusGameEnd bonusGameEnd) {

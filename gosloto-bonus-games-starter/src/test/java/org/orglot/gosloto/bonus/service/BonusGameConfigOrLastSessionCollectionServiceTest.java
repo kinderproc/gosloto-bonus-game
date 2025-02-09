@@ -30,8 +30,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -72,13 +72,13 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         Mockito.when(puzzleItemRepository.findAllEnrichUser(Mockito.anyLong()))
                 .thenReturn(Flux.fromIterable(List.of(new PuzzleItemWithSessionCreateDate(3L, "itemUrl3", 1,
                     2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
-                        "1", 1, 1, false, new java.sql.Date(new Date().getTime())),
+                        "1", 1, 1, false, Instant.now()),
                     new PuzzleItemWithSessionCreateDate(2L, "itemUrl1", 1,
                         2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
-                        "1", 1, 1, false, new java.sql.Date(new Date().getTime())),
+                        "1", 1, 1, false, Instant.now()),
                     new PuzzleItemWithSessionCreateDate(1L, "itemUrl2", 2,
                         2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
-                        "1", 1, 1, false, new java.sql.Date(new Date().getTime()))
+                        "1", 1, 1, false, Instant.now())
                        )));
 
         var collection = puzzleCollectionService.getUserCollection(1L).block();

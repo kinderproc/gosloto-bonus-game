@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 
-import java.sql.Date;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -144,7 +143,7 @@ public class PuzzleCollectionService {
     return collection;
   }
 
-  private Date getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
+  private Instant getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
     if (Objects.nonNull(puzzles)) {
       return puzzles.stream()
           .filter(p -> Objects.nonNull(p.getSessionCreateDate()))

@@ -4,7 +4,7 @@ import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 
-import java.sql.Date;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.function.BiFunction;
 
@@ -24,7 +24,7 @@ public class PuzzleItemWithSessionCreateDateRowMapper {
           .puzzlePrize(row.get("puzzle_prize", Integer.class))
           .userPuzzleCollectedCount(getInt(row.get("collected_count", Integer.class)))
           .userPuzzleCollected(getBoolean(row.get("collected", Boolean.class)))
-          .sessionCreateDate(row.get("session_create_date", Date.class))
+          .sessionCreateDate(row.get("session_create_date", Instant.class))
           .build();
 
   private static boolean getBoolean(Boolean value) {

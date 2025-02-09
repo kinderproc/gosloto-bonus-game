@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Date;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -24,5 +24,5 @@ public class PuzzleItemWithSessionCreateDate {
     private Integer puzzlePrize;
     private Integer userPuzzleCollectedCount;
     private Boolean userPuzzleCollected;
-    private Date sessionCreateDate;
+    private Instant sessionCreateDate;
 }
