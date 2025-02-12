@@ -15,7 +15,7 @@ public final class PuzzleItemRepositorySql {
             """;
 
     public static final String FIND_ALL_BY_USER_NOT_COMPLETED = """
-        SELECT pi.*, up.*
+        SELECT pi.*, up.*, p.name as puzzle_name
         FROM puzzle_items pi
         LEFT JOIN users_sessions se ON pi.id = se.puzzle_item_id AND se.user_id = :user_id
         LEFT JOIN puzzle p ON pi.puzzle_id = p.id

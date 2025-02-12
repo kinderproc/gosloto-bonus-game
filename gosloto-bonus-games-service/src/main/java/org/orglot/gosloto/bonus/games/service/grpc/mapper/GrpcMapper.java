@@ -320,6 +320,11 @@ public class GrpcMapper {
         } else {
             r.setType(NullableString.getDefaultInstance());
         }
+        if (Objects.nonNull(reward.getDescription())) {
+            r.setDescription(NullableString.newBuilder().setValue(reward.getDescription()).build());
+        } else {
+            r.setDescription(NullableString.getDefaultInstance());
+        }
         return r.build();
     }
 

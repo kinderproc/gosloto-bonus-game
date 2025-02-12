@@ -29,4 +29,8 @@ public class PuzzleItem {
      * ссылка на картинку элемента пазла
      */
     private String url;
+    /**
+     * наименование пазла
+     */
+    private String puzzleName;
 }

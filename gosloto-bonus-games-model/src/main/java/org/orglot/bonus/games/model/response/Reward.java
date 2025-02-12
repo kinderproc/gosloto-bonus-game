@@ -34,4 +34,8 @@ public class Reward {
      * Подтип
      */
     private PrizeSubType prizeSubType;
+    /**
+     * описание
+     */
+    private String description;
 }
