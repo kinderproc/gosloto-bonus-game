@@ -146,9 +146,9 @@ public class PuzzleCollectionService {
   private Instant getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
     if (Objects.nonNull(puzzles)) {
       return puzzles.stream()
-          .filter(p -> Objects.nonNull(p.getSessionCreateDate()))
-          .sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getSessionCreateDate))
-          .map(PuzzleItemWithSessionCreateDate::getSessionCreateDate)
+          .filter(p -> Objects.nonNull(p.getCreateDate()))
+          .sorted(Comparator.comparing(PuzzleItemWithSessionCreateDate::getCreateDate))
+          .map(PuzzleItemWithSessionCreateDate::getCreateDate)
           .findFirst().orElse(null);
     }
     return null;

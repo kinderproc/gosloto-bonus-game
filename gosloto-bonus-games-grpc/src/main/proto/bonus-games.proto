@@ -77,8 +77,8 @@ message BonusGameBuyRequest {
   int64 userId = 1;
   string mobile = 2;
   string gameType = 3;
-  NullableInt mode = 5;
-  NullableInt price = 6;
+  NullableInt mode = 4;
+  NullableInt price = 5;
 }
 
 message BonusGameBuyStatusGrpc {

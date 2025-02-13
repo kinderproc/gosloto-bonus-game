@@ -24,7 +24,7 @@ public class PuzzleItemWithSessionCreateDateRowMapper {
           .puzzlePrize(row.get("puzzle_prize", Integer.class))
           .userPuzzleCollectedCount(getInt(row.get("collected_count", Integer.class)))
           .userPuzzleCollected(getBoolean(row.get("collected", Boolean.class)))
-          .sessionCreateDate(row.get("session_create_date", Instant.class))
+          .createDate(row.get("create_date", Instant.class))
           .build();
 
   private static boolean getBoolean(Boolean value) {

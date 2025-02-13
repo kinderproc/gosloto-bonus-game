@@ -6,14 +6,41 @@ import java.util.Objects;
 
 @Getter
 public class PuzzleKey {
+  /**
+   * Идентификатор пазла
+   */
   private final Long puzzleId;
+  /**
+   * Название пазла
+   */
   private final String puzzleName;
+  /**
+   * Сумма приза за сбор пазла
+   */
   private final Integer puzzlePrize;
+  /**
+   * Тип пазла
+   */
   private final String puzzleType;
+  /**
+   * Тип игры
+   */
   private final String puzzleGameType;
+  /**
+   * Редкость пазла
+   */
   private final String puzzleRarity;
+  /**
+   * Ссылка на изображение пазла
+   */
   private final String puzzleUrl;
+  /**
+   * Собран ли пазл
+   */
   private final Boolean userPuzzleCollected;
+  /**
+   * Количество обменов пазла
+   */
   private final Integer userPuzzleCollectedCount;
 
   public PuzzleKey(Long puzzleId, String puzzleName, Integer puzzlePrize, String puzzleType,
