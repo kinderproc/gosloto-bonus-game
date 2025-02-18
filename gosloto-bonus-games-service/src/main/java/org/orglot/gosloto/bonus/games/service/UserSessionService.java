@@ -47,8 +47,8 @@ public class UserSessionService {
         return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
     }
 
-    public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, Long invoiceId, String sapTransactionId,
-                                        Long puzzleItemId, List<Integer> prize) {
+    public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,
+                                        List<Integer> prize) {
         if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
             Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
             return Mono.empty();
@@ -58,19 +58,13 @@ public class UserSessionService {
                 .gameType(gameType)
                 .userId(userId)
                 .bet(bet)
-                .invoiceId(invoiceId)
                 .sapTransactionId(sapTransactionId)
-                .puzzleItemId(puzzleItemId)
                 .prize(prize)
                 .build());
     }
 
     public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
         return usersSessionsRepository.updateSessionState(uuid, sessionState);
-    }
-
-    public Mono<Boolean> updatePuzzleItemId(@NotNull UUID uuid, @NotNull Long puzzleItemId) {
-        return usersSessionsRepository.updatePuzzleItem(uuid, puzzleItemId);
     }
 
     public Mono<Boolean> playUserSession(UUID uuid) {

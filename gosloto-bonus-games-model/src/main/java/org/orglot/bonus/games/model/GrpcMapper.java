@@ -50,7 +50,6 @@ import org.orglot.gosloto.reward.grpc.ApplyRewardRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.orglot.gosloto.reward.grpc.GetAndApplyRewardsRequestGrpc;
 
-import java.sql.Date;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
@@ -135,8 +134,6 @@ public class GrpcMapper {
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .setNominalID(Objects.nonNull(gameBuy.getNominalID()) ? NullableLong.newBuilder().setValue(gameBuy.getNominalID()).build() :
-            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .build();
   }
 
@@ -203,12 +200,11 @@ public class GrpcMapper {
     return Collections.emptyList();
   }
 
-  public static java.sql.Date timestampToDate(Timestamp timestamp) {
+  public static Instant timestampToDate(Timestamp timestamp) {
     if (Timestamp.getDefaultInstance().equals(timestamp)) {
       return null;
     }
-    Instant instant = Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
-    return new Date(instant.toEpochMilli());
+    return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
   }
 
   public static BonusGameCompleteRequest toBonusGameCompleteRequest(BonusGameEnd bonusGameEnd) {
@@ -304,7 +300,7 @@ public class GrpcMapper {
             r.setType(NullableString.getDefaultInstance());
           }
           return r.build();
-        }).toList();
+        }).collect(Collectors.toList());
 
     return RewardsGrpc.newBuilder().addAllReward(grpcRewards).build();
   }

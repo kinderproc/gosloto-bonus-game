@@ -134,26 +134,24 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                     return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
                                     BonusGameType.valueOf(gameBuy.getGameType()), SessionState.START)
                             .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), null)))
+                            .switchIfEmpty(Mono.defer(() -> consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice())))
                             .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
                 })
                 .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
     }
 
     public Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
-                                                                     @NotNull Integer price,
-                                                                     Long puzzleItemId) {
+                                                                     @NotNull Integer price) {
         var newUUID = UUID.randomUUID();
-        return Mono.fromCallable(() ->
-                        purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID))
+        return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID)
                 .flatMap(consumePointsResponse -> {
                     if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
                         //TODO вынести в общую схему логики BetData
                         var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
                                 bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
                         var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
-                        return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet, null,
-                                        consumePointsResponse.getSapTransactionId(), puzzleItemId, prize)
+                        return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(), bet,
+                                        consumePointsResponse.getSapTransactionId(), prize)
                                 .map(uuid -> {
                                     logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
                                             .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
@@ -251,7 +249,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         if (Objects.isNull(gameBuy.getMobile())) {
             return "mobile required";
         }
-        if (Objects.isNull(gameBuy.getNominalID()) && (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice()))) {
+        if (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice())) {
             return "mode required";
         }
         var gameModes = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
@@ -272,7 +270,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
 
     private Boolean isUserSessionExpired(UserSession userSession) {
-        return LocalDateTime.from(userSession.getCreateDate().toInstant().atZone(ZoneId.systemDefault()))
+        return LocalDateTime.from(userSession.getCreateDate().atZone(ZoneId.systemDefault()))
                 .plusDays(30)
                 .isBefore(LocalDateTime.now());
     }

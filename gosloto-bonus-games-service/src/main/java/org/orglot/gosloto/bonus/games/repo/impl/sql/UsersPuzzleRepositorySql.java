@@ -7,6 +7,13 @@ public final class UsersPuzzleRepositorySql {
                          VALUES(:puzzle_id, :user_id, :collected_count, :collected, :exchange_date)
             """;
 
+  public static final String SAVE_OR_UPDATE_COLLECTED_TRUE = """
+                  INSERT INTO "bonus-games".users_puzzle (puzzle_id, user_id, collected_count, collected)
+                  VALUES (:puzzle_id, :user_id, 0, true)
+                  ON CONFLICT (user_id, puzzle_id)
+                  DO UPDATE SET collected = true
+      """;
+
   public static final String UPDATE_COLLECTED_STATUS_TRUE = """
                           UPDATE users_puzzle
                           SET collected = true
@@ -25,9 +32,4 @@ public final class UsersPuzzleRepositorySql {
                     where user_id = :user_id and puzzle_id = :puzzle_id limit 1
             """;
 
-  public static final String EXIST_COLLECTED = """
-                    SELECT *
-                    FROM "bonus-games".users_puzzle
-                    where user_id = :user_id and puzzle_id = :puzzle_id and collected = true limit 1
-            """;
 }

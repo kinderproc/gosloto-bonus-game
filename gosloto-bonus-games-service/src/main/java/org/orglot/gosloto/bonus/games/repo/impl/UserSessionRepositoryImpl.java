@@ -1,141 +1,129 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
+import lombok.AllArgsConstructor;
 import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserSessionRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UserSessionRepositorySql;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.stereotype.Component;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
-import java.util.Date;
-import java.util.HashMap;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-@Component
+@Slf4j
+@Repository
+@AllArgsConstructor
 public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
-    private final NamedParameterJdbcTemplate namedJdbcTemplate;
+  private final DatabaseClient databaseClient;
 
-    public UserSessionRepositoryImpl(@Qualifier("bonusGamesNamedParameterJdbcTemplate") NamedParameterJdbcTemplate namedJdbcTemplate) {
-        this.namedJdbcTemplate = namedJdbcTemplate;
-    }
+  @Override
+  public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
+                                                                  @NonNull String gameType,
+                                                                  @NonNull String sessionState) {
+    return databaseClient.sql(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE)
+        .bind("user_id", userId)
+        .bind("game_type", gameType)
+        .bind("session_state", sessionState)
+        .map(UserSessionRowMapper.MAPPING_FUNCTION)
+        .one();
+  }
 
-    @Override
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
-                                                                    @NonNull String gameType,
-                                                                    @NonNull String sessionState) {
-        return Mono.fromCallable(() -> {
-            var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE,
-                    Map.of("user_id", userId, "game_type", gameType, "session_state", sessionState),
-                    new UserSessionRowMapper());
-            return list.size() > 0 ? list.get(0) : null;
-        });
-    }
+  @Override
+  public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
+                                                                     @NonNull String gameType,
+                                                                     @NonNull List<String> sessionStates) {
+    return databaseClient.sql(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE)
+        .bind("user_id", userId)
+        .bind("game_type", gameType)
+        .bind("session_states", sessionStates)
+        .map(UserSessionRowMapper.MAPPING_FUNCTION)
+        .one();
+  }
 
-    @Override
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
-                                                                       @NonNull String gameType,
-                                                                       @NonNull List<String> sessionStates) {
-        return Mono.fromCallable(() -> {
-            var list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE,
-                    Map.of("user_id", userId, "game_type", gameType, "session_states", sessionStates),
-                    new UserSessionRowMapper());
-            return list.size() > 0 ? list.get(0) : null;
-        });
-    }
+  @Override
+  public Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState) {
+    return databaseClient.sql(UserSessionRepositorySql.UPDATE_SESSION_STATE)
+        .bind("uuid", uuid)
+        .bind("session_state", sessionState.name())
+        .fetch()
+        .rowsUpdated()
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .defaultIfEmpty(Boolean.FALSE);
+  }
 
-    @Override
-    public Mono<Boolean> updateSessionState(UUID uuid, @NonNull SessionState sessionState) {
-        return Mono.fromCallable(() -> {
-            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE, Map.of("uuid", uuid,
-                    "session_state", sessionState.name()));
-            return result > 0;
-        });
-    }
+  @Override
+  public Mono<Boolean> updateLastPrize(UUID uuid, Integer lastPrize) {
+    return databaseClient.sql(UserSessionRepositorySql.UPDATE_LAST_PRIZE)
+        .bind("uuid", uuid)
+        .bind("last_prize", lastPrize)
+        .fetch()
+        .rowsUpdated()
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .defaultIfEmpty(Boolean.FALSE);
+  }
 
-    @Override
-    public Mono<Boolean> updateLastPrize(UUID uuid, Integer lastPrize) {
-        return Mono.fromCallable(() -> {
-            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_LAST_PRIZE,
-                    Map.of("uuid", uuid,
-                            "last_prize", lastPrize));
-            return result > 0;
-        });
-    }
+  @Override
+  public Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NonNull SessionState sessionState) {
+    return databaseClient.sql(UserSessionRepositorySql.UPDATE_SESSION_STATE_AND_COMPLETE_DATE)
+        .bind("uuid", uuid)
+        .bind("session_state", sessionState.name())
+        .bind("complete_date", Instant.now())
+        .fetch()
+        .rowsUpdated()
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .defaultIfEmpty(Boolean.FALSE);
+  }
 
-    @Override
-    public Mono<Boolean> updateSessionStateAndCompleteDate(UUID uuid, @NonNull SessionState sessionState) {
-        return Mono.fromCallable(() -> {
-            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_SESSION_STATE_AND_COMPLETE_DATE, Map.of(
-                    "uuid", uuid,
-                    "session_state", sessionState.name(),
-                    "complete_date", new Date()));
-            return result > 0;
-        });
-    }
+  @Override
+  public Mono<UUID> createUserSession(@NonNull UserSession us) {
+    return databaseClient.sql(UserSessionRepositorySql.CREATE_USER_SESSION)
+        .bind("uuid", us.getUuid())
+        .bind("user_id", us.getUserId())
+        .bind("game_type", us.getGameType())
+        .bind("session_state", SessionState.START.name())
+        .bind("bet", us.getBet())
+        .bind("sap_transaction_id", us.getSapTransactionId())
+        .bind("prize", us.getPrize().toString())
+        .fetch()
+        .rowsUpdated()
+        .map(r -> us.getUuid());
+  }
 
-    @Override
-    public Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull Long puzzleItemId) {
-        return Mono.fromCallable(() -> {
-            var result = namedJdbcTemplate.update(UserSessionRepositorySql.UPDATE_PUZZLE_ITEM_ID, Map.of("uuid", uuid,
-                "puzzle_item_id", puzzleItemId));
-            return result > 0;
-        });
-    }
+  @Override
+  public Mono<UserSession> findByUUID(UUID uuid) {
+    return databaseClient.sql(UserSessionRepositorySql.FIND_BY_ID)
+        .bind("uuid", uuid)
+        .map(UserSessionRowMapper.MAPPING_FUNCTION)
+        .one();
+  }
 
-    @Override
-    public Mono<UUID> createUserSession(@NonNull UserSession us) {
-        return Mono.fromCallable(() -> {
-            Map<String, Object> map = new HashMap<>();
-            map.put("uuid", us.getUuid());
-            map.put("user_id", us.getUserId());
-            map.put("game_type", us.getGameType());
-            map.put("session_state", SessionState.START.name());
-            map.put("puzzle_item_id", us.getPuzzleItemId());
-            map.put("bet", us.getBet());
-            map.put("invoice_id", us.getInvoiceId());
-            map.put("sap_transaction_id", us.getSapTransactionId());
-            map.put("prize", us.getPrize().toString());
-            int res = namedJdbcTemplate.update(UserSessionRepositorySql.CREATE_USER_SESSION, map);
-            return res == 1 ? us.getUuid() : null;
-        });
-    }
+  @Override
+  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
+    return databaseClient.sql(UserSessionRepositorySql.FIND_BY_ID_AND_USER_ID)
+        .bind("uuid", uuid)
+        .bind("user_id", userId)
+        .map(UserSessionRowMapper.MAPPING_FUNCTION)
+        .one();
+  }
 
-    @Override
-    public Mono<UserSession> findByUUID(UUID sessionUUID) {
-        return Mono.fromCallable(() -> {
-            List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_ID, Map.of("uuid", sessionUUID),
-                    new UserSessionRowMapper());
-            return list.size() > 0 ? list.get(0) : null;
-        });
-    }
-
-    @Override
-    public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
-        return Mono.fromCallable(() -> {
-            List<UserSession> list = namedJdbcTemplate.query(UserSessionRepositorySql.FIND_BY_ID_AND_USER_ID,
-                    Map.of("uuid", uuid, "user_id", userId),
-                    new UserSessionRowMapper());
-            return list.size() > 0 ? list.get(0) : null;
-        });
-    }
-
-    @Override
-    public Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState) {
-        return Mono.fromCallable(() -> {
-            var result = namedJdbcTemplate.update(UserSessionRepositorySql.END_USER_SESSION,
-                    Map.of("session_state", sessionState.name(),
-                            "prize", prize.toString(),
-                            "uuid", uuid,
-                            "complete_date", new Date()));
-            return result > 0;
-        });
-    }
+  @Override
+  public Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prize, @NonNull SessionState sessionState) {
+    return databaseClient.sql(UserSessionRepositorySql.END_USER_SESSION)
+        .bind("uuid", uuid)
+        .bind("session_state", sessionState.name())
+        .bind("complete_date", Instant.now())
+        .bind("prize", prize.toString())
+        .fetch()
+        .rowsUpdated()
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .defaultIfEmpty(Boolean.FALSE);
+  }
 
 }

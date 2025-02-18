@@ -46,7 +46,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.springframework.util.CollectionUtils;
 
-import java.sql.Date;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -146,7 +146,6 @@ public class GrpcMapper {
                 .mode(request.getMode().hasValue() ? request.getMode().getValue() : null)
                 .price(request.getPrice().hasValue() ? request.getPrice().getValue() : null)
                 .userId(request.getUserId())
-                .nominalID(request.getNominalID().hasValue() ? request.getNominalID().getValue() : null)
                 .mobile(request.getMobile())
                 .build();
     }
@@ -258,14 +257,11 @@ public class GrpcMapper {
         return GetUserCollectionResponse.newBuilder().addAllGetUserCollectionElements(list).build();
     }
 
-    public static Timestamp dateToTimestamp(Date date) {
+    public static Timestamp dateToTimestamp(Instant date) {
         if (Objects.isNull(date)) {
             return Timestamp.getDefaultInstance();
         }
-        long milliseconds = date.getTime();
-        long seconds = milliseconds / 1000;
-        int nanos = (int) ((milliseconds % 1000) * 1000000);
-        return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
+        return Timestamp.newBuilder().setSeconds(date.getEpochSecond()).setNanos(date.getNano()).build();
     }
 
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {

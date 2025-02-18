@@ -34,6 +34,4 @@ public interface UsersSessionsRepository {
 
     Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prizes, @NonNull SessionState sessionState);
 
-    Mono<Boolean> updatePuzzleItem(UUID uuid, @NonNull Long puzzleItemId);
-
 }

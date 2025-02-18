@@ -11,6 +11,16 @@
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webflux</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-logging</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
       <exclusions>
         <exclusion>
@@ -50,12 +60,6 @@
       <version>${project.parent.version}</version>
     </dependency>
     <dependency>
-      <groupId>io.netty</groupId>
-      <artifactId>netty-resolver-dns-native-macos</artifactId>
-      <version>4.1.75.Final</version>
-      <classifier>osx-aarch_64</classifier>
-    </dependency>
-    <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-tracing-starter</artifactId>
       <version>1.0.10.10</version>
@@ -64,6 +68,17 @@
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-metrics-configurer</artifactId>
       <version>1.0.50.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.orglot</groupId>
+      <artifactId>gosloto-bonus-games-service</artifactId>
+      <version>${project.parent.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>io.projectreactor.netty</groupId>
+          <artifactId>reactor-netty-http-brave</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
   <build>

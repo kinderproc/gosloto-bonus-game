@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
-import org.orglot.gosloto.bonus.games.service.PuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcPuzzleCollectionServiceGrpc;
 import org.springframework.stereotype.Component;
@@ -20,7 +20,7 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
 
   @Override
   public Mono<Empty> collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc request) {
-    return puzzleCollectionService.collectAndRefillBonus(request.getUserId(), request.getPuzzleId(), request.getMobile())
+    return puzzleCollectionService.collectAndRefillBonusTransactional(request.getUserId(), request.getPuzzleId(), request.getMobile())
         .map(r -> Empty.getDefaultInstance())
         .defaultIfEmpty(Empty.getDefaultInstance())
         .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, RewardApi.class.getName(), "collectPuzzleAndRefillBonusToUser")));

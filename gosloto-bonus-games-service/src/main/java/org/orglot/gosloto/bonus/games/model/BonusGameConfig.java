@@ -42,7 +42,7 @@ public class BonusGameConfig {
     /**
      * Конфигурации режимов игры
      */
-    private List<Mode> modes = new ArrayList<>();
+    private final List<Mode> modes = new ArrayList<>();
     /**
      * Конфигурация графики
      */

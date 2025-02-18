@@ -2,12 +2,10 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class UserSessionRepositorySql {
     public static final String CREATE_USER_SESSION = """
-            insert into users_sessions 
-            (uuid, user_id, game_type, session_state, puzzle_item_id, bet, invoice_id, sap_transaction_id, prize,
-             create_date, update_date) 
-            values 
-            (:uuid, :user_id, :game_type, :session_state, :puzzle_item_id, CAST(:bet AS JSONB), :invoice_id,
-             :sap_transaction_id, :prize, now(), now())
+            insert into users_sessions
+            (uuid, user_id, game_type, session_state, bet, sap_transaction_id, prize, create_date, update_date)
+            values
+            (:uuid, :user_id, :game_type, :session_state, CAST(:bet AS JSONB), :sap_transaction_id, :prize, now(), now())
             """;
 
     public static final String UPDATE_SESSION_STATE = """
@@ -18,20 +16,16 @@ public final class UserSessionRepositorySql {
             update users_sessions SET session_state = :session_state,  complete_date = :complete_date WHERE uuid = :uuid
             """;
 
-    public static final String UPDATE_PUZZLE_ITEM_ID = """
-            update users_sessions SET puzzle_item_id = :puzzle_item_id WHERE uuid = :uuid
-            """;
-
     public static final String UPDATE_LAST_PRIZE = """
             update users_sessions SET last_prize = :last_prize WHERE uuid = :uuid
             """;
 
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE = """
-            select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state 
+            select * from users_sessions where game_type = :game_type and user_id = :user_id and session_state = :session_state
             """;
 
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE = """
-            select * from users_sessions where game_type = :game_type and user_id = :user_id and not(session_state in(:session_states)) 
+            select * from users_sessions where game_type = :game_type and user_id = :user_id and not(session_state in(:session_states))
             order by create_date desc
             """;
 

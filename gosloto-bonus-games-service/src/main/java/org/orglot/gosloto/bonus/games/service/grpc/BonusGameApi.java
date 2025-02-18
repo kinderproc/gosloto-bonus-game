@@ -19,9 +19,9 @@ import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
-import org.orglot.gosloto.bonus.games.service.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 

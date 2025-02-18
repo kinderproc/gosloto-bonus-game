@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service;
+package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +23,7 @@ public class DictionaryService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public Long uploadPuzzle(BonusGameType game, MultipartFile picture) {
+    public Integer uploadPuzzle(BonusGameType game, MultipartFile picture) {
         UploadResponse response = filesFeignClient.upload(List.of(picture), true, null, null);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
@@ -42,7 +42,7 @@ public class DictionaryService {
 
             PuzzleItem item = new PuzzleItem();
             item.setPuzzleId(puzzleId);
-            item.setPuzzleItemId(puzzleItemId);
+            item.setPosition(puzzleItemId);
             item.setUrl(fileInfo.getPublicLink());
             puzzleItemRepository.save(item).subscribe();
         }

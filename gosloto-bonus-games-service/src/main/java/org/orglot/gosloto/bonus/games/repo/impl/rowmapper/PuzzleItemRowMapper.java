@@ -1,19 +1,19 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.springframework.jdbc.core.RowMapper;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.util.function.BiFunction;
 
-public class PuzzleItemRowMapper implements RowMapper<PuzzleItem> {
-    @Override
-    public PuzzleItem mapRow(ResultSet rs, int rowNum) throws SQLException {
-        PuzzleItem item = new PuzzleItem();
-        item.setId(rs.getLong("id"));
-        item.setPuzzleId(rs.getLong("puzzle_id"));
-        item.setPuzzleItemId(rs.getInt("puzzle_item_id"));
-        item.setUrl(rs.getString("url"));
-        return item;
-    }
+public class PuzzleItemRowMapper {
+
+  public static final BiFunction<Row, RowMetadata, PuzzleItem> MAPPING_FUNCTION = (row, rowMetaData) ->
+      PuzzleItem.builder()
+          .id(row.get("id", Long.class))
+          .puzzleId(row.get("puzzle_id", Long.class))
+          .position(row.get("position", Integer.class))
+          .url(row.get("url", String.class))
+          .build();
+
 }
