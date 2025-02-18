@@ -20,6 +20,12 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
   private final DatabaseClient databaseClient;
 
+  /**
+   * Поиск случайного не выданного элемента пазла пользователя
+   *
+   * @param userId - идентификатор пользователя
+   * @return элемент пазла или empty
+   */
   @Override
   public Mono<PuzzleItem> findRandomByUserNotUsed(Long userId) {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_RANDOM_BY_USER_NOT_USED)
@@ -28,6 +34,12 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         .one();
   }
 
+  /**
+   * Поиск всех выданных элементов пазла пользователя с обогащенными данными о пазле и дате выдачи
+   *
+   * @param userId - идентификатор пользователя
+   * @return элементы пазла или empty
+   */
   @Override
   public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId) {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER)
@@ -36,10 +48,16 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         .all();
   }
 
+  /**
+   * Создание элемента пазла
+   *
+   * @param puzzleItem - элемент пазла
+   * @return количество измененных строк
+   */
   @Override
   public Mono<Integer> save(PuzzleItem puzzleItem) {
     return databaseClient.sql(PuzzleItemRepositorySql.SAVE)
-        .bind("puzzle_item_id", puzzleItem.getPosition())
+        .bind("position", puzzleItem.getPosition())
         .bind("puzzle_id", puzzleItem.getPuzzleId())
         .bind("url", puzzleItem.getUrl())
         .fetch()

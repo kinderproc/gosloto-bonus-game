@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
@@ -20,7 +21,7 @@ public class UserSessionRowMapper {
         .uuid(row.get("uuid", UUID.class))
         .userId(row.get("user_id", Long.class))
         .gameType(row.get("game_type", String.class))
-        .sessionState(SessionState.valueOf(row.get("session_state", String.class)))
+        .sessionState(getSessionState(row.get("session_state", String.class)))
         .createDate(row.get("create_date", Instant.class))
         .updateDate(row.get("update_date", Instant.class))
         .bet(row.get("bet", String.class))
@@ -31,15 +32,19 @@ public class UserSessionRowMapper {
     private static final String REGEX_ARRAY_FORMAT = "[\\[,\\]]+";
 
     private static List<Integer> getPrizeList(String prize) {
-        if (Objects.nonNull(prize)) {
-            List<Integer> values = new ArrayList<>();
-            prize = prize.replaceAll(REGEX_ARRAY_FORMAT, "");
-            var prizes = prize.split("\\s+");
-            for (String s : prizes) {
-                values.add(Integer.valueOf(s));
-            }
-            return values;
+        if (Objects.isNull(prize)) {
+            return null;
         }
-        return null;
+        List<Integer> values = new ArrayList<>();
+        prize = prize.replaceAll(REGEX_ARRAY_FORMAT, "");
+        var prizes = prize.split("\\s+");
+        for (String s : prizes) {
+            values.add(Integer.valueOf(s));
+        }
+        return values;
+    }
+
+    private static SessionState getSessionState(String sessionState) {
+        return Optional.ofNullable(sessionState).map(SessionState::valueOf).orElse(null);
     }
 }

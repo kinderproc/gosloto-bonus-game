@@ -123,24 +123,24 @@ public class PuzzleCollectionService {
   }
 
   private BonusGameCollection buildCollection(PuzzleKey puzzle, List<PuzzleItemWithSessionCreateDate> items) {
-    BonusGameCollection collection = new BonusGameCollection();
-    collection.setPuzzleURL(puzzle.getPuzzleUrl());
-    collection.setPuzzleID(puzzle.getPuzzleId());
-    collection.setGameType(puzzle.getPuzzleGameType());
-    collection.setName(puzzle.getPuzzleName());
-    collection.setRarity(puzzle.getPuzzleRarity());
-    collection.setPrize(puzzle.getPuzzlePrize());
-    collection.setCollected(puzzle.getUserPuzzleCollectedCount());
-    collection.setType(puzzle.getPuzzleType());
-    collection.setStatus(puzzle.getUserPuzzleCollected());
+    var collection = BonusGameCollection.builder()
+        .puzzleURL(puzzle.getPuzzleUrl())
+        .puzzleID(puzzle.getPuzzleId())
+        .gameType(puzzle.getPuzzleGameType())
+        .name(puzzle.getPuzzleName())
+        .rarity(puzzle.getPuzzleRarity())
+        .prize(puzzle.getPuzzlePrize())
+        .collected(puzzle.getUserPuzzleCollectedCount())
+        .type(puzzle.getPuzzleType())
+        .status(puzzle.getUserPuzzleCollected());
     if (Objects.nonNull(items)) {
-      collection.setCreateDate(getCreationDate(items));
-      collection.setPuzzleItems(items.stream()
+      collection.createDate(getCreationDate(items));
+      collection.puzzleItems(items.stream()
           .map(item -> new BonusGameCollectionItem(item.getPuzzleId(), item.getUrl(), item.getPosition()))
           .sorted(Comparator.comparing(BonusGameCollectionItem::getId))
           .collect(Collectors.toList()));
     }
-    return collection;
+    return collection.build();
   }
 
   private Instant getCreationDate(List<PuzzleItemWithSessionCreateDate> puzzles) {
