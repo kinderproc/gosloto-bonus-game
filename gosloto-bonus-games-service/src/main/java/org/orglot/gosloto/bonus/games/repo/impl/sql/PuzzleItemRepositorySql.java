@@ -33,7 +33,7 @@ public final class PuzzleItemRepositorySql {
         p.game_type AS puzzle_game_type,
         p.name AS puzzle_name,
         p."type" AS puzzle_type,
-        p.rarity AS puzzle_rarity,
+        pr."type" AS puzzle_rarity,
         p.prize AS puzzle_prize,
         up.collected_count,
         up.collected,
@@ -54,5 +54,8 @@ public final class PuzzleItemRepositorySql {
       inner JOIN
           puzzle p
           ON p.id = pi.puzzle_id
+      inner JOIN
+          puzzle_rarities pr
+          ON p.rarity_id = pr.id
       """;
 }
