@@ -126,7 +126,7 @@ public class RewardService {
                   reward.setUrl(randomPuzzleItemNotUsed.getUrl());
                   reward.setId(randomPuzzleItemNotUsed.getId());
                   reward.setDescription(String.format(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED.getDescription(),
-                      randomPuzzleItemNotUsed.getPuzzleItemId(), randomPuzzleItemNotUsed.getPuzzleName()));
+                      randomPuzzleItemNotUsed.getPosition(), randomPuzzleItemNotUsed.getPuzzleName()));
                   return userPuzzleItemService.saveUserPuzzleItem(userId, randomPuzzleItemNotUsed.getPuzzleId(),
                           randomPuzzleItemNotUsed.getId())
                       .flatMap(result -> puzzleCollectionService

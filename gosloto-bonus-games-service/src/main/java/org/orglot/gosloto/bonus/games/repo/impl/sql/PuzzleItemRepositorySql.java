@@ -8,20 +8,22 @@ public final class PuzzleItemRepositorySql {
       """;
 
   public static final String FIND_RANDOM_BY_USER_NOT_USED = """
-        SELECT pi.*, up.*
-        FROM puzzle_items pi
-        LEFT JOIN users_puzzle up
-            ON up.puzzle_id = pi.puzzle_id
-            AND up.user_id = :user_id
-            AND (up.collected = false OR up.collected IS NULL)
-        WHERE NOT EXISTS (
-            SELECT 1
-            FROM users_puzzle_items upi
-            WHERE upi.puzzle_item_id = pi.id
-            AND upi.user_id = :user_id
-        )
-        ORDER BY RANDOM()
-        LIMIT 1
+      SELECT pi.*, up.*, p."name" as puzzle_name
+      FROM "bonus-games".puzzle_items pi
+      LEFT JOIN "bonus-games".users_puzzle up
+      ON up.puzzle_id = pi.puzzle_id
+      AND up.user_id = :user_id
+      AND (up.collected = false OR up.collected IS NULL)
+      LEFT JOIN "bonus-games".puzzle p
+      ON p.id = pi.puzzle_id
+      WHERE NOT EXISTS (
+         SELECT 1
+         FROM "bonus-games".users_puzzle_items upi
+         WHERE upi.puzzle_item_id = pi.id
+         AND upi.user_id = :user_id
+      )
+      ORDER BY RANDOM()
+      LIMIT 1
       """;
 
   public static final String FIND_ALL_ENRICH_USER = """

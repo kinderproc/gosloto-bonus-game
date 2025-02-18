@@ -14,6 +14,7 @@ public class PuzzleItemRowMapper {
           .puzzleId(row.get("puzzle_id", Long.class))
           .position(row.get("position", Integer.class))
           .url(row.get("url", String.class))
+          .puzzleName(row.get("puzzle_name", String.class))
           .build();
 
 }
