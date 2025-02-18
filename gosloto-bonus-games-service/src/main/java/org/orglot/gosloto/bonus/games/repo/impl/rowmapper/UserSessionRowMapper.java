@@ -45,6 +45,9 @@ public class UserSessionRowMapper {
     }
 
     private static SessionState getSessionState(String sessionState) {
-        return Optional.ofNullable(sessionState).map(SessionState::valueOf).orElse(null);
+        return Optional.ofNullable(sessionState)
+            .filter(s -> SessionState.getStringValues().contains(s))
+            .map(SessionState::valueOf)
+            .orElse(null);
     }
 }
