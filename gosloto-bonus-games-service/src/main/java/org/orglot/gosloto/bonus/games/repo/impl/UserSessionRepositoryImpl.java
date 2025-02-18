@@ -65,7 +65,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("last_prize", lastPrize)
         .fetch()
         .rowsUpdated()
-        .map(r ->  r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
         .defaultIfEmpty(Boolean.FALSE);
   }
 
@@ -77,7 +77,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("complete_date", Instant.now())
         .fetch()
         .rowsUpdated()
-        .map(r ->  r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
         .defaultIfEmpty(Boolean.FALSE);
   }
 
@@ -122,7 +122,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("prize", prize.toString())
         .fetch()
         .rowsUpdated()
-        .map(r ->  r > 0 ? Boolean.TRUE : Boolean.FALSE)
+        .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
         .defaultIfEmpty(Boolean.FALSE);
   }
 
