@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.UserPuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleItemRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -17,11 +16,11 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   private final DatabaseClient databaseClient;
 
   @Override
-  public Mono<Integer> save(UserPuzzleItem userPuzzleItem) {
+  public Mono<Integer> save(Long puzzleItemId, Long puzzleId, Long userId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.SAVE)
-        .bind("puzzle_item_id", userPuzzleItem.getPuzzleItemId())
-        .bind("puzzle_id", userPuzzleItem.getPuzzleId())
-        .bind("user_id", userPuzzleItem.getUserId())
+        .bind("puzzle_item_id", puzzleItemId)
+        .bind("puzzle_id", puzzleItemId)
+        .bind("user_id", userId)
         .fetch()
         .rowsUpdated();
   }

@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.UserPuzzleItem;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleItemRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -15,7 +14,7 @@ public class UserPuzzleItemService {
   private final UsersPuzzleItemRepository usersPuzzleItemRepository;
 
   public Mono<Integer> saveUserPuzzleItem(Long userId, Long puzzleId, Long puzzleItemId) {
-    return usersPuzzleItemRepository.save(UserPuzzleItem.build(userId, puzzleId, puzzleItemId))
+    return usersPuzzleItemRepository.save(userId, puzzleId, puzzleItemId)
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle item %s %s %s", userId, puzzleId, puzzleItemId))));
   }
