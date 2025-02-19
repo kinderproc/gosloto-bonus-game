@@ -1,5 +1,8 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
+import org.orglot.bonus.games.model.response.DictionaryItem;
+import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface PuzzleCollectionOperations {
@@ -11,4 +14,19 @@ public interface PuzzleCollectionOperations {
    * @param mobile номер телефона пользователя
    */
   Mono<Void> collectPuzzleAndRefillBonusToUser(long userId, long puzzleId, String mobile);
+
+  /**
+   * Метод возвращает элементы справочника редкости пазлов
+   * @return список элементов справочника редкости пазлов
+   */
+  Flux<DictionaryItem> getRaritiesDictionary();
+
+  /**
+   * Возвращает коллекции пазлов пользователя сгруппированных по типу
+   * и с информацией по количеству обмена по каждой редкости из данной группы
+   * @param userId ид пользователя
+   *
+   * @return коллекции пазлов пользователя сгруппированных по типу
+   */
+  Flux<UserPuzzleWithCollectedCount> getUserCollectionGroupingByType(long userId);
 }

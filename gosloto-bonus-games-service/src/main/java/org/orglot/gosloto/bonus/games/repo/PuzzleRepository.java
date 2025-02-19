@@ -5,9 +5,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface PuzzleRepository {
-    Mono<Integer> save(Puzzle puzzle);
 
     Mono<Puzzle> findById(Long id);
 
-    Flux<Puzzle> findAllByUserId(Long userId);
+    Flux<Puzzle> findAllByRarityCollected();
 }

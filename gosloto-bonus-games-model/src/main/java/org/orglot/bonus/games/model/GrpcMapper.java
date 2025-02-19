@@ -21,7 +21,9 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.bonus.games.model.response.PuzzleRarityAndCollectedCount;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
@@ -49,6 +51,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.orglot.gosloto.reward.grpc.GetAndApplyRewardsRequestGrpc;
+import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 
 import java.time.Instant;
 import java.util.Collections;
@@ -360,6 +363,22 @@ public class GrpcMapper {
     return GetAndApplyRewardsRequestGrpc.newBuilder()
         .setRandomIds(toNullableIntegerList(ids))
         .setUserData(toApplyRewardUserDataGrpc(userData))
+        .build();
+  }
+
+  public static UserPuzzleWithCollectedCount toUserPuzzleWithCollectedCount(
+      UserPuzzleWithCollectedCountGrpc userPuzzleWithCollectedCountGrpc
+  ) {
+    return UserPuzzleWithCollectedCount.builder()
+        .type(userPuzzleWithCollectedCountGrpc.getType())
+        .name(userPuzzleWithCollectedCountGrpc.getName())
+        .url(userPuzzleWithCollectedCountGrpc.getUrl())
+        .collectedCountsByRarities(userPuzzleWithCollectedCountGrpc.getCollectedCountsByRaritiesList().stream()
+            .map(collectedCountsByRaritiesGrpc -> PuzzleRarityAndCollectedCount.builder()
+                .rarity(collectedCountsByRaritiesGrpc.getRarity())
+                .collectedCount(collectedCountsByRaritiesGrpc.getCollectedCount())
+                .build())
+            .collect(Collectors.toList()))
         .build();
   }
 }
