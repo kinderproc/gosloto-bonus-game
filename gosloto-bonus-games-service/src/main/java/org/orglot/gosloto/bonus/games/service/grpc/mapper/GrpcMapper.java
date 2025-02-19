@@ -363,6 +363,7 @@ public class GrpcMapper {
         return DictionaryItem.newBuilder()
             .setKey(rarity.getType())
             .setTitle(rarity.getTitle())
+            .setOrder(rarity.getId())
             .build();
     }
 

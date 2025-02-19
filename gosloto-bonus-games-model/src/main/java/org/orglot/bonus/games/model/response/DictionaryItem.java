@@ -17,4 +17,8 @@ public class DictionaryItem {
    * Наименование
    */
   private String title;
+  /**
+   * Порядковый номер
+   */
+  private Long order;
 }

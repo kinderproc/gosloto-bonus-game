@@ -16,6 +16,7 @@ message CollectPuzzleAndRefillBonusRequestGrpc {
 message DictionaryItem {
   string key = 1;
   string title = 2;
+  int64 order = 3;
 }
 
 message UserPuzzleWithCollectedCountGrpc {

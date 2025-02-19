@@ -34,7 +34,7 @@ public class PuzzleCollectionOperationsImpl implements PuzzleCollectionOperation
   @Override
   public Flux<DictionaryItem> getRaritiesDictionary() {
     return puzzleCollectionService.getRaritiesDictionary(Empty.getDefaultInstance())
-        .map(item -> new DictionaryItem(item.getKey(), item.getTitle()));
+        .map(item -> new DictionaryItem(item.getKey(), item.getTitle(), item.getOrder()));
   }
 
   @Override
