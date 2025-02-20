@@ -35,5 +35,5 @@ service GrpcPuzzleCollectionService {
   rpc collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc) returns (google.protobuf.Empty);
   rpc getRaritiesDictionary(google.protobuf.Empty) returns (stream DictionaryItem);
   rpc getUserCollectionGroupingByType(google.protobuf.Int64Value) returns (stream UserPuzzleWithCollectedCountGrpc);
-
+  rpc getRaritiesDictionaryFull(google.protobuf.Empty) returns (stream DictionaryItem);
 }
