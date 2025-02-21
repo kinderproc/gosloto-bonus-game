@@ -51,6 +51,14 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
   }
 
   @Override
+  public Flux<DictionaryItem> getRaritiesDictionaryFull(Empty request) {
+    return rarityService.findAll()
+        .map(GrpcMapper::toRarityGrpc)
+        .onErrorResume(ex ->
+            Mono.error(new ApiGrpcBonusGameException(ex, PuzzleCollectionApi.class.getName(), "getRaritiesDictionaryFull")));
+  }
+
+  @Override
   protected Throwable onErrorMap(Throwable throwable) {
     log.error("handled in collections of puzzles handler - {} ", throwable.getMessage(), throwable);
     if (throwable instanceof ApiGrpcBonusGameException grpcBonusGameException) {

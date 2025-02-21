@@ -21,4 +21,11 @@ public class RarityRepositoryImpl implements RarityRepository {
         .map(RarityRowMapper.MAPPING_FUNCTION)
         .all();
   }
+
+  @Override
+  public Flux<Rarity> findAll() {
+    return databaseClient.sql(RarityRepositorySql.FIND_ALL)
+        .map(RarityRowMapper.MAPPING_FUNCTION)
+        .all();
+  }
 }

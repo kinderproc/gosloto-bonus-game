@@ -20,4 +20,10 @@ public class RarityService {
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when find rarities %s", e.getMessage()))));
   }
+
+  public Flux<Rarity> findAll() {
+    return rarityRepository.findAll()
+        .onErrorResume(e ->
+            Mono.error(new RuntimeException(String.format("Error when find all rarities %s", e.getMessage()))));
+  }
 }

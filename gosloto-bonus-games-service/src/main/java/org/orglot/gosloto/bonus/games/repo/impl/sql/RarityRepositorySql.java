@@ -7,4 +7,7 @@ public final class RarityRepositorySql {
             where display is true
             """;
 
+  public static final String FIND_ALL = """
+            select * from puzzle_rarities
+            """;
 }

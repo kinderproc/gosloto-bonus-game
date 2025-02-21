@@ -16,10 +16,16 @@ public interface PuzzleCollectionOperations {
   Mono<Void> collectPuzzleAndRefillBonusToUser(long userId, long puzzleId, String mobile);
 
   /**
-   * Метод возвращает элементы справочника редкости пазлов
+   * Метод возвращает отображаемые элементы справочника редкости пазлов
    * @return список элементов справочника редкости пазлов
    */
   Flux<DictionaryItem> getRaritiesDictionary();
+
+  /**
+   * Метод возвращает все элементы справочника редкости пазлов
+   * @return список элементов справочника редкости пазлов
+   */
+  Flux<DictionaryItem> getRaritiesDictionaryFull();
 
   /**
    * Возвращает коллекции пазлов пользователя сгруппированных по типу
@@ -29,4 +35,5 @@ public interface PuzzleCollectionOperations {
    * @return коллекции пазлов пользователя сгруппированных по типу
    */
   Flux<UserPuzzleWithCollectedCount> getUserCollectionGroupingByType(long userId);
+
 }
