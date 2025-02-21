@@ -61,7 +61,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         .all();
   }
 
-
   /**
    * Создание элемента пазла
    *
