@@ -24,8 +24,8 @@ public class PuzzleItemService {
         });
   }
 
-  protected Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(Long userId) {
-    return puzzleItemRepository.findAllEnrichUser(userId)
+  protected Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(Long userId, String rarityType) {
+    return puzzleItemRepository.findAllEnrichUser(userId, rarityType)
         .collectList()
         .onErrorResume(e -> {
           log.error("Error when findAllEnrichUser {}, error: ", userId, e);

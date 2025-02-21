@@ -32,8 +32,8 @@ public class PuzzleCollectionService {
   private final UserPuzzleService userPuzzleService;
   private final UserPuzzleItemService userPuzzleItemService;
 
-  public Mono<List<BonusGameCollection>> getUserCollection(Long userId) {
-    return puzzleItemService.findAllEnrichUser(userId)
+  public Mono<List<BonusGameCollection>> getUserCollection(Long userId, String rarityType) {
+    return puzzleItemService.findAllEnrichUser(userId, rarityType)
         .map(puzzleItems -> puzzleItems.stream()
             .collect(Collectors.groupingBy(
                 item -> new PuzzleKey(

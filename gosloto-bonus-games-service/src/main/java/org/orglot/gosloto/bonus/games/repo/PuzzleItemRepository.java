@@ -13,5 +13,5 @@ public interface PuzzleItemRepository {
 
     Mono<PuzzleItem> findRandomByUserNotUsed(Long userId);
 
-    Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId);
+    Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType);
 }

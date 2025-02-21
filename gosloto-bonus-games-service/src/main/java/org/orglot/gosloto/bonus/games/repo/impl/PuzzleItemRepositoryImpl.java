@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Objects;
+
 @Slf4j
 @Repository
 @AllArgsConstructor
@@ -41,10 +43,17 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @return элементы пазла или empty
    */
   @Override
-  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId) {
-    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER)
-        .bind("user_id", userId)
-        .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
+  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType) {
+    var sql = (Objects.nonNull(rarityType)) ?
+        PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY :
+        PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY;
+
+    var e = databaseClient.sql(sql)
+        .bind("user_id", userId);
+    if (Objects.nonNull(rarityType)) {
+      e.bind("rarity_type", rarityType);
+    }
+    return e.map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
         .all();
   }
 

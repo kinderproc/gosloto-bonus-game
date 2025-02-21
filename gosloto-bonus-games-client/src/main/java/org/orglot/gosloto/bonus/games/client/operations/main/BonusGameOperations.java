@@ -29,7 +29,7 @@ public interface BonusGameOperations {
 
     Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId);
 
-    Mono<List<BonusGameCollection>> getUserCollection(long userId);
+    Mono<List<BonusGameCollection>> getUserCollection(long userId, String rarityType);
 
     Mono<GameCompleteResult> bonusGameEnd(BonusGameEnd bonusGameEnd);
 
