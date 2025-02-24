@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.1.50.1</version>
+  <version>1.1.50.2</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
@@ -20,9 +20,9 @@
     <module>gosloto-bonus-games-grpc</module>
   </modules>
   <properties>
+    <r2dbc-pool.version>1.0.1.RELEASE</r2dbc-pool.version>
     <reactive.grpc.version>1.2.4</reactive.grpc.version>
     <lettuce.version>6.3.2.RELEASE</lettuce.version>
-    <r2dbc-pool.version>1.0.1.RELEASE</r2dbc-pool.version>
   </properties>
   <dependencyManagement>
     <dependencies>
