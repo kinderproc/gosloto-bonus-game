@@ -157,7 +157,8 @@ public class RewardService {
   }
 
   private Flux<Reward> applyCurrencyReward(Reward reward, Long userId) {
-    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(), reward.getValue())
+    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(),
+            reward.getValue(), null)
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
