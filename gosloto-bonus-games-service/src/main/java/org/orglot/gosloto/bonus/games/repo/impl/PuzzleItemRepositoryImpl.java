@@ -44,18 +44,15 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    */
   @Override
   public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType) {
-
-    var sql = (Objects.nonNull(rarityType)) ?
-        PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY :
-        PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY;
     if (Objects.nonNull(rarityType)) {
-      return databaseClient.sql(sql)
+      return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY)
           .bind("user_id", userId)
           .bind("rarity_type", rarityType)
           .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
           .all();
     }
-    return databaseClient.sql(sql)
+
+    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY)
         .bind("user_id", userId)
         .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
         .all();
