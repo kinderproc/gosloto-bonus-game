@@ -5,7 +5,6 @@ import reactor.core.publisher.Flux;
 
 public interface RarityRepository {
 
-  Flux<Rarity> findAllDisplayTrue();
+  Flux<Rarity> findAllByDisplay(Boolean display);
 
-  Flux<Rarity> findAll();
 }

@@ -6,11 +6,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.RarityService;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
-import org.orglot.gosloto.reward.grpc.DictionaryItem;
+import org.orglot.gosloto.reward.grpc.RarityGrpc;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcPuzzleCollectionServiceGrpc;
 import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 import org.springframework.stereotype.Component;
@@ -35,14 +36,6 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
   }
 
   @Override
-  public Flux<DictionaryItem> getRaritiesDictionary(Empty request) {
-    return rarityService.findAllDisplayTrue()
-        .map(GrpcMapper::toRarityGrpc)
-        .onErrorResume(ex ->
-            Mono.error(new ApiGrpcBonusGameException(ex, PuzzleCollectionApi.class.getName(), "getRaritiesDictionary")));
-  }
-
-  @Override
   public Flux<UserPuzzleWithCollectedCountGrpc> getUserCollectionGroupingByType(Int64Value request) {
     return puzzleCollectionService.getUserCollectionGroupingByType(request.getValue())
         .map(GrpcMapper::toUserPuzzleWithCollectedCountGrpc)
@@ -51,8 +44,8 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
   }
 
   @Override
-  public Flux<DictionaryItem> getRaritiesDictionaryFull(Empty request) {
-    return rarityService.findAll()
+  public Flux<RarityGrpc> getRarities(NullableBoolean request) {
+    return rarityService.findAllByDisplay(request.hasValue() ? request.getValue() : null)
         .map(GrpcMapper::toRarityGrpc)
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleCollectionApi.class.getName(), "getRaritiesDictionaryFull")));

@@ -15,15 +15,10 @@ public class RarityService {
 
   private final RarityRepository rarityRepository;
 
-  public Flux<Rarity> findAllDisplayTrue() {
-    return rarityRepository.findAllDisplayTrue()
+  public Flux<Rarity> findAllByDisplay(Boolean display) {
+    return rarityRepository.findAllByDisplay(display)
         .onErrorResume(e ->
-            Mono.error(new RuntimeException(String.format("Error when find rarities %s", e.getMessage()))));
+            Mono.error(new RuntimeException(String.format("Error when find rarities %s %s", display, e.getMessage()))));
   }
 
-  public Flux<Rarity> findAll() {
-    return rarityRepository.findAll()
-        .onErrorResume(e ->
-            Mono.error(new RuntimeException(String.format("Error when find all rarities %s", e.getMessage()))));
-  }
 }

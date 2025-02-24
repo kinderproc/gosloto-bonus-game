@@ -47,7 +47,7 @@ import org.orglot.gosloto.bonus.games.model.Rarity;
 import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.orglot.gosloto.reward.grpc.CollectedCountsByRaritiesGrpc;
-import org.orglot.gosloto.reward.grpc.DictionaryItem;
+import org.orglot.gosloto.reward.grpc.RarityGrpc;
 import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 import org.springframework.util.CollectionUtils;
 
@@ -239,7 +239,7 @@ public class GrpcMapper {
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
         return rewards.stream()
-                .map(reward -> toRewardGrpc(reward))
+                .map(GrpcMapper::toRewardGrpc)
                 .collect(Collectors.toList());
     }
 
@@ -359,9 +359,9 @@ public class GrpcMapper {
             .build();
     }
 
-    public static DictionaryItem toRarityGrpc(Rarity rarity) {
-        return DictionaryItem.newBuilder()
-            .setKey(rarity.getType())
+    public static RarityGrpc toRarityGrpc(Rarity rarity) {
+        return RarityGrpc.newBuilder()
+            .setName(rarity.getType())
             .setTitle(rarity.getTitle())
             .setOrder(rarity.getId())
             .build();

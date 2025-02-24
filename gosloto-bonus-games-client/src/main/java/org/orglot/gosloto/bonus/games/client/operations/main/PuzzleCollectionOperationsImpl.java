@@ -1,16 +1,19 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
-import com.google.protobuf.Empty;
 import com.google.protobuf.Int64Value;
+import com.google.protobuf.NullValue;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
-import org.orglot.bonus.games.model.response.DictionaryItem;
+import org.orglot.bonus.games.model.response.Rarity;
 import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcPuzzleCollectionServiceGrpc;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.Objects;
 
 @Slf4j
 public class PuzzleCollectionOperationsImpl implements PuzzleCollectionOperations {
@@ -32,15 +35,11 @@ public class PuzzleCollectionOperationsImpl implements PuzzleCollectionOperation
   }
 
   @Override
-  public Flux<DictionaryItem> getRaritiesDictionary() {
-    return puzzleCollectionService.getRaritiesDictionary(Empty.getDefaultInstance())
-        .map(item -> new DictionaryItem(item.getKey(), item.getTitle(), item.getOrder()));
-  }
-
-  @Override
-  public Flux<DictionaryItem> getRaritiesDictionaryFull() {
-    return puzzleCollectionService.getRaritiesDictionaryFull(Empty.getDefaultInstance())
-        .map(item -> new DictionaryItem(item.getKey(), item.getTitle(), item.getOrder()));
+  public Flux<Rarity> getRaritiesByDisplay(Boolean display) {
+    return puzzleCollectionService.getRarities(Objects.nonNull(display) ?
+            NullableBoolean.newBuilder().setValue(display).build() :
+            NullableBoolean.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .map(item -> new Rarity(item.getName(), item.getTitle(), item.getOrder()));
   }
 
   @Override

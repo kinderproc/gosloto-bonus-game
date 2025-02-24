@@ -9,6 +9,8 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 
+import java.util.Objects;
+
 @Repository
 @AllArgsConstructor
 public class RarityRepositoryImpl implements RarityRepository {
@@ -16,16 +18,20 @@ public class RarityRepositoryImpl implements RarityRepository {
   private final DatabaseClient databaseClient;
 
   @Override
-  public Flux<Rarity> findAllDisplayTrue() {
-    return databaseClient.sql(RarityRepositorySql.FIND_ALL_DISPLAY_TRUE)
+  public Flux<Rarity> findAllByDisplay(Boolean display) {
+    if (Objects.isNull(display)) {
+      return findAll();
+    }
+    return databaseClient.sql(RarityRepositorySql.FIND_ALL_BY_DISPLAY)
+        .bind("display", display)
         .map(RarityRowMapper.MAPPING_FUNCTION)
         .all();
   }
 
-  @Override
-  public Flux<Rarity> findAll() {
+  private Flux<Rarity> findAll() {
     return databaseClient.sql(RarityRepositorySql.FIND_ALL)
         .map(RarityRowMapper.MAPPING_FUNCTION)
         .all();
   }
+
 }

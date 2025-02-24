@@ -6,6 +6,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/wrappers.proto";
+import "gosloto-games-model.proto";
 
 message CollectPuzzleAndRefillBonusRequestGrpc {
   int64 userId = 1;
@@ -13,8 +14,8 @@ message CollectPuzzleAndRefillBonusRequestGrpc {
   string mobile = 3;
 }
 
-message DictionaryItem {
-  string key = 1;
+message RarityGrpc {
+  string name = 1;
   string title = 2;
   int64 order = 3;
 }
@@ -33,7 +34,6 @@ message CollectedCountsByRaritiesGrpc {
 
 service GrpcPuzzleCollectionService {
   rpc collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc) returns (google.protobuf.Empty);
-  rpc getRaritiesDictionary(google.protobuf.Empty) returns (stream DictionaryItem);
   rpc getUserCollectionGroupingByType(google.protobuf.Int64Value) returns (stream UserPuzzleWithCollectedCountGrpc);
-  rpc getRaritiesDictionaryFull(google.protobuf.Empty) returns (stream DictionaryItem);
+  rpc getRarities(NullableBoolean) returns (stream RarityGrpc);
 }

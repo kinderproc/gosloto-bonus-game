@@ -8,11 +8,11 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public class DictionaryItem {
+public class Rarity {
   /**
    * Ключ
    */
-  private String key;
+  private String name;
   /**
    * Наименование
    */
