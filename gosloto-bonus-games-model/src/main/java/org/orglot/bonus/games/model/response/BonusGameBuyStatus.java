@@ -50,7 +50,4 @@ public class BonusGameBuyStatus {
         return new BonusGameBuyStatus(message);
     }
 
-    public static BonusGameBuyStatus ok() {
-        return new BonusGameBuyStatus(PurchaseStatus.SUCCESS);
-    }
 }

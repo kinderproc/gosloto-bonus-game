@@ -1,11 +1,13 @@
 package org.orglot.bonus.games.model.response;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Тип приза, который может выиграть пользователь
  */
+@AllArgsConstructor
 @RequiredArgsConstructor
 @Getter
 public enum PrizeType {
@@ -16,7 +18,39 @@ public enum PrizeType {
     /**
      * Элемент пазла
      */
-    RANDOM_PUZZLE_ITEM_NOT_USED,
+    RANDOM_PUZZLE_ITEM_NOT_USED("Фрагмент пазла №%s \"%s\""),
+    /**
+     * Кастомная валюта
+     */
+    CURRENCY,
+    /**
+     * Рамки и аватарки
+     */
+    PROFILE_ELEMENTS,
+    /**
+     * Игрушки
+     */
+    TOYS,
+    /**
+     * Гирлянды
+     */
+    GARLAND,
+    /**
+     * Навершие
+     */
+    TOPPER,
+    /**
+     * Подароки
+     */
+    GIFT,
+    /**
+     * Окружение для елки
+     */
+    ENVIRONMENT,
+    /**
+     * Физические награды
+     */
+    PHYSICAL,
     /**
      * Попытка сыграть в призовую игру
      */
@@ -24,5 +58,11 @@ public enum PrizeType {
     /**
      * Без выигрыша
      */
-    EMPTY
+    EMPTY;
+
+    /**
+     * Описание награды
+     */
+    private String description;
+
 }

@@ -16,7 +16,7 @@ public interface ReactiveBonusGameService {
 
     Flux<GameTypeResponseGrpc> getAvailableBonusGames();
 
-    Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, long userId);
+    Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, Long userId);
 
     Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy);
 

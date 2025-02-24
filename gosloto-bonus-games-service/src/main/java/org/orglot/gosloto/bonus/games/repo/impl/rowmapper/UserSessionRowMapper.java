@@ -1,43 +1,53 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.springframework.jdbc.core.RowMapper;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 @Slf4j
-public class UserSessionRowMapper implements RowMapper<UserSession> {
+public class UserSessionRowMapper {
+
+    public static final BiFunction<Row, RowMetadata, UserSession> MAPPING_FUNCTION = (row, rowMetaData) -> UserSession.builder()
+        .uuid(row.get("uuid", UUID.class))
+        .userId(row.get("user_id", Long.class))
+        .gameType(row.get("game_type", String.class))
+        .sessionState(getSessionState(row.get("session_state", String.class)))
+        .createDate(row.get("create_date", Instant.class))
+        .updateDate(row.get("update_date", Instant.class))
+        .bet(row.get("bet", String.class))
+        .lastPrize(row.get("last_prize", Integer.class))
+        .prize(getPrizeList(row.get("prize", String.class)))
+        .build();
 
     private static final String REGEX_ARRAY_FORMAT = "[\\[,\\]]+";
 
-    @Override
-    public UserSession mapRow(ResultSet rs, int rowNum) throws SQLException {
-        UserSession us = new UserSession();
-        us.setUuid(UUID.fromString(rs.getString("uuid")));
-        us.setUserId(rs.getLong("user_id"));
-        us.setGameType(rs.getString("game_type"));
-        us.setSessionState(SessionState.valueOf(rs.getString("session_state")));
-        us.setPuzzleItemId(rs.getString("puzzle_item_id"));
-        us.setCreateDate(rs.getTimestamp("create_date"));
-        us.setUpdateDate(rs.getTimestamp("update_date"));
-        us.setBet(rs.getString("bet"));
-        us.setLastPrize(rs.getInt("last_prize"));
-        String prize = rs.getString("prize");
-        if (!rs.wasNull()) {
-            List<Integer> values = new ArrayList<>();
-            prize = prize.replaceAll(REGEX_ARRAY_FORMAT, "");
-            String[] prizes = prize.split("\\s+");
-            for (String s : prizes) {
-                values.add(Integer.valueOf(s));
-            }
-            us.setPrize(values);
+    private static List<Integer> getPrizeList(String prize) {
+        if (Objects.isNull(prize)) {
+            return null;
         }
-        return us;
+        List<Integer> values = new ArrayList<>();
+        prize = prize.replaceAll(REGEX_ARRAY_FORMAT, "");
+        var prizes = prize.split("\\s+");
+        for (String s : prizes) {
+            values.add(Integer.valueOf(s));
+        }
+        return values;
+    }
+
+    private static SessionState getSessionState(String sessionState) {
+        return Optional.ofNullable(sessionState)
+            .filter(s -> SessionState.getStringValues().contains(s))
+            .map(SessionState::valueOf)
+            .orElse(null);
     }
 }

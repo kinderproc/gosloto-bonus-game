@@ -19,9 +19,9 @@ import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
-import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
@@ -33,7 +33,7 @@ import java.util.UUID;
 public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameServiceImplBase {
 
     private final ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
-    private final BonusGameCollectionService bonusGameCollectionService;
+    private final PuzzleCollectionService puzzleCollectionService;
 
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
@@ -48,7 +48,8 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Override
     public Mono<BonusGameConfigOrLastSessionResponse> getBonusGameConfig(GetBonusGameConfigRequest request) {
-        return reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(request.getGameType(), request.getUserId())
+        return reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(request.getGameType(), request.getUserId().hasValue() ?
+                request.getUserId().getValue() : null)
                 .map(GrpcMapper::toBonusGameConfigOrUserSessionResponse)
                 .switchIfEmpty(Mono.just(BonusGameConfigOrLastSessionResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getBonusGameConfig")))
@@ -107,7 +108,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Override
     public Mono<GetUserCollectionResponse> getUserCollection(GetUserCollectionRequest request) {
-        return bonusGameCollectionService.getUserCollection(request.getUserId())
+        return puzzleCollectionService.getUserCollection(request.getUserId())
                 .map(GrpcMapper::toGetUserCollectionResponse)
                 .switchIfEmpty(Mono.just(GetUserCollectionResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getUserCollection")))

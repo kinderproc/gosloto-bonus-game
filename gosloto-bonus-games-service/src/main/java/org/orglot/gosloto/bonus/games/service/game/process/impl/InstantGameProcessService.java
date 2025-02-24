@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -24,8 +25,10 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
+import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
@@ -36,13 +39,12 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final RewardService rewardService;
-    private final DefaultBuyService defaultBuyService;
     private final BonusGameSettingsService bonusGameSettingsService;
+    private final DefaultBuyService defaultBuyService;
 
-    @Override
-    public boolean supportedGame(BonusGameType game) {
-      return BonusGameSpecType.INSTANT.equals(bonusGameSettingsService.getSpecType(game));
-    }
+  public boolean supportedGame(BonusGameType game) {
+    return BonusGameSpecType.INSTANT.equals(bonusGameSettingsService.getSpecType(game));
+  }
 
     @Override
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -70,7 +72,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     var reward = rewardService.getAndApplyRewards(userSession, mobile);
                     if (prizeSum > 0) {
                         return Mono.fromCallable(() ->
-                                        purchaseService.refillBonus(prizeSum, session.getGameType(), mobile, userSession.getUuid()))
+                                        purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                                            userSession.getUuid(), null, null, session.getGameType()))
                                 .filter(refillSuccess -> refillSuccess)
                                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                                 .doOnNext(endUserSession ->
@@ -102,7 +105,8 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
                     }
                 })
                 .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                        .totalPrize(Objects.isNull(userSession.getPrize()) ? NO_WIN :
+                                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
                         .status(PlayStatusResponse.SUCCESS)
                         .build())
                 )

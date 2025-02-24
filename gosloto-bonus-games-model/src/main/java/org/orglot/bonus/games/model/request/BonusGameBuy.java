@@ -26,11 +26,6 @@ public class BonusGameBuy {
      */
     private String gameType;
     /**
-     * Идентификатор номинала
-     */
-    @Deprecated
-    private Long nominalID;
-    /**
      * Режим игры
      */
     private Integer mode;

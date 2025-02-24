@@ -1,61 +1,49 @@
 package org.orglot.gosloto.bonus.service;
 
 import org.gosloto.promo.PromoWalletGrpcClient;
-import org.gosloto.ticket.client.TicketServiceClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
-import org.orglot.gosloto.app.model.shop.games.instant.request.InstantPlayRequestRepoitory;
-import org.orglot.gosloto.app.model.shop.games.instant.request.mq.InstantPlayPublisher;
-import org.orglot.gosloto.app.model.shop.games.instant.transfer.mq.TransferBonusGamePrizePublisher;
-import org.orglot.gosloto.app.model.utils.SiteSettings;
 import org.orglot.gosloto.bonus.client.BonusServiceClient;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.model.Mode;
-import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.SessionState;
-import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.properties.AppProperties;
-import org.orglot.gosloto.bonus.games.properties.PrizeCalculationProperties;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
+import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
-import org.orglot.gosloto.bonus.games.service.BonusGameCollectionService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ModeGameConfigService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
-import org.orglot.gosloto.bonus.games.service.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.components.log.LogRepository;
-import org.orglot.gosloto.model.invoice.repository.InvoiceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@EnableConfigurationProperties(value = {PrizeCalculationProperties.class, AppProperties.class})
-@SpringBootTest(classes = {BonusGameCollectionService.class, ReactiveBonusGameServiceImpl.class, PuzzleItemService.class,
-        PrizeCalculationProperties.class, UserSessionService.class, PurchaseService.class, PrizeService.class,
-        ModeGameConfigService.class, BonusGameSettingsService.class, PromoWalletGrpcClient.class})
+@SpringBootTest(classes = {PuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class,
+    UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
+    RefreshBeanConfiguration.RandomConfigsBean.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
-    BonusGameCollectionService bonusGameCollectionService;
+    PuzzleCollectionService puzzleCollectionService;
     @Autowired
     ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     @Autowired
@@ -63,12 +51,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
     PrizeService prizeService;
     @Autowired
-    PrizeCalculationProperties prizeCalculationProperties;
-    @Autowired
     ModeGameConfigService modeGameConfigService;
-
-    @MockBean
-    PromoWalletGrpcClient promoWalletGrpcClient;
     @MockBean
     BonusGameSettingsService bonusGameSettingsService;
     @MockBean
@@ -78,17 +61,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @MockBean
     UsersSessionsRepository usersSessionsRepository;
     @MockBean
-    SiteSettings siteSettings;
-    @MockBean
-    InstantPlayRequestRepoitory instantPlayRequestRepoitory;
-    @MockBean
-    InstantPlayPublisher instantPlayPublisher;
-    @MockBean
-    TicketServiceClient ticketServiceClient;
-    @MockBean
-    TransferBonusGamePrizePublisher transferBonusGamePrizePublisher;
-    @MockBean
-    InvoiceRepository invoiceRepository;
+    UsersPuzzleRepository usersPuzzleRepository;
     @MockBean
     LogRepository logRepository;
     @MockBean
@@ -96,22 +69,19 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
     @Test
     public void getUserCollectionTest() {
-        Mockito.when(puzzleRepository.findAll())
-                .thenReturn(Mono.just(List.of(
-                        new Puzzle(2L, BonusGameType.SWEETS_CARNIVAL, "url2"),
-                        new Puzzle(1L, BonusGameType.SWEETS_CARNIVAL, "url1"),
-                        new Puzzle(3L, BonusGameType.SWEETS_CARNIVAL, "url3"),
-                        new Puzzle(4L, BonusGameType.SWEETS_CARNIVAL, "url4"))));
+        Mockito.when(puzzleItemRepository.findAllEnrichUser(Mockito.anyLong()))
+                .thenReturn(Flux.fromIterable(List.of(new PuzzleItemWithSessionCreateDate(3L, "itemUrl3", 1,
+                    2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
+                        "1", 1, 1, false, Instant.now()),
+                    new PuzzleItemWithSessionCreateDate(2L, "itemUrl1", 1,
+                        2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
+                        "1", 1, 1, false, Instant.now()),
+                    new PuzzleItemWithSessionCreateDate(1L, "itemUrl2", 2,
+                        2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
+                        "1", 1, 1, false, Instant.now())
+                       )));
 
-        Mockito.when(puzzleItemRepository.findAllByUserCompleted(Mockito.anyLong()))
-                .thenReturn(Mono.just(List.of(new PuzzleItemWithSessionCreateDate("3_1", 3L, "itemUrl3",
-                                new java.sql.Date(new Date().getTime())),
-                        new PuzzleItemWithSessionCreateDate("2_1", 2L, "itemUrl1",
-                                new java.sql.Date(new Date().getTime())),
-                        new PuzzleItemWithSessionCreateDate("2_2", 2L, "itemUrl2",
-                                new java.sql.Date(new Date().getTime())))));
-
-        var collection = bonusGameCollectionService.getUserCollection(1L).block();
+        var collection = puzzleCollectionService.getUserCollection(1L).block();
         assertEquals(BonusGameType.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
@@ -153,14 +123,6 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
         var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
 
         assertEquals(gameConfig.getModes(), result.getGameConfig().getModes());
-    }
-
-    @Test
-    public void prizeCalculationProperties_hasIntervalEnd() {
-        prizeCalculationProperties.getConfigs().forEach(config -> {
-            List<Range> ranges = config.getRanges().stream().sorted(Comparator.comparing(Range::getIntervalBegin)).toList();
-            ranges.forEach(range -> assertNotNull(range.getIntervalBegin()));
-        });
     }
 
 }

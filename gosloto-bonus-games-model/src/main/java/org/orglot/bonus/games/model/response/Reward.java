@@ -3,12 +3,15 @@ package org.orglot.bonus.games.model.response;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.orglot.bonus.games.model.PrizeSubType;
 
 /**
  * Дополнительная награда
  */
 @Data
 @Builder
+@NoArgsConstructor
 @AllArgsConstructor
 public class Reward {
     /**
@@ -18,7 +21,7 @@ public class Reward {
     /**
      * идентификатор награды
      */
-    private String id;
+    private Long id;
     /**
      * ссылка на картинку награды
      */
@@ -27,4 +30,12 @@ public class Reward {
      * ценность награды (необязательное поле)
      */
     private Integer value;
+    /**
+     * Подтип
+     */
+    private PrizeSubType prizeSubType;
+    /**
+     * описание
+     */
+    private String description;
 }

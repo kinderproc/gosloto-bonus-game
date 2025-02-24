@@ -1,26 +1,26 @@
 package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.Puzzle;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.Map;
+import java.util.function.BiFunction;
 
-public class PuzzleRowMapper implements RowMapper<Puzzle> {
-    @Override
-    public Puzzle mapRow(ResultSet rs, int rowNum) throws SQLException {
-        Puzzle puzzle = new Puzzle();
-        puzzle.setId(rs.getLong("id"));
-        puzzle.setGameType(BonusGameType.valueOf(rs.getString("game_type")));
-        puzzle.setUrl(rs.getString("url"));
-        return puzzle;
-    }
+public class PuzzleRowMapper {
 
-    public static SqlParameterSource toSqlParameterSource(Puzzle puzzle) {
-        return new MapSqlParameterSource(Map.of("game_type", puzzle.getGameType().name(), "url", puzzle.getUrl()));
-    }
+    public static final BiFunction<Row, RowMetadata, Puzzle> MAPPING_FUNCTION = (row, rowMetaData) ->
+        Puzzle.builder()
+            .id(row.get("id", Long.class))
+            .gameType(BonusGameType.valueOf(row.get("game_type", String.class)))
+            .url(row.get("url", String.class))
+            .name(row.get("name", String.class))
+            .url(row.get("url", String.class))
+            .rarity(row.get("rarity", String.class))
+            .type(row.get("type", String.class))
+            .prize(row.get("prize", Integer.class))
+            .collected(row.get("collected_count", Integer.class))
+            .status(row.get("collected", Boolean.class))
+            .build();
+
 }

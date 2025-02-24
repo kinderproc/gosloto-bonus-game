@@ -4,6 +4,10 @@ import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperations;
 import org.orglot.gosloto.bonus.games.client.operations.main.BonusGameOperationsImpl;
+import org.orglot.gosloto.bonus.games.client.operations.main.PuzzleCollectionOperations;
+import org.orglot.gosloto.bonus.games.client.operations.main.PuzzleCollectionOperationsImpl;
+import org.orglot.gosloto.bonus.games.client.operations.main.RewardOperations;
+import org.orglot.gosloto.bonus.games.client.operations.main.RewardOperationsImpl;
 import org.orglot.gosloto.grpc.starter.client.GrpcClient;
 
 import java.util.Objects;
@@ -12,6 +16,8 @@ import java.util.Objects;
 public class BonusGameClientImpl implements BonusGameClient {
 
     private BonusGameOperations bonusGameOperations;
+    private RewardOperations rewardOperations;
+    private PuzzleCollectionOperations puzzleCollectionOperations;
     private GrpcClient grpcClient;
 
     public BonusGameClientImpl(GrpcClient grpcClient) {
@@ -19,6 +25,8 @@ public class BonusGameClientImpl implements BonusGameClient {
             this.grpcClient = grpcClient;
             ManagedChannel grpcChannel = grpcClient.getChannel();
             this.bonusGameOperations = new BonusGameOperationsImpl(grpcChannel);
+            this.rewardOperations = new RewardOperationsImpl(grpcChannel);
+            this.puzzleCollectionOperations = new PuzzleCollectionOperationsImpl(grpcChannel);
         } catch (Exception exception) {
             log.error("Error while eager bonus game grpc connection ", exception);
         }
@@ -30,6 +38,22 @@ public class BonusGameClientImpl implements BonusGameClient {
             this.bonusGameOperations = new BonusGameOperationsImpl(grpcClient.getChannel());
         }
         return this.bonusGameOperations;
+    }
+
+    @Override
+    public RewardOperations rewardOperations() {
+        if (Objects.isNull(this.rewardOperations)) {
+            this.rewardOperations = new RewardOperationsImpl(grpcClient.getChannel());
+        }
+        return this.rewardOperations;
+    }
+
+    @Override
+    public PuzzleCollectionOperations puzzleCollectionOperations() {
+        if (Objects.isNull(this.puzzleCollectionOperations)) {
+            this.puzzleCollectionOperations = new PuzzleCollectionOperationsImpl(grpcClient.getChannel());
+        }
+        return this.puzzleCollectionOperations;
     }
 
 }

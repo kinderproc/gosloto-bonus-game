@@ -5,6 +5,8 @@ import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -14,6 +16,7 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
@@ -29,23 +32,26 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
-import org.orglot.gosloto.bonus.games.grpc.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
-import org.orglot.gosloto.bonus.games.grpc.RewardGrpc;
-import org.orglot.gosloto.bonus.games.grpc.RewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableIntegerList;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
+import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
+import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.springframework.util.CollectionUtils;
 
-import java.sql.Date;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -94,6 +100,16 @@ public class GrpcMapper {
         ).build();
     }
 
+    public static List<Integer> toIntegerList(NullableIntegerList integerList) {
+        if (!integerList.hasData()) {
+            return Collections.emptyList();
+        }
+        return integerList.getData().getDataList().stream()
+            .map(nullableInteger -> nullableInteger.hasValue() ? nullableInteger.getValue() : null)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toList());
+    }
+
     public static org.orglot.gosloto.bonus.games.grpc.NullableGameConfig toGameConfig(ModeTypeGameConfig gameConfig) {
         return org.orglot.gosloto.bonus.games.grpc.NullableGameConfig.newBuilder()
                 .setValue(GameConfig.newBuilder()
@@ -130,7 +146,6 @@ public class GrpcMapper {
                 .mode(request.getMode().hasValue() ? request.getMode().getValue() : null)
                 .price(request.getPrice().hasValue() ? request.getPrice().getValue() : null)
                 .userId(request.getUserId())
-                .nominalID(request.getNominalID().hasValue() ? request.getNominalID().getValue() : null)
                 .mobile(request.getMobile())
                 .build();
     }
@@ -219,49 +234,34 @@ public class GrpcMapper {
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
         return rewards.stream()
-                .map(reward -> {
-                    var r = RewardGrpc.newBuilder();
-                    if (Objects.nonNull(reward.getId())) {
-                        r.setId(NullableString.newBuilder().setValue(reward.getId()).build());
-                    } else {
-                        r.setId(NullableString.getDefaultInstance());
-                    }
-                    if (Objects.nonNull(reward.getUrl())) {
-                        r.setUrl(NullableString.newBuilder().setValue(reward.getUrl()).build());
-                    } else {
-                        r.setUrl(NullableString.getDefaultInstance());
-                    }
-                    if (Objects.nonNull(reward.getValue())) {
-                        r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
-                    } else {
-                        r.setValue(NullableInt.getDefaultInstance());
-                    }
-                    return r.build();
-                })
+                .map(reward -> toRewardGrpc(reward))
                 .collect(Collectors.toList());
     }
 
     public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {
-        var list = collection.stream()
+        List<GetUserCollectionElement> list = collection.stream()
                 .map(element -> GetUserCollectionElement.newBuilder()
                         .setGameType(element.getGameType())
                         .setPuzzleID(element.getPuzzleID())
                         .setCreateDate(dateToTimestamp(element.getCreateDate()))
                         .setPuzzleURL(element.getPuzzleURL())
+                        .setRarity(element.getRarity())
+                        .setPrize(element.getPrize())
+                        .setName(element.getName())
+                        .setType(element.getType())
+                        .setCollected(element.getCollected())
+                        .setStatus(element.getStatus())
                         .addAllPuzzleItems(toPuzzleItems(element.getPuzzleItems()))
                         .build())
                 .collect(Collectors.toList());
         return GetUserCollectionResponse.newBuilder().addAllGetUserCollectionElements(list).build();
     }
 
-    public static Timestamp dateToTimestamp(Date date) {
+    public static Timestamp dateToTimestamp(Instant date) {
         if (Objects.isNull(date)) {
             return Timestamp.getDefaultInstance();
         }
-        long milliseconds = date.getTime();
-        long seconds = milliseconds / 1000;
-        int nanos = (int) ((milliseconds % 1000) * 1000000);
-        return Timestamp.newBuilder().setSeconds(seconds).setNanos(nanos).build();
+        return Timestamp.newBuilder().setSeconds(date.getEpochSecond()).setNanos(date.getNano()).build();
     }
 
     public static List<BonusGameCollectionItem> toPuzzleItems(List<org.orglot.bonus.games.model.response.BonusGameCollectionItem> items) {
@@ -269,7 +269,8 @@ public class GrpcMapper {
             return Collections.emptyList();
         }
         return items.stream()
-                .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl()).build())
+                .map(item -> BonusGameCollectionItem.newBuilder().setId(item.getId()).setUrl(item.getUrl())
+                        .setPuzzleItemId(item.getPuzzleItemId()).build())
                 .collect(Collectors.toList());
     }
 
@@ -284,4 +285,72 @@ public class GrpcMapper {
         return bonusGameTransferStatusGrpc.build();
     }
 
+    public static RewardsGrpc toRewardsGrpc(List<Reward> rewards) {
+        return RewardsGrpc.newBuilder().addAllReward(toRewardGrpcList(rewards)).build();
+    }
+
+    public static RewardGrpc toRewardGrpc(Reward reward) {
+        var r = RewardGrpc.newBuilder();
+        if (Objects.nonNull(reward.getId())) {
+            r.setId(NullableLong.newBuilder().setValue(reward.getId()).build());
+        } else {
+            r.setId(NullableLong.getDefaultInstance());
+        }
+        if (Objects.nonNull(reward.getUrl())) {
+            r.setUrl(NullableString.newBuilder().setValue(reward.getUrl()).build());
+        } else {
+            r.setUrl(NullableString.getDefaultInstance());
+        }
+        if (Objects.nonNull(reward.getValue())) {
+            r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
+        } else {
+            r.setValue(NullableInt.getDefaultInstance());
+        }
+        if (Objects.nonNull(reward.getPrizeSubType())) {
+            r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType().name()).build());
+        } else {
+            r.setPrizeSubType(NullableString.getDefaultInstance());
+        }
+        if (Objects.nonNull(reward.getType())) {
+            r.setType(NullableString.newBuilder().setValue(reward.getType().name()).build());
+        } else {
+            r.setType(NullableString.getDefaultInstance());
+        }
+        if (Objects.nonNull(reward.getDescription())) {
+            r.setDescription(NullableString.newBuilder().setValue(reward.getDescription()).build());
+        } else {
+            r.setDescription(NullableString.getDefaultInstance());
+        }
+        return r.build();
+    }
+
+    public List<Reward> fromRewardsGrpc(RewardsGrpc rewardsGrpc) {
+        return rewardsGrpc.getRewardList().stream()
+            .map(rewardGrpc -> Reward.builder()
+                    .type(rewardGrpc.getType().hasValue() ? PrizeType.valueOf(rewardGrpc.getType().getValue()) : null)
+                    .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rewardGrpc.getPrizeSubType().getValue()) :
+                        null)
+                    .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
+                    .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
+                    .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
+                    .build()
+            ).toList();
+    }
+
+    public ApplyRewardUserData toApplyRewardUserData(ApplyRewardUserDataGrpc userDataGrpc) {
+        return ApplyRewardUserData.builder()
+            .userId(userDataGrpc.getUserId())
+            .mobile(userDataGrpc.getMobile().hasValue() ? userDataGrpc.getMobile().getValue() : null)
+            .bonusGameSessionUUID(userDataGrpc.getBonusGameSessionUUID().hasValue() ?
+                UUID.fromString(userDataGrpc.getBonusGameSessionUUID().getValue()) : null)
+            .refillBonusReason(userDataGrpc.getRefillBonusReason().hasValue() ?
+                userDataGrpc.getRefillBonusReason().getValue() : null)
+            .refillBonusDescription(userDataGrpc.getRefillBonusDescription().hasValue() ?
+                userDataGrpc.getRefillBonusDescription().getValue() : null)
+            .refillBonusLifeTime(userDataGrpc.getRefillBonusLifeTime().hasValue() ?
+                userDataGrpc.getRefillBonusLifeTime().getValue() : null)
+            .refillBonusLifeTimeDays(userDataGrpc.getRefillBonusLifeTimeDays().hasValue() ?
+                userDataGrpc.getRefillBonusLifeTimeDays().getValue() : null)
+            .build();
+    }
 }

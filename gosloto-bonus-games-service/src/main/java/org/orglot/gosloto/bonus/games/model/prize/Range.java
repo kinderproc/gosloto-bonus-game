@@ -8,16 +8,14 @@ import org.orglot.bonus.games.model.response.PrizeType;
  */
 @Data
 public class Range {
-
-    private static final Integer DEFAULT_COUNT = 0;
     /**
      * Начало интервала
      */
-    private Integer intervalBegin;
+    private Integer start;
     /**
      * Конец интервала
      */
-    private Integer intervalEnd;
+    private Integer end;
     /**
      * Тип приза для заданного интервала
      */
@@ -27,17 +25,11 @@ public class Range {
      */
     private Integer count;
     /**
-     * Значение для данного типа приза
+     * Подтип
      */
-    private String value;
-
-    public static Range emptyEndRange(Integer maxInterval) {
-        var emptyEndRange = new Range();
-        emptyEndRange.setIntervalBegin(null);
-        emptyEndRange.setIntervalEnd(maxInterval);
-        emptyEndRange.setPrizeType(PrizeType.EMPTY);
-        emptyEndRange.setCount(DEFAULT_COUNT);
-        emptyEndRange.setValue(null);
-        return emptyEndRange;
-    }
+    private String prizeSubType;
+    /**
+     * Идентификатор приза (например, номер элемента пазла)
+     */
+    private Long prizeId;
 }

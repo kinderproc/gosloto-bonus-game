@@ -1,42 +1,61 @@
 package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class PuzzleItemRepositorySql {
-    public static final String FIND_ALL_BY_USER_COMPLETED = """
-            select pi.*, us.create_date as session_create_date
-            from users_sessions us
-                     left join puzzle_items pi on us.puzzle_item_id = pi.puzzle_item_id
-            where us.user_id = :user_id
-              and us.session_state in (:session_state)
-            """;
 
-    public static final String SAVE = """
-            insert into puzzle_items (puzzle_item_id, puzzle_id, url) values 
-            (:puzzle_item_id, :puzzle_id, :url)
-            """;
+  public static final String SAVE = """
+      insert into puzzle_items (position, puzzle_id, url) values
+      (:position, :puzzle_id, :url)
+      """;
 
-    public static final String FIND_ALL_BY_USER_WITH_GAME_NOT_COMPLETED = """
-            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
-            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-            where p.game_type = :game_type and not exists(
-                    select se.*
-                    from users_sessions se
-                    where pi.puzzle_item_id = se.puzzle_item_id
-                      and se.user_id = :user_id)
-            order by item_count asc
-            """;
+  public static final String FIND_RANDOM_BY_USER_NOT_USED = """
+      SELECT pi.*, up.*, p."name" as puzzle_name
+      FROM "bonus-games".puzzle_items pi
+      LEFT JOIN "bonus-games".users_puzzle up
+      ON up.puzzle_id = pi.puzzle_id
+      AND up.user_id = :user_id
+      AND (up.collected = false OR up.collected IS NULL)
+      LEFT JOIN "bonus-games".puzzle p
+      ON p.id = pi.puzzle_id
+      WHERE NOT EXISTS (
+         SELECT 1
+         FROM "bonus-games".users_puzzle_items upi
+         WHERE upi.puzzle_item_id = pi.id
+         AND upi.user_id = :user_id
+      )
+      ORDER BY RANDOM()
+      LIMIT 1
+      """;
 
-    public static final String FIND_ALL_BY_USER_NOT_COMPLETED = """
-            select pi.*, count(pi.id) OVER (PARTITION BY pi.puzzle_id) as item_count
-            from puzzle_items pi left join puzzle p on pi.puzzle_id = p.id
-            where not exists(
-                    select se.*
-                    from users_sessions se
-                    where pi.puzzle_item_id = se.puzzle_item_id
-                      and se.user_id = :user_id)
-            order by item_count asc
-            """;
-
-    public static final String FIND_BY_ID = """
-            select * from puzzle_items where puzzle_item_id = :puzzle_item_id
-            """;
+  public static final String FIND_ALL_ENRICH_USER = """
+      SELECT
+        p.id AS puzzle_id,
+        p.url AS puzzle_url,
+        p.game_type AS puzzle_game_type,
+        p.name AS puzzle_name,
+        p."type" AS puzzle_type,
+        pr."type" AS puzzle_rarity,
+        p.prize AS puzzle_prize,
+        up.collected_count,
+        up.collected,
+        pi.id AS id,
+        pi.url AS url,
+        pi.position,
+        upi.create_date AS create_date
+      FROM
+          "bonus-games".puzzle_items pi
+      left JOIN
+          users_puzzle_items upi
+          ON pi.id = upi.puzzle_item_id
+          AND upi.user_id = :user_id
+      left JOIN
+          users_puzzle up
+          ON up.puzzle_id = pi.puzzle_id
+          AND up.user_id = :user_id
+      inner JOIN
+          puzzle p
+          ON p.id = pi.puzzle_id
+      inner JOIN
+          puzzle_rarities pr
+          ON p.rarity_id = pr.id
+      """;
 }

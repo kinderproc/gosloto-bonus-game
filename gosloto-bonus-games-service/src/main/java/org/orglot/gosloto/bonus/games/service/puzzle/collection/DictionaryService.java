@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service;
+package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,26 +23,26 @@ public class DictionaryService {
     private final PuzzleRepository puzzleRepository;
     private final PuzzleItemRepository puzzleItemRepository;
 
-    public Long uploadPuzzle(BonusGameType game, MultipartFile picture) {
-        UploadResponse response = filesFeignClient.upload(List.of(picture), true);
+    public Integer uploadPuzzle(BonusGameType game, MultipartFile picture) {
+        UploadResponse response = filesFeignClient.upload(List.of(picture), true, null, null);
         log.info("response = {}", response);
         VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(picture.getOriginalFilename()));
         return puzzleRepository.save(new Puzzle(game, fileInfo.getPublicLink())).block();
     }
 
     public void uploadPuzzleItems(Long puzzleId, List<MultipartFile> files) {
-        UploadResponse response = filesFeignClient.upload(files, true);
+        UploadResponse response = filesFeignClient.upload(files, true, null, null);
         log.info("files size = {}", files.size());
         for (MultipartFile file: files) {
             String fileName = file.getOriginalFilename();
             log.info("fileName = {}", fileName);
-            String puzzleItemId = puzzleId.toString().concat("_").concat(fileName.split("\\.")[0]);
+            Integer puzzleItemId = Integer.parseInt(fileName.split("\\.")[0]);
 
             VirtualFileInfo fileInfo = filesFeignClient.getFileInfo(response.getUuidMap().get(fileName));
 
             PuzzleItem item = new PuzzleItem();
             item.setPuzzleId(puzzleId);
-            item.setPuzzleItemId(puzzleItemId);
+            item.setPosition(puzzleItemId);
             item.setUrl(fileInfo.getPublicLink());
             puzzleItemRepository.save(item).subscribe();
         }

@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Date;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -19,7 +19,7 @@ public class BonusGameCollection {
     /**
      * Дата создания
      */
-    private Date createDate;
+    private Instant createDate;
     /**
      * Идентификатор пазла
      */
@@ -32,6 +32,30 @@ public class BonusGameCollection {
      * Тип игры
      */
     private String gameType;
+    /**
+     * Редкость игры
+     */
+    private String rarity;
+    /**
+     * Количество бонусов
+     */
+    private Integer prize;
+    /**
+     * Название пазла
+     */
+    private String name;
+    /**
+     * Тип пазла
+     */
+    private String type;
+    /**
+     * Количество операций по обмену пазлов на бонусы
+     */
+    private Integer collected;
+    /**
+     * Статус пазла
+     */
+    private Boolean status;
     /**
      * Список элементов пазла
      */
