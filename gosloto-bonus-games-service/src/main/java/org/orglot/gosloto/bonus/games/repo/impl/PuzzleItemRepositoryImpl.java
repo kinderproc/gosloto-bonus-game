@@ -58,20 +58,4 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         .all();
   }
 
-  /**
-   * Создание элемента пазла
-   *
-   * @param puzzleItem - элемент пазла
-   * @return количество измененных строк
-   */
-  @Override
-  public Mono<Integer> save(PuzzleItem puzzleItem) {
-    return databaseClient.sql(PuzzleItemRepositorySql.SAVE)
-        .bind("position", puzzleItem.getPosition())
-        .bind("puzzle_id", puzzleItem.getPuzzleId())
-        .bind("url", puzzleItem.getUrl())
-        .fetch()
-        .rowsUpdated();
-  }
-
 }

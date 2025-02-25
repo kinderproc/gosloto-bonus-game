@@ -2,11 +2,6 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class PuzzleItemRepositorySql {
 
-  public static final String SAVE = """
-      insert into puzzle_items (position, puzzle_id, url) values
-      (:position, :puzzle_id, :url)
-      """;
-
   public static final String FIND_RANDOM_BY_USER_NOT_USED = """
       SELECT pi.*, up.*, p."name" as puzzle_name
       FROM "bonus-games".puzzle_items pi
@@ -92,4 +87,5 @@ public final class PuzzleItemRepositorySql {
           puzzle_rarities pr
           ON p.rarity_id = pr.id
       """;
+
 }
