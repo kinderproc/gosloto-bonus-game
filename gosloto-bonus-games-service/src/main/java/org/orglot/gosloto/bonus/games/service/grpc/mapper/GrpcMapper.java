@@ -43,7 +43,12 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
+import org.orglot.gosloto.bonus.games.model.Rarity;
+import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
+import org.orglot.gosloto.reward.grpc.CollectedCountsByRaritiesGrpc;
+import org.orglot.gosloto.reward.grpc.RarityGrpc;
+import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 import org.springframework.util.CollectionUtils;
 
 import java.time.Instant;
@@ -234,7 +239,7 @@ public class GrpcMapper {
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
         return rewards.stream()
-                .map(reward -> toRewardGrpc(reward))
+                .map(GrpcMapper::toRewardGrpc)
                 .collect(Collectors.toList());
     }
 
@@ -351,6 +356,30 @@ public class GrpcMapper {
                 userDataGrpc.getRefillBonusLifeTime().getValue() : null)
             .refillBonusLifeTimeDays(userDataGrpc.getRefillBonusLifeTimeDays().hasValue() ?
                 userDataGrpc.getRefillBonusLifeTimeDays().getValue() : null)
+            .build();
+    }
+
+    public static RarityGrpc toRarityGrpc(Rarity rarity) {
+        return RarityGrpc.newBuilder()
+            .setName(rarity.getType())
+            .setTitle(rarity.getTitle())
+            .setOrder(rarity.getId())
+            .build();
+    }
+
+    public static UserPuzzleWithCollectedCountGrpc toUserPuzzleWithCollectedCountGrpc(UserPuzzleWithCollectedCount rarity) {
+        return UserPuzzleWithCollectedCountGrpc.newBuilder()
+            .setType(rarity.getType())
+            .setName(rarity.getName())
+            .setUrl(rarity.getUrl())
+            .addAllCollectedCountsByRarities(rarity.getCollectedCountsByRarities().stream()
+                .map(ccr -> CollectedCountsByRaritiesGrpc.newBuilder()
+                    .setRarity(ccr.getRarity())
+                    .setCollectedCount(ccr.getCollectedCount())
+                    .build()
+                )
+                .collect(Collectors.toList())
+            )
             .build();
     }
 }

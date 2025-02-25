@@ -7,10 +7,13 @@ import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.PuzzleKey;
+import org.orglot.gosloto.bonus.games.model.PuzzleRarityAndCollectedCount;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
+import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -32,8 +35,8 @@ public class PuzzleCollectionService {
   private final UserPuzzleService userPuzzleService;
   private final UserPuzzleItemService userPuzzleItemService;
 
-  public Mono<List<BonusGameCollection>> getUserCollection(Long userId) {
-    return puzzleItemService.findAllEnrichUser(userId)
+  public Mono<List<BonusGameCollection>> getUserCollection(Long userId, String rarityType) {
+    return puzzleItemService.findAllEnrichUser(userId, rarityType)
         .map(puzzleItems -> puzzleItems.stream()
             .collect(Collectors.groupingBy(
                 item -> new PuzzleKey(
@@ -56,6 +59,20 @@ public class PuzzleCollectionService {
                 .thenComparing(BonusGameCollection::getPuzzleID,
                     Comparator.nullsLast(Comparator.naturalOrder())))
             .collect(Collectors.toList()));
+  }
+
+  /**
+   * Список пазлов пользователя сгруппированных по типу с количеством обменов по каждому типу редкости
+   *
+   * @param userId идентификатор пользователя
+   * @return список
+   */
+  public Flux<UserPuzzleWithCollectedCount> getUserCollectionGroupingByType(Long userId) {
+    return userPuzzleService.findCollectedPuzzlesAtLeastOnceByUserId(userId)
+        .groupBy(UserPuzzleWithCollectedCount::getType)
+        .flatMap(userPuzzleTypeGroupFlux -> userPuzzleTypeGroupFlux.collectList()
+            .map(this::buildUserPuzzleWithCollectedCount)
+        );
   }
 
   public Mono<Void> collectAndRefillBonusTransactional(Long userId, Long puzzleId, String mobile) {
@@ -154,4 +171,20 @@ public class PuzzleCollectionService {
     return null;
   }
 
+  private UserPuzzleWithCollectedCount buildUserPuzzleWithCollectedCount(
+      List<UserPuzzleWithCollectedCount> userPuzzleWithCollectedCountList
+  ) {
+    return UserPuzzleWithCollectedCount.builder()
+        .url(userPuzzleWithCollectedCountList.stream().findFirst().map(UserPuzzleWithCollectedCount::getUrl).orElse(null))
+        .type(userPuzzleWithCollectedCountList.stream().findFirst().map(UserPuzzleWithCollectedCount::getType).orElse(null))
+        .name(userPuzzleWithCollectedCountList.stream().findFirst().map(UserPuzzleWithCollectedCount::getName).orElse(null))
+        .collectedCountsByRarities(userPuzzleWithCollectedCountList.stream()
+            .map(up -> PuzzleRarityAndCollectedCount.builder()
+                .rarity(up.getRarity())
+                .collectedCount(up.getCollectedCount())
+                .build())
+            .collect(Collectors.toList())
+        )
+        .build();
+  }
 }

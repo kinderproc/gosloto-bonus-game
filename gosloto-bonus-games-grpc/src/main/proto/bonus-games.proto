@@ -131,6 +131,7 @@ message GameCompleteResultGrpc {
 
 message GetUserCollectionRequest {
   int64 userId = 1;
+  NullableString rarityType = 2;
 }
 
 message GetUserCollectionResponse {

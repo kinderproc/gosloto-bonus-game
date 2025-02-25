@@ -21,6 +21,7 @@ import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import reactor.core.publisher.Mono;
 
 import java.util.Collections;
@@ -138,11 +139,18 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    * Получение списка элементов пазла, полученных пользователем
    *
    * @param userId идентификатор пользователя
+   * @param rarityType тип редкости пазла
    * @return список элементов пазлов
    */
   @Override
-  public Mono<List<BonusGameCollection>> getUserCollection(long userId) {
-    return bonusGameService.getUserCollection(GetUserCollectionRequest.newBuilder().setUserId(userId).build())
+  public Mono<List<BonusGameCollection>> getUserCollection(long userId, String rarityType) {
+    return bonusGameService.getUserCollection(GetUserCollectionRequest.newBuilder()
+            .setRarityType(Objects.nonNull(rarityType) ?
+                NullableString.newBuilder().setValue(rarityType).build() :
+                NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build()
+            )
+            .setUserId(userId)
+            .build())
         .map(GrpcMapper::toBonusGameCollectionList)
         .defaultIfEmpty(Collections.emptyList())
         .doOnError(error -> log.error("Error when getUserCollection: {}", error.getMessage()));

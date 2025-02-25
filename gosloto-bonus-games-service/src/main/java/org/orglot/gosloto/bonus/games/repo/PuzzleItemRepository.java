@@ -9,9 +9,7 @@ import reactor.core.publisher.Mono;
 @Repository
 public interface PuzzleItemRepository {
 
-    Mono<Integer> save(PuzzleItem puzzleItem);
-
     Mono<PuzzleItem> findRandomByUserNotUsed(Long userId);
 
-    Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId);
+    Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType);
 }
