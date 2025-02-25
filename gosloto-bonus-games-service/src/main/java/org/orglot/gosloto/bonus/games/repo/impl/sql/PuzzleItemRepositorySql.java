@@ -2,11 +2,6 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class PuzzleItemRepositorySql {
 
-  public static final String SAVE = """
-      insert into puzzle_items (position, puzzle_id, url) values
-      (:position, :puzzle_id, :url)
-      """;
-
   public static final String FIND_RANDOM_BY_USER_NOT_USED = """
       SELECT pi.*, up.*, p."name" as puzzle_name
       FROM "bonus-games".puzzle_items pi
@@ -25,37 +20,72 @@ public final class PuzzleItemRepositorySql {
       ORDER BY RANDOM()
       LIMIT 1
       """;
-
-  public static final String FIND_ALL_ENRICH_USER = """
+  public static final String FIND_ALL_ENRICH_USER_WITH_RARITY = """
       SELECT
-        p.id AS puzzle_id,
-        p.url AS puzzle_url,
-        p.game_type AS puzzle_game_type,
-        p.name AS puzzle_name,
-        p."type" AS puzzle_type,
-        pr."type" AS puzzle_rarity,
-        p.prize AS puzzle_prize,
-        up.collected_count,
-        up.collected,
-        pi.id AS id,
-        pi.url AS url,
-        pi.position,
-        upi.create_date AS create_date
+          p.id AS puzzle_id,
+          p.url AS puzzle_url,
+          p.game_type AS puzzle_game_type,
+          p.name AS puzzle_name,
+          p."type" AS puzzle_type,
+          pr."type" AS puzzle_rarity,
+          p.prize AS puzzle_prize,
+          up.collected_count,
+          up.collected,
+          pi.id AS id,
+          pi.url AS url,
+          pi.position,
+          upi.create_date AS create_date
       FROM
           "bonus-games".puzzle_items pi
-      left JOIN
+      LEFT JOIN
           users_puzzle_items upi
           ON pi.id = upi.puzzle_item_id
           AND upi.user_id = :user_id
-      left JOIN
+      LEFT JOIN
           users_puzzle up
           ON up.puzzle_id = pi.puzzle_id
           AND up.user_id = :user_id
-      inner JOIN
+      INNER JOIN
           puzzle p
           ON p.id = pi.puzzle_id
-      inner JOIN
+      INNER JOIN
+          puzzle_rarities pr
+          ON p.rarity_id = pr.id
+      WHERE
+          pr."type" = :rarity_type
+      """;
+
+  public static final String FIND_ALL_ENRICH_USER_WITHOUT_RARITY = """
+      SELECT
+          p.id AS puzzle_id,
+          p.url AS puzzle_url,
+          p.game_type AS puzzle_game_type,
+          p.name AS puzzle_name,
+          p."type" AS puzzle_type,
+          pr."type" AS puzzle_rarity,
+          p.prize AS puzzle_prize,
+          up.collected_count,
+          up.collected,
+          pi.id AS id,
+          pi.url AS url,
+          pi.position,
+          upi.create_date AS create_date
+      FROM
+          "bonus-games".puzzle_items pi
+      LEFT JOIN
+          users_puzzle_items upi
+          ON pi.id = upi.puzzle_item_id
+          AND upi.user_id = :user_id
+      LEFT JOIN
+          users_puzzle up
+          ON up.puzzle_id = pi.puzzle_id
+          AND up.user_id = :user_id
+      INNER JOIN
+          puzzle p
+          ON p.id = pi.puzzle_id
+      INNER JOIN
           puzzle_rarities pr
           ON p.rarity_id = pr.id
       """;
+
 }

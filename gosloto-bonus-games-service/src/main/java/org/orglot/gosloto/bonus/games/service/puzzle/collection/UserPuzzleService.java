@@ -3,8 +3,10 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
+import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -14,6 +16,13 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class UserPuzzleService {
   private final UsersPuzzleRepository usersPuzzleRepository;
+
+  protected Flux<UserPuzzleWithCollectedCount> findCollectedPuzzlesAtLeastOnceByUserId(Long userId) {
+    return usersPuzzleRepository.findCollectedAtLeastOnceByUserId(userId)
+        .onErrorResume(e ->
+            Mono.error(new RuntimeException(
+                String.format("Error when findCollectedPuzzlesAtLeastOnceByUserId %s %s", userId, e.getMessage()))));
+  }
 
   protected Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
     return usersPuzzleRepository.updateCollectedStatusFalseAndIncrementCollectedCount(userId, puzzleId)

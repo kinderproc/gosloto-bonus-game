@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Objects;
+
 @Slf4j
 @Repository
 @AllArgsConstructor
@@ -41,27 +43,19 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @return элементы пазла или empty
    */
   @Override
-  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId) {
-    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER)
+  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType) {
+    if (Objects.nonNull(rarityType)) {
+      return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY)
+          .bind("user_id", userId)
+          .bind("rarity_type", rarityType)
+          .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
+          .all();
+    }
+
+    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY)
         .bind("user_id", userId)
         .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
         .all();
-  }
-
-  /**
-   * Создание элемента пазла
-   *
-   * @param puzzleItem - элемент пазла
-   * @return количество измененных строк
-   */
-  @Override
-  public Mono<Integer> save(PuzzleItem puzzleItem) {
-    return databaseClient.sql(PuzzleItemRepositorySql.SAVE)
-        .bind("position", puzzleItem.getPosition())
-        .bind("puzzle_id", puzzleItem.getPuzzleId())
-        .bind("url", puzzleItem.getUrl())
-        .fetch()
-        .rowsUpdated();
   }
 
 }
