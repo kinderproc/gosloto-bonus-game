@@ -14,22 +14,22 @@ import java.util.UUID;
 
 public interface ReactiveBonusGameService {
 
-    Flux<GameTypeResponseGrpc> getAvailableBonusGames();
+  Flux<GameTypeResponseGrpc> getAvailableBonusGames();
 
-    Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, Long userId);
+  Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, Long userId);
 
-    Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy);
+  Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy);
 
-    Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId);
+  Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId);
 
-    Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber);
+  Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber);
 
-    Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId);
+  Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId);
 
-    Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID,
-                                               @NonNull Long userId,
-                                               Boolean isWin,
-                                               int score,
-                                               int avscore,
-                                               String mobile);
+  Mono<GameCompleteResult> completeBonusGame(@NonNull UUID sessionUUID,
+                                             @NonNull Long userId,
+                                             Boolean isWin,
+                                             int score,
+                                             int avscore,
+                                             String mobile);
 }

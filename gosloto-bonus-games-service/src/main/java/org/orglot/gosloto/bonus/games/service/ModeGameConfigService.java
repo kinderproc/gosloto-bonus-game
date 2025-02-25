@@ -18,32 +18,32 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ModeGameConfigService {
 
-    private final BonusGameSettingsService bonusGameSettingsService;
+  private final BonusGameSettingsService bonusGameSettingsService;
 
-    /**
-     * Получение конфигов по типу игры из свойств сервиса (games-config)
-     *
-     * @param game - тип игры
-     * @return ModeTypeGameConfig
-     */
-    public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game) {
-        return Mono.just(bonusGameSettingsService.getModes(game))
-                .flatMapMany(Flux::fromIterable)
-                .filter(Mode::isVisible)
-                .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getNumber(), mode.getDescription()))
-                .collectList()
-                .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
-    }
+  /**
+   * Получение конфигов по типу игры из свойств сервиса (games-config)
+   *
+   * @param game - тип игры
+   * @return ModeTypeGameConfig
+   */
+  public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game) {
+    return Mono.just(bonusGameSettingsService.getModes(game))
+        .flatMapMany(Flux::fromIterable)
+        .filter(Mode::isVisible)
+        .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getNumber(), mode.getDescription()))
+        .collectList()
+        .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
+  }
 
-    private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
-        var scale = List.of(PriceAndScaleOfMode.builder()
-                .price(price)
-                .scale(bonusGameSettingsService.getScale(game.name(), price))
-                .build());
-        return GameModeResponse.builder()
-                .description(description)
-                .modeNumber(mode)
-                .priceAndScale(scale)
-                .build();
-    }
+  private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
+    var scale = List.of(PriceAndScaleOfMode.builder()
+        .price(price)
+        .scale(bonusGameSettingsService.getScale(game.name(), price))
+        .build());
+    return GameModeResponse.builder()
+        .description(description)
+        .modeNumber(mode)
+        .priceAndScale(scale)
+        .build();
+  }
 }

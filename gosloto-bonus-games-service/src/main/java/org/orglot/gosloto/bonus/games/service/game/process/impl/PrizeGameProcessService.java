@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
@@ -80,7 +81,8 @@ public class PrizeGameProcessService implements BonusGameProcessHandler {
                     int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
                     if (prizeSum > 0) {
                       return Mono.fromCallable(() ->
-                              purchaseService.refillBonus(prizeSum, session.getGameType(), mobile, userSession.getUuid()))
+                              purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                                  userSession.getUuid(), null, null, session.getGameType()))
                           .filter(refillSuccess -> refillSuccess)
                           .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), userSession.getPrize()))
                           .doOnNext(endUserSession ->

@@ -40,11 +40,11 @@ public class DefaultBuyService {
                   BonusGameType.valueOf(gameBuy.getGameType()), SessionState.START)
               .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
               .switchIfEmpty(Mono.defer(() -> {
-                    if (needConsume) {
-                      return consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), UUID.randomUUID());
-                    }
-                    return createNewSession(null, gameBuy, gameBuy.getPrice(), UUID.randomUUID());
-                  }))
+                if (needConsume) {
+                  return consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+                }
+                return createNewSession(null, gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+              }))
               .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
         })
         .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
@@ -71,17 +71,17 @@ public class DefaultBuyService {
     var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
     var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
-    var sapTransactionId = Objects.isNull(consumePointsResponse) ? null : consumePointsResponse.getSapTransactionId();
+    var sapTransactionId = consumePointsResponse.getSapTransactionId();
 
-    if (Objects.isNull(consumePointsResponse) ||
-        Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
+    if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
-              bet, null, sapTransactionId, prize)
+              bet, sapTransactionId, prize)
           .map(uuid -> {
             logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
                 .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
             return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
-          });
+          })
+          .defaultIfEmpty(BonusGameBuyStatus.error("Error when create user session"));
     } else {
       return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
     }

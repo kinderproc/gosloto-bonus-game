@@ -21,65 +21,65 @@ import javax.validation.constraints.NotNull;
 @Service
 @RequiredArgsConstructor
 public class UserSessionService {
-    private final UsersSessionsRepository usersSessionsRepository;
+  private final UsersSessionsRepository usersSessionsRepository;
 
-    public Mono<UserSession> findByUUID(UUID uuid) {
-        return usersSessionsRepository.findByUUID(uuid);
-    }
+  public Mono<UserSession> findByUUID(UUID uuid) {
+    return usersSessionsRepository.findByUUID(uuid);
+  }
 
-    public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
-        return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
-    }
+  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
+    return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
+  }
 
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
-                                                                       @NonNull BonusGameType gameType,
-                                                                       @NonNull List<SessionState> sessionStates) {
-        if (Objects.isNull(userId)) {
-            return Mono.empty();
-        }
-        return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
-            sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
+  public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
+                                                                     @NonNull BonusGameType gameType,
+                                                                     @NonNull List<SessionState> sessionStates) {
+    if (Objects.isNull(userId)) {
+      return Mono.empty();
     }
+    return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
+        sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
+  }
 
-    public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
-                                                                    @NonNull BonusGameType gameType,
-                                                                    @NonNull SessionState sessionState) {
-        return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
-    }
+  public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
+                                                                  @NonNull BonusGameType gameType,
+                                                                  @NonNull SessionState sessionState) {
+    return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
+  }
 
-    public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,
-                                        List<Integer> prize) {
-        if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
-            Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
-            return Mono.empty();
-        }
-        return usersSessionsRepository.createUserSession(UserSession.builder()
-                .uuid(newUUID)
-                .gameType(gameType)
-                .userId(userId)
-                .bet(bet)
-                .sapTransactionId(sapTransactionId)
-                .prize(prize)
-                .build());
+  public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,
+                                      List<Integer> prize) {
+    if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
+        Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
+      return Mono.empty();
     }
+    return usersSessionsRepository.createUserSession(UserSession.builder()
+        .uuid(newUUID)
+        .gameType(gameType)
+        .userId(userId)
+        .bet(bet)
+        .sapTransactionId(sapTransactionId)
+        .prize(prize)
+        .build());
+  }
 
-    public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
-        return usersSessionsRepository.updateSessionState(uuid, sessionState);
-    }
+  public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {
+    return usersSessionsRepository.updateSessionState(uuid, sessionState);
+  }
 
-    public Mono<Boolean> playUserSession(UUID uuid) {
-        return usersSessionsRepository.updateSessionState(uuid, SessionState.IN_PROGRESS);
-    }
+  public Mono<Boolean> playUserSession(UUID uuid) {
+    return usersSessionsRepository.updateSessionState(uuid, SessionState.IN_PROGRESS);
+  }
 
-    public Mono<Boolean> playUserSession(UUID uuid, Integer prize) {
-        return usersSessionsRepository.updateLastPrize(uuid, prize);
-    }
+  public Mono<Boolean> playUserSession(UUID uuid, Integer prize) {
+    return usersSessionsRepository.updateLastPrize(uuid, prize);
+  }
 
-    public Mono<Boolean> endUserSession(UUID uuid, List<Integer> prize) {
-        return usersSessionsRepository.updatePrizeAndStateAndCompleteDateByUUID(uuid, prize, SessionState.COMPLETED);
-    }
+  public Mono<Boolean> endUserSession(UUID uuid, List<Integer> prize) {
+    return usersSessionsRepository.updatePrizeAndStateAndCompleteDateByUUID(uuid, prize, SessionState.COMPLETED);
+  }
 
-    public Mono<Boolean> endUserSession(UUID uuid) {
-        return usersSessionsRepository.updateSessionStateAndCompleteDate(uuid, SessionState.COMPLETED);
-    }
+  public Mono<Boolean> endUserSession(UUID uuid) {
+    return usersSessionsRepository.updateSessionStateAndCompleteDate(uuid, SessionState.COMPLETED);
+  }
 }

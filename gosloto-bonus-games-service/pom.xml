@@ -41,7 +41,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
-      <version>1.0.11.1</version>
+      <version>STLT-18911-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>

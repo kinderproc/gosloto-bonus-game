@@ -112,8 +112,9 @@ public class RewardService {
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Flux.just(reward);
-                case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, userSession);
-                default -> Flux.empty();
+              case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
+                  applyRewardUserData.getBonusGameSessionUUID());
+              default -> Flux.empty();
             });
   }
 
@@ -214,11 +215,11 @@ public class RewardService {
         .onErrorResume(ex -> Mono.empty());
   }
 
-    private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, UserSession userSession) {
-        return purchaseService.refillAttempt(userSession.getUserId(), reward.getValue())
-            .map(result -> reward)
-            .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
-    }
+  private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, Long userId, UUID sessionUUID) {
+    return purchaseService.refillAttempt(userId, reward.getValue(), sessionUUID)
+        .map(result -> reward)
+        .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
+  }
 
   private Range calculateRange(Integer maxInterval, List<Range> rules) {
     var randomNumber = getRandomNumber(maxInterval);
@@ -239,18 +240,33 @@ public class RewardService {
 
   private Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(Reward.builder()
-          .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
-          .value(range.getCount())
-          .build());
-      case BONUS -> Mono.just(Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build());
+      case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
+          Reward.builder()
+              .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
+              .value(range.getCount())
+              .build()
+      );
+      case BONUS -> Mono.just(
+          Reward.builder()
+              .value(range.getCount())
+              .type(PrizeType.BONUS)
+              .build()
+      );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
-      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Mono.just(Reward.builder()
-          .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
-          .value(range.getCount())
-          .type(range.getPrizeType())
-          .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
-          .build());
+      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Mono.just(
+          Reward.builder()
+              .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+              .value(range.getCount())
+              .type(range.getPrizeType())
+              .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
+              .build()
+      );
+      case ATTEMPT_AT_THE_PRIZE_GAME -> Mono.just(
+          Reward.builder()
+              .value(range.getCount())
+              .type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME)
+              .build()
+      );
       case EMPTY -> Mono.empty();
     };
   }
