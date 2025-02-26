@@ -108,7 +108,8 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Override
     public Mono<GetUserCollectionResponse> getUserCollection(GetUserCollectionRequest request) {
-        return puzzleCollectionService.getUserCollection(request.getUserId())
+        return puzzleCollectionService.getUserCollection(request.getUserId(),
+                request.getRarityType().hasValue() ? request.getRarityType().getValue() : null)
                 .map(GrpcMapper::toGetUserCollectionResponse)
                 .switchIfEmpty(Mono.just(GetUserCollectionResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getUserCollection")))

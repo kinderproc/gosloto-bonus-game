@@ -4,11 +4,13 @@ import lombok.AllArgsConstructor;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
+import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.UserPuzzleRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.UsersPuzzleRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Slf4j
@@ -54,5 +56,13 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
         .bind("user_id", userId)
         .fetch()
         .rowsUpdated();
+  }
+
+  @Override
+  public Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(Long userId) {
+    return databaseClient.sql(UsersPuzzleRepositorySql.SELECT_USER_PUZZLES_COLLECTED_AT_LEAST_ONCE)
+        .bind("user_id", userId)
+        .map(UserPuzzleRowMapper.MAPPING_FUNCTION_WITH_COLLECTED_COUNT)
+        .all();
   }
 }

@@ -69,7 +69,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
 
     @Test
     public void getUserCollectionTest() {
-        Mockito.when(puzzleItemRepository.findAllEnrichUser(Mockito.anyLong()))
+        Mockito.when(puzzleItemRepository.findAllEnrichUser(Mockito.anyLong(), Mockito.anyString()))
                 .thenReturn(Flux.fromIterable(List.of(new PuzzleItemWithSessionCreateDate(3L, "itemUrl3", 1,
                     2L, "url2", BonusGameType.SWEETS_CARNIVAL.name(), "1", "1",
                         "1", 1, 1, false, Instant.now()),
@@ -81,7 +81,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
                         "1", 1, 1, false, Instant.now())
                        )));
 
-        var collection = puzzleCollectionService.getUserCollection(1L).block();
+        var collection = puzzleCollectionService.getUserCollection(1L, null).block();
         assertEquals(BonusGameType.SWEETS_CARNIVAL.name(), collection.get(0).getGameType());
         assertEquals(4, collection.size());
         assertEquals(2, collection.get(0).getPuzzleItems().size());
