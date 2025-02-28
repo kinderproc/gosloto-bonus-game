@@ -14,7 +14,7 @@ public class UserPuzzleItemService {
   private final UsersPuzzleItemRepository usersPuzzleItemRepository;
 
   public Mono<Integer> saveUserPuzzleItem(Long userId, Long puzzleId, Long puzzleItemId) {
-    return usersPuzzleItemRepository.save(userId, puzzleId, puzzleItemId)
+    return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle item %s %s %s", userId, puzzleId, puzzleItemId))));
   }
