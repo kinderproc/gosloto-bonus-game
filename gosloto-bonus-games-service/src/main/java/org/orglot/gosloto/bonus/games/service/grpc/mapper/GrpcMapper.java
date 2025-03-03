@@ -246,7 +246,7 @@ public class GrpcMapper {
     public static GetUserCollectionResponse toGetUserCollectionResponse(List<BonusGameCollection> collection) {
         List<GetUserCollectionElement> list = collection.stream()
                 .map(element -> GetUserCollectionElement.newBuilder()
-                        .setGameType(element.getGameType())
+                        .setGameType(Objects.nonNull(element.getGameType()) ? element.getGameType() : "")
                         .setPuzzleID(element.getPuzzleID())
                         .setCreateDate(dateToTimestamp(element.getCreateDate()))
                         .setPuzzleURL(element.getPuzzleURL())
