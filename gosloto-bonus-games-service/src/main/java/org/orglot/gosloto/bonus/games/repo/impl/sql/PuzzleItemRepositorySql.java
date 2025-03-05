@@ -52,7 +52,7 @@ public final class PuzzleItemRepositorySql {
           puzzle_rarities pr
           ON p.rarity_id = pr.id
       WHERE
-          pr."type" = :rarity_type and upi.user_id is not null
+          pr."type" = :rarity_type
       """;
 
   public static final String FIND_ALL_ENRICH_USER_WITHOUT_RARITY = """
@@ -86,7 +86,6 @@ public final class PuzzleItemRepositorySql {
       INNER JOIN
           puzzle_rarities pr
           ON p.rarity_id = pr.id
-      WHERE upi.user_id is not null
       """;
 
 }
