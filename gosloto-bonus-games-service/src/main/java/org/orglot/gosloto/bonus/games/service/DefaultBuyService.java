@@ -71,9 +71,10 @@ public class DefaultBuyService {
     var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
     var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
-    var sapTransactionId = consumePointsResponse.getSapTransactionId();
+    var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
 
-    if (Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
+    if (Objects.isNull(consumePointsResponse) ||
+        Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
               bet, sapTransactionId, prize)
           .map(uuid -> {
