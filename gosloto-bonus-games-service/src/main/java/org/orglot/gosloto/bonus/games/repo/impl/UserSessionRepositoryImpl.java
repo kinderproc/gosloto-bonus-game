@@ -14,6 +14,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -89,7 +90,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("game_type", us.getGameType())
         .bind("session_state", SessionState.START.name())
         .bind("bet", us.getBet())
-        .bind("sap_transaction_id", us.getSapTransactionId())
+        .bind("sap_transaction_id", Objects.isNull(us.getSapTransactionId()) ? "" : us.getSapTransactionId())
         .bind("prize", us.getPrize().toString())
         .fetch()
         .rowsUpdated()
