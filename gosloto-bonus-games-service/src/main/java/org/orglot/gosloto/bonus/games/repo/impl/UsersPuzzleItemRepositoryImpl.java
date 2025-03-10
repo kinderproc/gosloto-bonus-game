@@ -19,7 +19,7 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   public Mono<Integer> save(Long puzzleItemId, Long puzzleId, Long userId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.SAVE)
         .bind("puzzle_item_id", puzzleItemId)
-        .bind("puzzle_id", puzzleItemId)
+        .bind("puzzle_id", puzzleId)
         .bind("user_id", userId)
         .fetch()
         .rowsUpdated();

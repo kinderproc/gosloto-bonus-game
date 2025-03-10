@@ -53,7 +53,9 @@ public class PuzzleCollectionService {
             ))
             .entrySet()
             .stream()
-            .map(entry -> buildCollection(entry.getKey(), entry.getValue()))
+            .map(entry -> buildCollection(entry.getKey(),
+                entry.getValue().stream().filter(item -> Objects.nonNull(item.getCreateDate())).toList())
+            )
             .sorted(Comparator.comparing((BonusGameCollection s) -> Objects.nonNull(s.getPuzzleItems()) ?
                     s.getPuzzleItems().size() : 0, Comparator.reverseOrder())
                 .thenComparing(BonusGameCollection::getPuzzleID,
