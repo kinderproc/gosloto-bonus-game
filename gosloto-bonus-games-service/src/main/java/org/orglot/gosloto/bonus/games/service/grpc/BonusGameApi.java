@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.grpc;
 import com.google.protobuf.Empty;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
@@ -14,6 +15,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.BonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
@@ -43,7 +45,13 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getActiveBonusGames")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
+    }
 
+    @Override
+    public Mono<BonusGamesResponse> getBonusGames(Empty request) {
+        return Mono.just(BonusGamesResponse.newBuilder()
+            .addAllGames(BonusGameType.getStringValues())
+            .build());
     }
 
     @Override

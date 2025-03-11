@@ -10,12 +10,15 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface BonusGameOperations {
+    Flux<String> getBonusGames();
+
     Mono<AvailableBonusGames> getAvailableBonusGames();
 
     Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, String gameType);

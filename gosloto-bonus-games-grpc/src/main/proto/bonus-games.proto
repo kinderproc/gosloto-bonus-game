@@ -163,8 +163,13 @@ message BonusGameTransferStatusGrpc {
   NullableString error = 2;
 }
 
+message BonusGamesResponse {
+  repeated string games = 1;
+}
+
 service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
+  rpc getBonusGames(google.protobuf.Empty) returns (BonusGamesResponse);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
