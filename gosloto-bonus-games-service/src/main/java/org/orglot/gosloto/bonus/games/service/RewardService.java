@@ -123,7 +123,7 @@ public class RewardService {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ?
         Flux.empty() :
         Flux.range(0, reward.getValue())
-            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId)
+            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId, reward.getId())
                 .flatMap(randomPuzzleItemNotUsed -> {
                   reward.setUrl(randomPuzzleItemNotUsed.getUrl());
                   reward.setId(randomPuzzleItemNotUsed.getId());
@@ -242,6 +242,8 @@ public class RewardService {
     return switch (range.getPrizeType()) {
       case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
           Reward.builder()
+              //идентификатор редкости для выборки пазла
+              .id(range.getPrizeId())
               .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
               .value(range.getCount())
               .build()

@@ -15,6 +15,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import javax.validation.constraints.NotNull;
@@ -37,7 +38,7 @@ public class DefaultBuyService {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
           return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                  BonusGameType.valueOf(gameBuy.getGameType()), SessionState.START)
+                  BonusGameType.valueOf(gameBuy.getGameType()), List.of(SessionState.START, SessionState.IN_PROGRESS))
               .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
               .switchIfEmpty(Mono.defer(() -> {
                 if (needConsume) {
