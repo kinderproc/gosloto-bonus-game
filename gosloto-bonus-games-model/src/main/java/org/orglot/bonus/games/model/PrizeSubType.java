@@ -10,6 +10,8 @@ public enum PrizeSubType {
 
   NEEDLES(PrizeType.CURRENCY),
   SNOWFLAKES(PrizeType.CURRENCY),
+  PETAL(PrizeType.CURRENCY),
+  LEAF(PrizeType.CURRENCY),
 
   AVATARS(PrizeType.PROFILE_ELEMENTS),
   FRAMES(PrizeType.PROFILE_ELEMENTS),
