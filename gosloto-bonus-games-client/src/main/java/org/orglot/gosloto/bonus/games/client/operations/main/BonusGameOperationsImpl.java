@@ -44,7 +44,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
   @Override
   public Flux<String> getBonusGames() {
     return bonusGameService.getBonusGames(Empty.getDefaultInstance())
-        .map(StringValue::toString)
+        .map(StringValue::getValue)
         .doOnError(error -> log.error("Error when getAvailableBonusGames: {}", error.getMessage()));
   }
 
