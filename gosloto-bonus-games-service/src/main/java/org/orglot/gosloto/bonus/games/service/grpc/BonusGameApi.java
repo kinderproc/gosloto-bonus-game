@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.grpc;
 
 import com.google.protobuf.Empty;
+import com.google.protobuf.StringValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
@@ -15,7 +16,6 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
@@ -25,6 +25,7 @@ import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -48,10 +49,8 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGamesResponse> getBonusGames(Empty request) {
-        return Mono.just(BonusGamesResponse.newBuilder()
-            .addAllGames(BonusGameType.getStringValues())
-            .build());
+    public Flux<StringValue> getBonusGames(Empty request) {
+        return Flux.fromIterable(BonusGameType.getStringValues().stream().map(StringValue::of).toList());
     }
 
     @Override

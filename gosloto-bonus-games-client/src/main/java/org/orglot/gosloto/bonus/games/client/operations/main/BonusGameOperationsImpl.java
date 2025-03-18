@@ -1,9 +1,8 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
-import com.google.protobuf.ByteString;
 import com.google.protobuf.Empty;
 import com.google.protobuf.NullValue;
-import com.google.protobuf.ProtocolStringList;
+import com.google.protobuf.StringValue;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
@@ -19,7 +18,6 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
@@ -46,10 +44,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
   @Override
   public Flux<String> getBonusGames() {
     return bonusGameService.getBonusGames(Empty.getDefaultInstance())
-        .map(BonusGamesResponse::getGamesList)
-        .map(ProtocolStringList::asByteStringList)
-        .flatMapMany(Flux::fromIterable)
-        .map(ByteString::toString)
+        .map(StringValue::toString)
         .doOnError(error -> log.error("Error when getAvailableBonusGames: {}", error.getMessage()));
   }
 
