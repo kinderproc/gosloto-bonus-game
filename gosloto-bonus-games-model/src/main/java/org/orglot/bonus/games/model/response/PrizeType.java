@@ -56,6 +56,22 @@ public enum PrizeType {
      */
     ATTEMPT_AT_THE_PRIZE_GAME,
     /**
+     * Деревья
+     */
+    TREE,
+    /**
+     * Строения
+     */
+    STRUCTURE,
+    /**
+     * Клумбы
+     */
+    FLOWER,
+    /**
+     * Декор
+     */
+    DECOR,
+    /**
      * Без выигрыша
      */
     EMPTY;

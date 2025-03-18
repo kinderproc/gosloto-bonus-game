@@ -88,7 +88,8 @@ public class PrizeService {
           .value(range.getCount()).build();
       case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
       case ATTEMPT_AT_THE_PRIZE_GAME -> Reward.builder().type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME).value(range.getCount()).build();
-      case CURRENCY, PROFILE_ELEMENTS, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Reward.builder()
+      case CURRENCY, PROFILE_ELEMENTS, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
+           TREE, STRUCTURE, FLOWER, DECOR -> Reward.builder()
           .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
           .value(range.getCount())
           .type(range.getPrizeType())
