@@ -111,7 +111,8 @@ public class RewardService {
                   applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
               case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
-              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL -> Flux.just(reward);
+              case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
+                   TREE, STRUCTURE, FLOWER, DECOR -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
               default -> Flux.empty();
@@ -253,7 +254,8 @@ public class RewardService {
               .build()
       );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
-      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL -> Mono.just(
+      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
+           TREE, STRUCTURE, FLOWER, DECOR -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())
