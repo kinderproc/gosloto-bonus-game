@@ -33,4 +33,8 @@ public class BonusGameBuy {
      * Стоимость игры
      */
     private Integer price;
+    /**
+     * тип подключения
+     */
+    private String origin;
 }

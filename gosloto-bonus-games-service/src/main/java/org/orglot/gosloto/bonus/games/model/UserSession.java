@@ -54,4 +54,12 @@ public class UserSession {
      * дата обновления
      */
     private Instant updateDate;
+    /**
+     * тип подключения
+     */
+    private String platform;
+    /**
+     * операционная система
+     */
+    private String os;
 }

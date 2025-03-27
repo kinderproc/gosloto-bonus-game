@@ -49,7 +49,7 @@ public class UserSessionService {
   }
 
   public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,
-                                      List<Integer> prize) {
+                                      List<Integer> prize, String platform, String os) {
     if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
         Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
       return Mono.empty();
@@ -61,6 +61,8 @@ public class UserSessionService {
         .bet(bet)
         .sapTransactionId(sapTransactionId)
         .prize(prize)
+        .os(os)
+        .platform(platform)
         .build());
   }
 

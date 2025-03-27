@@ -92,6 +92,8 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("bet", us.getBet())
         .bind("sap_transaction_id", Objects.isNull(us.getSapTransactionId()) ? "" : us.getSapTransactionId())
         .bind("prize", us.getPrize().toString())
+        .bind("platform", us.getPlatform())
+        .bind("os", us.getOs())
         .fetch()
         .rowsUpdated()
         .map(r -> us.getUuid());

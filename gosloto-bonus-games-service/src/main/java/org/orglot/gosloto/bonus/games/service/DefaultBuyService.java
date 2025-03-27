@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -73,11 +74,13 @@ public class DefaultBuyService {
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
     var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
-
+    var platformOs = resolvePlatformOs(gameBuy.getOrigin());
+    var platform = platformOs.getLeft();
+    var os = platformOs.getRight();
     if (Objects.isNull(consumePointsResponse) ||
         Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
-              bet, sapTransactionId, prize)
+              bet, sapTransactionId, prize, platform, os)
           .map(uuid -> {
             logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
                 .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
@@ -116,4 +119,15 @@ public class DefaultBuyService {
     return null;
   }
 
+  private Pair<String, String> resolvePlatformOs(String origin) {
+    if ("ANDROID".equalsIgnoreCase(origin) ||
+        "ANDROID_TAB".equalsIgnoreCase(origin) ||
+        "DEVICE".equalsIgnoreCase(origin)) {
+      return Pair.of("MP", "Android");
+    }
+    if ("IPHONE".equalsIgnoreCase(origin) || "IPAD".equalsIgnoreCase(origin)) {
+      return Pair.of("MP", "Ios");
+    }
+    return Pair.of("WEB", null);
+  }
 }
