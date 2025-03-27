@@ -34,7 +34,7 @@ public class BonusGameBuy {
      */
     private Integer price;
     /**
-     * тип подключения
+     * Источник
      */
     private String origin;
 }
