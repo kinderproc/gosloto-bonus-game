@@ -123,10 +123,10 @@ public class DefaultBuyService {
     if ("ANDROID".equalsIgnoreCase(origin) ||
         "ANDROID_TAB".equalsIgnoreCase(origin) ||
         "DEVICE".equalsIgnoreCase(origin)) {
-      return Pair.of("MP", "Android");
+      return Pair.of("МП", "Android");
     }
     if ("IPHONE".equalsIgnoreCase(origin) || "IPAD".equalsIgnoreCase(origin)) {
-      return Pair.of("MP", "Ios");
+      return Pair.of("МП", "Ios");
     }
     return Pair.of("WEB", null);
   }
