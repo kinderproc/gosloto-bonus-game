@@ -70,6 +70,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .setRules(Objects.isNull(gameConfig.getRules()) ?
                   NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                   NullableString.newBuilder().setValue(gameConfig.getRules()).build())
+              .setGameSpec(gameConfig.getGameSpec())
               .setOrder(gameConfig.getOrder())
               .build();
         })

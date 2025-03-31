@@ -53,4 +53,8 @@ public class GameTypeResponse {
      * Порядок отображения
      */
     private int order;
+    /**
+     * Тип игры
+     */
+    private String gameSpec;
 }
