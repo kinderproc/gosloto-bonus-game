@@ -9,7 +9,7 @@ public final class PuzzleItemRepositorySql {
           ON up.puzzle_id = pi.puzzle_id
           AND up.user_id = :user_id
           AND (up.collected = false OR up.collected IS NULL)
-      LEFT JOIN "bonus-games".puzzle p
+      INNER JOIN "bonus-games".puzzle p
           ON p.id = pi.puzzle_id
           AND p.rarity_id = COALESCE(
               (SELECT id FROM "bonus-games".puzzle_rarities WHERE id = :rarity_id),
