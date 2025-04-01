@@ -17,6 +17,15 @@ public class PrizeService {
 
   private final BonusGameSettingsService bonusGameSettingsService;
 
+  /**
+   * Получение идентификаторов рандомов наград или приза
+   *
+   * @param game тип игры
+   * @param modeNumber номер режима
+   * @param price стоимость режима
+   * @param isPrize нужно ли получить приз
+   * @return список идентификаторов рандомов
+   */
   public List<Integer> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
     var modeData = bonusGameSettingsService.getModes(game).stream()
         .filter(mode -> mode.getNumber().equals(modeNumber) && mode.getPrice().equals(price))

@@ -79,6 +79,14 @@ public class RewardService {
         .flatMapMany(Flux::fromIterable);
   }
 
+  /**
+   * Получить сгенерированные награды и применить соответствующим образом пользователю
+   *
+   * @param userSession бонусная сессия пользователя
+   * @param mobile номер телефона пользователя
+   * @param isPrize нужно ли получить приз
+   * @return список наград примененных пользователю
+   */
   public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile, boolean isPrize) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
@@ -238,7 +246,7 @@ public class RewardService {
     return randomNumber >= begin && randomNumber <= end;
   }
 
-  public Mono<Reward> buildReward(Range range) {
+  private Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
       case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
           Reward.builder()
