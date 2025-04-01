@@ -84,8 +84,11 @@ public class PrizeService {
 
   private Reward buildReward(Range range) {
     return switch (range.getPrizeType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder().type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
-          .value(range.getCount()).build();
+      case RANDOM_PUZZLE_ITEM_NOT_USED -> Reward.builder()
+          .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
+          .value(range.getCount())
+          .id(range.getPrizeId())
+          .build();
       case BONUS -> Reward.builder().value(range.getCount()).type(PrizeType.BONUS).build();
       case ATTEMPT_AT_THE_PRIZE_GAME -> Reward.builder().type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME).value(range.getCount()).build();
       case CURRENCY, PROFILE_ELEMENTS, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
