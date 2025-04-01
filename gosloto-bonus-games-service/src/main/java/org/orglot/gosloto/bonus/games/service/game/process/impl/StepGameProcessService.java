@@ -84,14 +84,14 @@ public class StepGameProcessService implements BonusGameProcessHandler {
         if (lastPrize == 0) {
             return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, List.of(NO_WIN), session.getUuid()));
         }
-        var prizes = prizeService.getPrize(BonusGameType.valueOf(session.getGameType()), modeNumber, lastPrize);
-        if (Objects.isNull(prizes)) {
-            prizes = List.of(NO_WIN);
-            log.warn("Prizes null in play multistep. modeNumber {}, lastPrize {}", modeNumber, lastPrize);
-        }
-
-        return userSessionService.playUserSession(session.getUuid(), prizes.stream().mapToInt(Integer::intValue).sum())
-            .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, prizes, session.getUuid()));
+        var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(session.getGameType()), modeNumber, lastPrize, true);
+        return rewardService.getRandomRewardsByRandomIds(randomIds)
+            .collectList()
+            .flatMap(rewards -> {
+                var prizes = rewards.stream().map(Reward::getValue).toList();
+                return userSessionService.playUserSession(session.getUuid(), prizes.stream().mapToInt(Integer::intValue).sum())
+                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, prizes, session.getUuid()));
+            });
     }
 
     @Override
@@ -103,7 +103,7 @@ public class StepGameProcessService implements BonusGameProcessHandler {
                 var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
                     Objects.isNull(userSession.getPrize()) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum() :
                     userSession.getLastPrize();
-                var rewards = rewardService.getAndApplyRewards(userSession, mobile);
+                var rewards = rewardService.getAndApplyRewards(userSession, mobile, false);
                 if (prizeSum > 0) {
                     return refillBonusAndCompleteSession(prizeSum, userSession, mobile, rewards);
                 } else {

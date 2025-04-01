@@ -69,7 +69,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
         .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
         .flatMap(session -> {
           var prizeSum = userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
-          var reward = rewardService.getAndApplyRewards(userSession, mobile);
+          var reward = rewardService.getAndApplyRewards(userSession, mobile, false);
           if (prizeSum > 0) {
             return Mono.fromCallable(() ->
                     purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,

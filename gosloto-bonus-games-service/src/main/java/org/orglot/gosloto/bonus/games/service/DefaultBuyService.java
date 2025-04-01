@@ -7,6 +7,7 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -28,6 +29,7 @@ public class DefaultBuyService {
   private final UserSessionService userSessionService;
   private final LogRepository logRepository;
   private final PurchaseService purchaseService;
+  private final RewardService rewardService;
   private final PrizeService prizeService;
   private final BonusGameSettingsService bonusGameSettingsService;
 
@@ -71,19 +73,22 @@ public class DefaultBuyService {
     //TODO вынести в общую схему логики BetData
     var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
-    var prize = prizeService.getPrize(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price);
+    var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price, true);
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
 
     if (Objects.isNull(consumePointsResponse) ||
         Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
-      return userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
-              bet, sapTransactionId, prize)
-          .map(uuid -> {
-            logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prize.stream()
-                .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
-            return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
-          })
-          .defaultIfEmpty(BonusGameBuyStatus.error("Error when create user session"));
+      return rewardService.getRandomRewardsByRandomIds(randomIds)
+          .collectList()
+          .flatMap(rewards -> userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
+                  bet, sapTransactionId, rewards.stream().map(Reward::getValue).toList())
+              .map(uuid -> {
+                logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, rewards.stream().map(Reward::getValue)
+                    .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
+                return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid);
+              })
+              .defaultIfEmpty(BonusGameBuyStatus/**/.error("Error when create user session"))
+          );
     } else {
       return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
     }

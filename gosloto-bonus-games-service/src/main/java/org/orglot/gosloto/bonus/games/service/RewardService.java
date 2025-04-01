@@ -79,7 +79,7 @@ public class RewardService {
         .flatMapMany(Flux::fromIterable);
   }
 
-  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile, boolean isPrize) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameService.getModes(gameType);
@@ -87,18 +87,17 @@ public class RewardService {
     if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var rewards = prizeService.getRewards(gameType, Integer.parseInt(bet.get(MODE)), price);
-    if (Objects.isNull(rewards)) {
-      return Mono.just(Collections.emptyList());
-    }
-    return apply(rewards, ApplyRewardUserData.builder()
-        .userId(userSession.getUserId())
-        .mobile(mobile)
-        .bonusGameSessionUUID(userSession.getUuid())
-        .refillBonusDescription(userSession.getGameType())
-        .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
-        .build())
-        .collectList();
+    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, isPrize);
+    return getRandomRewardsByRandomIds(randomRewardIds)
+        .collectList()
+        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
+            .userId(userSession.getUserId())
+            .mobile(mobile)
+            .bonusGameSessionUUID(userSession.getUuid())
+            .refillBonusDescription(userSession.getGameType())
+            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
+            .build())
+            .collectList());
   }
 
   public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
@@ -239,7 +238,7 @@ public class RewardService {
     return randomNumber >= begin && randomNumber <= end;
   }
 
-  private Mono<Reward> buildReward(Range range) {
+  public Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
       case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
           Reward.builder()
