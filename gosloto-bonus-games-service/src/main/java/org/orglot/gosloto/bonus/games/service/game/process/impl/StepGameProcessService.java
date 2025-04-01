@@ -103,7 +103,7 @@ public class StepGameProcessService implements BonusGameProcessHandler {
                 var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
                     Objects.isNull(userSession.getPrize()) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum() :
                     userSession.getLastPrize();
-                var rewards = rewardService.getAndApplyRewards(userSession, mobile, false);
+                var rewards = rewardService.getAndApplyRewards(userSession, mobile);
                 if (prizeSum > 0) {
                     return refillBonusAndCompleteSession(prizeSum, userSession, mobile, rewards);
                 } else {

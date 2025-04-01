@@ -84,10 +84,9 @@ public class RewardService {
    *
    * @param userSession бонусная сессия пользователя
    * @param mobile номер телефона пользователя
-   * @param isPrize нужно ли получить приз
    * @return список наград примененных пользователю
    */
-  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile, boolean isPrize) {
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameService.getModes(gameType);
@@ -95,7 +94,7 @@ public class RewardService {
     if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, isPrize);
+    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
     return getRandomRewardsByRandomIds(randomRewardIds)
         .collectList()
         .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()

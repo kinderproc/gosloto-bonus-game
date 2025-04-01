@@ -74,7 +74,7 @@ public class SkillGameProcessService implements BonusGameProcessHandler {
                     if (Objects.isNull(isWin) && avscore == 0) {
                         return Mono.just(GameCompleteResult.error("score or avscore is null"));
                     }
-                    var reward = rewardService.getAndApplyRewards(userSession, mobile, false);
+                    var reward = rewardService.getAndApplyRewards(userSession, mobile);
                     int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
                     if (prizeSum > 0) {
                         return Mono.fromCallable(() ->
