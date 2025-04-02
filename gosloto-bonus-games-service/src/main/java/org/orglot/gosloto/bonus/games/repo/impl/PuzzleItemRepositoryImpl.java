@@ -33,7 +33,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
   public Mono<PuzzleItem> findRandomByUserNotUsed(Long userId, Long rarityId) {
     var a = databaseClient.sql(PuzzleItemRepositorySql.FIND_RANDOM_BY_USER_NOT_USED)
         .bind("user_id", userId);
-
     if (Objects.isNull(rarityId)) {
       return a.bindNull("rarity_id", Long.class)
           .map(PuzzleItemRowMapper.MAPPING_FUNCTION)
