@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.57.0</version>
+    <version>STLT-25089-SNAPSHOT</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
@@ -92,13 +92,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-log</artifactId>
-      <version>1.0.57.1</version>
-      <exclusions>
-        <exclusion>
-          <groupId>org.orglot</groupId>
-          <artifactId>gosloto-games</artifactId>
-        </exclusion>
-      </exclusions>
+      <version>2.0.0.0</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
