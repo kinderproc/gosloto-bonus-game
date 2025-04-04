@@ -14,7 +14,7 @@ public interface UsersSessionsRepository {
 
     Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
                                                              @NonNull String gameType,
-                                                             @NonNull String sessionState);
+                                                             @NonNull List<String> sessionStates);
 
     Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(long userId,
                                                                 @NonNull String gameType,

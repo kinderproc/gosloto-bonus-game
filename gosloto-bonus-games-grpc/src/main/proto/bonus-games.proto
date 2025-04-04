@@ -5,6 +5,7 @@ option java_multiple_files = true;
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
+import "google/protobuf/wrappers.proto";
 import "gosloto-games-model.proto";
 
 message GameTypeResponseGrpc {
@@ -163,8 +164,10 @@ message BonusGameTransferStatusGrpc {
   NullableString error = 2;
 }
 
+
 service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
+  rpc getBonusGames(google.protobuf.Empty) returns (stream google.protobuf.StringValue);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);

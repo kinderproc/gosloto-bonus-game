@@ -25,13 +25,20 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
   /**
    * Поиск случайного не выданного элемента пазла пользователя
    *
-   * @param userId - идентификатор пользователя
+   * @param userId   - идентификатор пользователя
+   * @param rarityId - идентификатор редкости
    * @return элемент пазла или empty
    */
   @Override
-  public Mono<PuzzleItem> findRandomByUserNotUsed(Long userId) {
-    return databaseClient.sql(PuzzleItemRepositorySql.FIND_RANDOM_BY_USER_NOT_USED)
-        .bind("user_id", userId)
+  public Mono<PuzzleItem> findRandomByUserNotUsed(Long userId, Long rarityId) {
+    var a = databaseClient.sql(PuzzleItemRepositorySql.FIND_RANDOM_BY_USER_NOT_USED)
+        .bind("user_id", userId);
+    if (Objects.isNull(rarityId)) {
+      return a.bindNull("rarity_id", Long.class)
+          .map(PuzzleItemRowMapper.MAPPING_FUNCTION)
+          .one();
+    }
+    return a.bind("rarity_id", rarityId)
         .map(PuzzleItemRowMapper.MAPPING_FUNCTION)
         .one();
   }

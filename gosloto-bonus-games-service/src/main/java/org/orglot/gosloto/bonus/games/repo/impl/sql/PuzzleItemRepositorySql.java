@@ -6,20 +6,25 @@ public final class PuzzleItemRepositorySql {
       SELECT pi.*, up.*, p."name" as puzzle_name
       FROM "bonus-games".puzzle_items pi
       LEFT JOIN "bonus-games".users_puzzle up
-      ON up.puzzle_id = pi.puzzle_id
-      AND up.user_id = :user_id
-      AND (up.collected = false OR up.collected IS NULL)
-      LEFT JOIN "bonus-games".puzzle p
-      ON p.id = pi.puzzle_id
+          ON up.puzzle_id = pi.puzzle_id
+          AND up.user_id = :user_id
+          AND (up.collected = false OR up.collected IS NULL)
+      INNER JOIN "bonus-games".puzzle p
+          ON p.id = pi.puzzle_id
+          AND p.rarity_id = COALESCE(
+              (SELECT id FROM "bonus-games".puzzle_rarities WHERE id = :rarity_id),
+              p.rarity_id
+          )
       WHERE NOT EXISTS (
-         SELECT 1
-         FROM "bonus-games".users_puzzle_items upi
-         WHERE upi.puzzle_item_id = pi.id
-         AND upi.user_id = :user_id
+          SELECT 1
+          FROM "bonus-games".users_puzzle_items upi
+          WHERE upi.puzzle_item_id = pi.id
+          AND upi.user_id = :user_id
       )
       ORDER BY RANDOM()
       LIMIT 1
       """;
+
   public static final String FIND_ALL_ENRICH_USER_WITH_RARITY = """
       SELECT
           p.id AS puzzle_id,

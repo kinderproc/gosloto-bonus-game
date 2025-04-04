@@ -3,6 +3,9 @@ package org.orglot.bonus.games.model;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Arrays;
+import java.util.List;
+
 @RequiredArgsConstructor
 @Getter
 public enum BonusGameType {
@@ -25,5 +28,13 @@ public enum BonusGameType {
     PINBALL_PRIZE,
     SNAKE_PRIZE,
     AEROHOCKEY_PRIZE,
-    MINESWEEPER_PRIZE
+    MINESWEEPER_PRIZE,
+    SHAROMANIA,
+    TREE_OF_LUCK;
+
+    private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();
+
+    public static List<String> getStringValues() {
+        return stringValues;
+    }
 }

@@ -16,8 +16,16 @@ import java.util.List;
 public class PuzzleItemService {
   private final PuzzleItemRepository puzzleItemRepository;
 
-  public Mono<PuzzleItem> getRandomNotUsed(Long userId) {
-    return puzzleItemRepository.findRandomByUserNotUsed(userId)
+  /**
+   * Получение случайного элемента пазла конкретного пользователя указанной редкости ранее еще не полученного и из несобранного пазла,
+   * в ином случае empty.
+   *
+   * @param userId   идентификатор пользователя
+   * @param rarityId идентификатор редкости
+   * @return элемент пазла или empty
+   */
+  public Mono<PuzzleItem> getRandomNotUsed(Long userId, Long rarityId) {
+    return puzzleItemRepository.findRandomByUserNotUsed(userId, rarityId)
         .onErrorResume(e -> {
           log.error("Error when get random not used puzzle item for user {}, error: ", userId, e);
           return Mono.empty();

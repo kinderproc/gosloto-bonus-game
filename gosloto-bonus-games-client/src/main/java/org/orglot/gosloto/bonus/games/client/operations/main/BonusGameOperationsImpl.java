@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.client.operations.main;
 
 import com.google.protobuf.Empty;
 import com.google.protobuf.NullValue;
+import com.google.protobuf.StringValue;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
@@ -22,6 +23,7 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.Collections;
@@ -37,6 +39,13 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
 
   public BonusGameOperationsImpl(ManagedChannel channel) {
     this.bonusGameService = ReactorGrpcBonusGameServiceGrpc.newReactorStub(channel);
+  }
+
+  @Override
+  public Flux<String> getBonusGames() {
+    return bonusGameService.getBonusGames(Empty.getDefaultInstance())
+        .map(StringValue::getValue)
+        .doOnError(error -> log.error("Error when getAvailableBonusGames: {}", error.getMessage()));
   }
 
   /**

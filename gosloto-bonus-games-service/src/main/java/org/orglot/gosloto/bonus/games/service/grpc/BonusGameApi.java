@@ -1,8 +1,10 @@
 package org.orglot.gosloto.bonus.games.service.grpc;
 
 import com.google.protobuf.Empty;
+import com.google.protobuf.StringValue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
@@ -23,6 +25,7 @@ import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -43,7 +46,11 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getActiveBonusGames")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
+    }
 
+    @Override
+    public Flux<StringValue> getBonusGames(Empty request) {
+        return Flux.fromIterable(BonusGameType.getStringValues().stream().map(StringValue::of).toList());
     }
 
     @Override

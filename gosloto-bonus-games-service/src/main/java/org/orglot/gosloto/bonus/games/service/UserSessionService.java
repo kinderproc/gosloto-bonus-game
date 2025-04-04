@@ -43,8 +43,9 @@ public class UserSessionService {
 
   public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
                                                                   @NonNull BonusGameType gameType,
-                                                                  @NonNull SessionState sessionState) {
-    return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(), sessionState.name());
+                                                                  @NonNull List<SessionState> sessionStates) {
+    return usersSessionsRepository.findByUserIdAndGameTypeAndSessionState(userId, gameType.name(),
+        sessionStates.stream().map(SessionState::name).toList());
   }
 
   public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,

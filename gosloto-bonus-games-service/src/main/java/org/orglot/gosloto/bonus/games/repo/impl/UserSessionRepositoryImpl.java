@@ -27,13 +27,13 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
   @Override
   public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
                                                                   @NonNull String gameType,
-                                                                  @NonNull String sessionState) {
+                                                                  @NonNull List<String> sessionStates) {
     return databaseClient.sql(UserSessionRepositorySql.FIND_BY_USER_ID_AND_SESSION_STATE_AND_GAME_TYPE)
         .bind("user_id", userId)
         .bind("game_type", gameType)
-        .bind("session_state", sessionState)
+        .bind("session_states", sessionStates)
         .map(UserSessionRowMapper.MAPPING_FUNCTION)
-        .one();
+        .first();
   }
 
   @Override

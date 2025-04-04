@@ -79,6 +79,13 @@ public class RewardService {
         .flatMapMany(Flux::fromIterable);
   }
 
+  /**
+   * Получить сгенерированные награды и применить соответствующим образом пользователю
+   *
+   * @param userSession бонусная сессия пользователя
+   * @param mobile номер телефона пользователя
+   * @return список наград примененных пользователю
+   */
   public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
@@ -87,18 +94,17 @@ public class RewardService {
     if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var rewards = prizeService.getRewards(gameType, Integer.parseInt(bet.get(MODE)), price);
-    if (Objects.isNull(rewards)) {
-      return Mono.just(Collections.emptyList());
-    }
-    return apply(rewards, ApplyRewardUserData.builder()
-        .userId(userSession.getUserId())
-        .mobile(mobile)
-        .bonusGameSessionUUID(userSession.getUuid())
-        .refillBonusDescription(userSession.getGameType())
-        .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
-        .build())
-        .collectList();
+    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
+    return getRandomRewardsByRandomIds(randomRewardIds)
+        .collectList()
+        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
+            .userId(userSession.getUserId())
+            .mobile(mobile)
+            .bonusGameSessionUUID(userSession.getUuid())
+            .refillBonusDescription(userSession.getGameType())
+            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
+            .build())
+            .collectList());
   }
 
   public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
@@ -124,7 +130,7 @@ public class RewardService {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ?
         Flux.empty() :
         Flux.range(0, reward.getValue())
-            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId)
+            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId, reward.getId())
                 .flatMap(randomPuzzleItemNotUsed -> {
                   reward.setUrl(randomPuzzleItemNotUsed.getUrl());
                   reward.setId(randomPuzzleItemNotUsed.getId());
@@ -243,6 +249,8 @@ public class RewardService {
     return switch (range.getPrizeType()) {
       case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
           Reward.builder()
+              //идентификатор редкости для выборки пазла
+              .id(range.getPrizeId())
               .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
               .value(range.getCount())
               .build()
