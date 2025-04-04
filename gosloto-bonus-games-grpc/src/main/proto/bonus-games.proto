@@ -19,6 +19,7 @@ message GameTypeResponseGrpc {
   NullableString rules = 8;
   NullableString title = 9;
   int32 order = 10;
+  string gameSpec = 11;
 }
 
 message AvailableBonusGamesResponse {

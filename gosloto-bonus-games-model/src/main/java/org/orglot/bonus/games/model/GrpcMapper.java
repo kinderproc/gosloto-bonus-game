@@ -74,6 +74,7 @@ public class GrpcMapper {
         .rules(game.getRules().hasValue() ? game.getRules().getValue() : null)
         .title(game.getTitle().hasValue() ? game.getTitle().getValue() : null)
         .order(game.getOrder())
+        .gameSpec(game.getGameSpec())
         .build();
   }
 
