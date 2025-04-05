@@ -6,7 +6,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
-import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
