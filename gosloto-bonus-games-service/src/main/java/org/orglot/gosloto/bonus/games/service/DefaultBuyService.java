@@ -80,7 +80,6 @@ public class DefaultBuyService {
     if (Objects.isNull(consumePointsResponse) ||
         Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return rewardService.getRandomRewardsByRandomIds(randomIds)
-          .defaultIfEmpty(Reward.builder().value(0).type(PrizeType.BONUS).build())
           .collectList()
           .defaultIfEmpty(List.of())
           .flatMap(rewards -> userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),

@@ -55,7 +55,7 @@ public class RewardService {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null prizeCalculationConfig for get rewards");
-            return Mono.empty();
+            return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
               .filter(config -> randomId.equals(config.getId()))
@@ -63,17 +63,18 @@ public class RewardService {
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {
             log.warn("Null prizeCalculationConfig for get rewards");
-            return Mono.empty();
+            return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
-          return Objects.nonNull(range) ? Mono.just(range) : Mono.empty();
+          return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
         })
         .flatMap(this::buildReward);
   }
 
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
     return getRandomRewardsByRandomIds(randomIds)
+        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
         .flatMap(reward -> apply(reward, applyRewardUserData).collectList())
         .flatMapMany(Flux::fromIterable);
@@ -96,6 +97,7 @@ public class RewardService {
     }
     var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
     return getRandomRewardsByRandomIds(randomRewardIds)
+        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
         .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
             .userId(userSession.getUserId())
@@ -277,7 +279,7 @@ public class RewardService {
               .type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME)
               .build()
       );
-      case EMPTY -> Mono.empty();
+      case EMPTY -> Mono.just(Reward.builder().value(0).type(PrizeType.EMPTY).build());
     };
   }
 

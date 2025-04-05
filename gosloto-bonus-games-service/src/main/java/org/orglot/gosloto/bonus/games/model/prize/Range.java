@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.model.prize;
 
+import lombok.Builder;
 import lombok.Data;
 import org.orglot.bonus.games.model.response.PrizeType;
 
@@ -7,6 +8,7 @@ import org.orglot.bonus.games.model.response.PrizeType;
  * Данные об интервале
  */
 @Data
+@Builder
 public class Range {
     /**
      * Начало интервала
