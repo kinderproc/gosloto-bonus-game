@@ -7,6 +7,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
@@ -82,6 +83,7 @@ public class DefaultBuyService {
     if (Objects.isNull(consumePointsResponse) ||
         Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return rewardService.getRandomRewardsByRandomIds(randomIds)
+          .defaultIfEmpty(Reward.builder().value(0).type(PrizeType.BONUS).build())
           .collectList()
           .defaultIfEmpty(List.of())
           .flatMap(rewards -> userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
