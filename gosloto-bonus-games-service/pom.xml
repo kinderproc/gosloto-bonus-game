@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.59.6</version>
+    <version>STLT-25474-SNAPSHOT</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
@@ -41,7 +41,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
-      <version>1.0.14.3</version>
+      <version>STLT-25474-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
