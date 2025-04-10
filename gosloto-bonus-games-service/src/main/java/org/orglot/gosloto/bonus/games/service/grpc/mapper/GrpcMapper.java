@@ -239,6 +239,7 @@ public class GrpcMapper {
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {
         return rewards.stream()
+                .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
                 .map(GrpcMapper::toRewardGrpc)
                 .collect(Collectors.toList());
     }
