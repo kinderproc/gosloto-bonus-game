@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.56.13</version>
+    <version>1.1.59.8</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
@@ -41,17 +41,17 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
-      <version>1.0.13.3</version>
+      <version>1.0.14.5</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-bonus-client</artifactId>
-      <version>1.0.35.3</version>
+      <version>1.0.37.3</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-cache-starter</artifactId>
-      <version>1.0.3.0</version>
+      <version>1.0.3.5</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
@@ -62,12 +62,12 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-client</artifactId>
-      <version>1.0.19.0</version>
+      <version>1.0.20.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-model</artifactId>
-      <version>1.0.19.0</version>
+      <version>1.0.20.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
@@ -87,12 +87,12 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-user-service-grpc-client</artifactId>
-      <version>1.1.65.2</version>
+      <version>1.1.69.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-log</artifactId>
-      <version>1.0.57.1</version>
+      <version>1.0.57.5</version>
       <exclusions>
         <exclusion>
           <groupId>org.orglot</groupId>
@@ -103,7 +103,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-grpc-server-starter</artifactId>
-      <version>1.0.4.5</version>
+      <version>1.0.5.0</version>
       <exclusions>
         <exclusion>
           <groupId>org.orglot</groupId>

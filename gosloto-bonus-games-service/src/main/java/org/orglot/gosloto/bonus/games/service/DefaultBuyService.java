@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -75,14 +76,16 @@ public class DefaultBuyService {
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
     var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price, true);
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
-
+    var platformOs = resolvePlatformOs(gameBuy.getOrigin());
+    var platform = platformOs.getLeft();
+    var os = platformOs.getRight();
     if (Objects.isNull(consumePointsResponse) ||
         Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
       return rewardService.getRandomRewardsByRandomIds(randomIds)
           .collectList()
           .defaultIfEmpty(List.of())
           .flatMap(rewards -> userSessionService.createUserSession(newUUID, gameBuy.getGameType(), gameBuy.getUserId(),
-                  bet, sapTransactionId, rewards.stream().map(Reward::getValue).toList())
+                  bet, sapTransactionId, rewards.stream().map(Reward::getValue).toList(), platform, os)
               .map(uuid -> {
                 logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, rewards.stream().map(Reward::getValue)
                     .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE));
@@ -122,4 +125,15 @@ public class DefaultBuyService {
     return null;
   }
 
+  private Pair<String, String> resolvePlatformOs(String origin) {
+    if ("ANDROID".equalsIgnoreCase(origin) ||
+        "ANDROID_TAB".equalsIgnoreCase(origin) ||
+        "DEVICE".equalsIgnoreCase(origin)) {
+      return Pair.of("МП", "Android");
+    }
+    if ("IPHONE".equalsIgnoreCase(origin) || "IPAD".equalsIgnoreCase(origin)) {
+      return Pair.of("МП", "Ios");
+    }
+    return Pair.of("WEB", null);
+  }
 }
