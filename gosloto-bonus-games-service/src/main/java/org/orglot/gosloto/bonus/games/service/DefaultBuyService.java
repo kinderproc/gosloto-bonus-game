@@ -76,7 +76,7 @@ public class DefaultBuyService {
         bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price));
     var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price, true);
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
-    var platformOs = resolvePlatformOs(gameBuy.getOrigin());
+    var platformOs = resolvePlatformOs(gameBuy.getDevicePlatform());
     var platform = platformOs.getLeft();
     var os = platformOs.getRight();
     if (Objects.isNull(consumePointsResponse) ||
@@ -125,15 +125,8 @@ public class DefaultBuyService {
     return null;
   }
 
-  private Pair<String, String> resolvePlatformOs(String origin) {
-    if ("ANDROID".equalsIgnoreCase(origin) ||
-        "ANDROID_TAB".equalsIgnoreCase(origin) ||
-        "DEVICE".equalsIgnoreCase(origin)) {
-      return Pair.of("МП", "Android");
-    }
-    if ("IPHONE".equalsIgnoreCase(origin) || "IPAD".equalsIgnoreCase(origin)) {
-      return Pair.of("МП", "Ios");
-    }
-    return Pair.of("WEB", null);
+  private Pair<String, String> resolvePlatformOs(String platformFromHeader) {
+    String platform = StringUtils.isBlank(platformFromHeader) ? "DESKTOP" : platformFromHeader;
+    return Pair.of(platform, null);
   }
 }

@@ -36,5 +36,5 @@ public class BonusGameBuy {
     /**
      * Источник
      */
-    private String origin;
+    private String devicePlatform;
 }
