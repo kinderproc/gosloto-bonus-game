@@ -138,6 +138,7 @@ public class GrpcMapper {
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .setDevicePlatform(gameBuy.getDevicePlatform())
         .build();
   }
 

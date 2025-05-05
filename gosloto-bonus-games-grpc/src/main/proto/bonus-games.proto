@@ -81,6 +81,7 @@ message BonusGameBuyRequest {
   string gameType = 3;
   NullableInt mode = 4;
   NullableInt price = 5;
+  string devicePlatform = 6;
 }
 
 message BonusGameBuyStatusGrpc {
