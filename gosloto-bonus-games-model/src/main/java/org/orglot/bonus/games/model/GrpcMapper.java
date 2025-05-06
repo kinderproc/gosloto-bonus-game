@@ -130,16 +130,18 @@ public class GrpcMapper {
   }
 
   public BonusGameBuyRequest toBonusGameBuyRequest(BonusGameBuy gameBuy) {
-    return BonusGameBuyRequest.newBuilder()
+    BonusGameBuyRequest.Builder builder = BonusGameBuyRequest.newBuilder()
         .setGameType(gameBuy.getGameType())
         .setMobile(gameBuy.getMobile())
         .setUserId(gameBuy.getUserId())
         .setMode(Objects.nonNull(gameBuy.getMode()) ? NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
-            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .setDevicePlatform(gameBuy.getDevicePlatform())
-        .build();
+            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    if (Objects.nonNull(gameBuy.getDevicePlatform())) {
+      builder.setDevicePlatform(gameBuy.getDevicePlatform());
+    }
+    return builder.build();
   }
 
   public BonusGameBuyStatus toBonusGameBuyStatus(BonusGameBuyStatusGrpc bonusGameBuyStatusGrpc) {
