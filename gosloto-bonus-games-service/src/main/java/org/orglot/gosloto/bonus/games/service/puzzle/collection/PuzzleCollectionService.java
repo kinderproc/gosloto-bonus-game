@@ -116,8 +116,8 @@ public class PuzzleCollectionService {
 
   private Mono<Void> refillBonusToUserForCollectedPuzzle(Long puzzleId, String mobile) {
     return puzzleService.findPuzzleById(puzzleId)
-        .flatMap(puzzle ->
-            Mono.fromCallable(() -> purchaseService.refillBonus(Objects.nonNull(puzzle.getPrize()) ? puzzle.getPrize() : 0,
+        .flatMap(puzzlePrize ->
+            Mono.fromCallable(() -> purchaseService.refillBonus(Objects.nonNull(puzzlePrize) ? puzzlePrize : 0,
                     BonusRefillReason.ZBONUS_SHOP.name(), mobile, UUID.randomUUID(), null, null, REFILL_DESCRIPTION))
                 .map(isSuccess -> {
                   if (!isSuccess) {

@@ -37,7 +37,7 @@ public final class UsersPuzzleRepositorySql {
       INNER JOIN puzzle_rarities pr ON pr.id = p.rarity_id
       LEFT JOIN users_puzzle up ON p.id = up.puzzle_id AND up.user_id = :user_id AND up.collected_count > 0
       LEFT JOIN puzzle p2 ON p2."type" = p."type"
-                          AND p2.rarity_id = (SELECT id FROM "bonus-games".puzzle_rarities WHERE "type" = 'СOLLECTED' LIMIT 1)
+                          AND p2.rarity_id = (SELECT id FROM "bonus-games".puzzle_rarities WHERE "type" = 'COLLECTED' LIMIT 1)
       WHERE up.collected_count > 0
       """;
 }
