@@ -77,7 +77,7 @@ public class PuzzleCollectionService {
         );
   }
 
-  public Mono<Void> collectAndRefillBonusTransactional(Long userId, Long puzzleId, String mobile) {
+  public Mono<Integer> collectAndRefillBonusTransactional(Long userId, Long puzzleId, String mobile) {
     return transactionalOperator.execute(tx -> collectAndRefillBonus(userId, puzzleId, mobile))
         .single()
         .doOnError(error -> log.error("Error when collectAndRefillBonus: userId {}, puzzleId {}, error {}", userId, puzzleId, error));
@@ -104,30 +104,27 @@ public class PuzzleCollectionService {
         });
   }
 
-  public Mono<Void> collectAndRefillBonus(Long userId, Long puzzleId, String mobile) {
+  public Mono<Integer> collectAndRefillBonus(Long userId, Long puzzleId, String mobile) {
     return userPuzzleService.findUserPuzzle(userId, puzzleId)
         .flatMap(this::checkCollectedUserPuzzle)
         .switchIfEmpty(checkCollectedPuzzleItemsAndCreateUserPuzzleCollectedIfNeeded(userId, puzzleId))
         .flatMap(isCollected -> isCollected ?
             userPuzzleItemService.deleteUserPuzzleItems(userId, puzzleId).then(refillBonusToUserForCollectedPuzzle(puzzleId, mobile)) :
-            Mono.empty().then()
+            Mono.just(0)
         );
   }
 
-  private Mono<Void> refillBonusToUserForCollectedPuzzle(Long puzzleId, String mobile) {
+  private Mono<Integer> refillBonusToUserForCollectedPuzzle(Long puzzleId, String mobile) {
     return puzzleService.findPuzzleById(puzzleId)
         .flatMap(puzzlePrize ->
             Mono.fromCallable(() -> purchaseService.refillBonus(Objects.nonNull(puzzlePrize) ? puzzlePrize : 0,
                     BonusRefillReason.ZBONUS_SHOP.name(), mobile, UUID.randomUUID(), null, null, REFILL_DESCRIPTION))
                 .map(isSuccess -> {
                   if (!isSuccess) {
-                    return Mono.error(new RuntimeException(
-                        String.format("Error when refillBonusToUserForCollectedPuzzle %s %s", puzzleId, mobile)
-                    ));
+                    throw new RuntimeException(String.format("Error when refillBonusToUserForCollectedPuzzle %s %s", puzzleId, mobile));
                   }
-                  return Mono.just(mobile);
+                  return puzzlePrize;
                 })
-                .then()
         );
   }
 
