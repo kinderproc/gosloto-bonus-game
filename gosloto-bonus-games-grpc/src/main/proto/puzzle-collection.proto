@@ -37,12 +37,14 @@ message RandomPuzzleRequest {
 }
 
 message Puzzle {
-  int64 puzzle_id = 1;
+  NullableLong puzzle_id = 1;
   string url = 2;
   string description = 3;
 }
 
 service GrpcPuzzleCollectionService {
+  //Временное решение для синхронного начисления пазлов
+  //@deprecated
   rpc RandomPuzzle(RandomPuzzleRequest) returns (stream Puzzle);
   rpc collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc) returns (google.protobuf.Empty);
   rpc getUserCollectionGroupingByType(google.protobuf.Int64Value) returns (stream UserPuzzleWithCollectedCountGrpc);
