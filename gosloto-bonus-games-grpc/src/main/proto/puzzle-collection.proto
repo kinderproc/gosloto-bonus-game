@@ -30,7 +30,20 @@ message CollectedCountsByRaritiesGrpc {
   int32 collectedCount = 2;
 }
 
+message RandomPuzzleRequest {
+  int32 count = 1;
+  int64 puzzle_id = 2;
+  int64 user_id = 3;
+}
+
+message Puzzle {
+  int64 puzzle_id = 1;
+  string url = 2;
+  string description = 3;
+}
+
 service GrpcPuzzleCollectionService {
+  rpc RandomPuzzle(RandomPuzzleRequest) returns (stream Puzzle);
   rpc collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc) returns (google.protobuf.Empty);
   rpc getUserCollectionGroupingByType(google.protobuf.Int64Value) returns (stream UserPuzzleWithCollectedCountGrpc);
   rpc getRarities(NullableBoolean) returns (stream RarityGrpc);

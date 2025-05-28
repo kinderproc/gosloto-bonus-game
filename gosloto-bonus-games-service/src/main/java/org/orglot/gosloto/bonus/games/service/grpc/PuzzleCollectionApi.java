@@ -4,13 +4,17 @@ import com.google.protobuf.Empty;
 import com.google.protobuf.Int64Value;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
+import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.RarityService;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
+import org.orglot.gosloto.reward.grpc.Puzzle;
+import org.orglot.gosloto.reward.grpc.RandomPuzzleRequest;
 import org.orglot.gosloto.reward.grpc.RarityGrpc;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcPuzzleCollectionServiceGrpc;
 import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
@@ -22,9 +26,23 @@ import reactor.core.publisher.Mono;
 @Component
 @RequiredArgsConstructor
 public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.GrpcPuzzleCollectionServiceImplBase {
-
+  private final RewardService rewardService;
   private final PuzzleCollectionService puzzleCollectionService;
   private final RarityService rarityService;
+
+  @Override
+  public Flux<Puzzle> randomPuzzle(RandomPuzzleRequest request) {
+    return rewardService.applyPuzzleItemReward(
+            Reward.builder()
+                    .value(request.getCount())
+                    .id(request.getPuzzleId())
+                    .build(), request.getUserId()
+    ).map(reward -> Puzzle.newBuilder()
+            .setPuzzleId(reward.getId())
+            .setUrl(reward.getUrl())
+            .setDescription(reward.getDescription())
+            .build());
+  }
 
   @Override
   public Mono<Empty> collectPuzzleAndRefillBonusToUser(CollectPuzzleAndRefillBonusRequestGrpc request) {

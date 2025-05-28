@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
+import org.orglot.bonus.games.model.puzzle.PuzzleModel;
 import org.orglot.bonus.games.model.response.Rarity;
 import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
 import reactor.core.publisher.Flux;
@@ -31,4 +32,11 @@ public interface PuzzleCollectionOperations {
    */
   Flux<UserPuzzleWithCollectedCount> getUserCollectionGroupingByType(long userId);
 
+  /**
+   * Формирование и начисление случайного(не занятого) набора пазлов определенного типа
+   * @param userId идентификатор пользователя в пользу которого начисляют пазлы
+   * @param puzzleId тип пазла
+   * @return начисленный набор пазлов
+   */
+  Flux<PuzzleModel> randomPuzzles(long userId, long puzzleId);
 }
