@@ -21,9 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
@@ -118,7 +118,11 @@ public class RewardService {
               case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
                   applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
                   applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
-              case CURRENCY -> applyCurrencyReward(reward, applyRewardUserData.getUserId());
+              case CURRENCY -> applyCurrencyReward(
+                  reward,
+                  applyRewardUserData.getUserId(),
+                  applyRewardUserData.getRefillBonusDescription()
+              );
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
                    TREE, STRUCTURE, FLOWER, DECOR -> Flux.just(reward);
@@ -168,9 +172,9 @@ public class RewardService {
         .flux();
   }
 
-  private Flux<Reward> applyCurrencyReward(Reward reward, Long userId) {
+  private Flux<Reward> applyCurrencyReward(Reward reward, Long userId, String description) {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(),
-            reward.getValue(), (Instant) null)
+            reward.getValue(), Objects.isNull(description) ? Map.of() : Map.of("description", description))
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
