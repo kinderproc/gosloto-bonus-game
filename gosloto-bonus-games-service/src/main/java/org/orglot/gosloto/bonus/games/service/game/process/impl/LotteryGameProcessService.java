@@ -24,6 +24,7 @@ public class LotteryGameProcessService implements BonusGameProcessHandler {
   private final BonusGameSettingsService bonusGameSettingsService;
   private final DefaultBuyService defaultBuyService;
 
+  @Override
   public boolean supportedGame(BonusGameType game) {
     return BonusGameSpecType.LOTTERY.equals(bonusGameSettingsService.getSpecType(game));
   }
