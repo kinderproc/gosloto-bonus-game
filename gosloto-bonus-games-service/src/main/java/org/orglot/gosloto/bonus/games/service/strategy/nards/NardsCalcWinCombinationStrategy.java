@@ -11,24 +11,26 @@ import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalcu
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateResult;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.ParityType;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.PrizeType.BONUS;
 
 @Component
+@Validated
 @RequiredArgsConstructor
-public class NardsGameCalculateWinCombinationStrategy implements LotteryGameCalculateWinCombinationStrategy {
+public class NardsCalcWinCombinationStrategy implements LotteryGameCalculateWinCombinationStrategy<NardsWinCalculateData> {
 
   private final NardsCalculateWinCombinationProcessor nardsCalculateWinCombinationProcessor;
 
   @Override
-  public <T> Mono<NardsWinCalculateResult> calculate(T calculateData) {
-    if (calculateData instanceof NardsWinCalculateData data) {
-      // todo валидация на входную модель
+  public Mono<NardsWinCalculateResult> calculate(@Valid @NotNull NardsWinCalculateData data) {
       List<Integer> wibComb = nardsCalculateWinCombinationProcessor.calculate(
           NardsWinCombinationMapper.MAPPER.toNardsWinCombinationCalculateData(data)
       );
@@ -57,8 +59,6 @@ public class NardsGameCalculateWinCombinationStrategy implements LotteryGameCalc
               .setParity(parity)
               .setPrize(prize)
           );
-    }
-    return Mono.error(new IllegalStateException("Data not instance of NardsWinCalculateData"));
   }
 
   private ParityType calculateParity(List<Integer> winCombination) {

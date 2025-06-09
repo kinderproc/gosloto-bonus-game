@@ -4,9 +4,12 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateResult;
 import reactor.core.publisher.Mono;
 
-public interface LotteryGameCalculateWinCombinationStrategy {
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 
-  <T> Mono<NardsWinCalculateResult> calculate(T calculateData);
+public interface LotteryGameCalculateWinCombinationStrategy<T> {
+
+  Mono<NardsWinCalculateResult> calculate(@Valid @NotNull T data);
 
   BonusGameType getGameType();
 }

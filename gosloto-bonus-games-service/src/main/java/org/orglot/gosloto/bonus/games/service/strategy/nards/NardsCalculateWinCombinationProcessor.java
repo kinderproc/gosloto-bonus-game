@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 @Component
@@ -17,10 +18,17 @@ public class NardsCalculateWinCombinationProcessor {
 
   private static final Random RANDOM = new Random();
   private static final int GAME_DIGIT_COUNT = 8;
+  private static final int FLOOR_EXTRA = 1;
+  private static final int BOUND_EXTRA = 5;
 
   public List<Integer> calculate(NardsWinCombinationCalculateData data) {
-    Set<Integer> originalCombination = new HashSet<>(data.getCombination());
-    // todo вынести валидацию выше
+    List<Integer> combination = data.getCombination();
+    if (CollectionUtils.isEmpty(combination)) {
+      List<Integer> randomResult = generateCombination(GAME_DIGIT_COUNT, d -> true);
+      randomResult.add(generateExtra());
+      return randomResult;
+    }
+    Set<Integer> originalCombination = new HashSet<>(combination);
     if (originalCombination.size() != GAME_DIGIT_COUNT) {
       throw new IllegalArgumentException("Combination must contain at least 8 numbers.");
     }
@@ -36,17 +44,7 @@ public class NardsCalculateWinCombinationProcessor {
     Collections.shuffle(indices);
     List<Integer> indicesToReplace = indices.subList(0, replaceCount);
 
-    List<Integer> availableNewValues = new ArrayList<>();
-
-    for (int i = 1; i <= 20; i++) {
-      if (!originalCombination.contains(i)) {
-        availableNewValues.add(i);
-      }
-    }
-
-    // Выбираем новые уникальные значения
-    Collections.shuffle(availableNewValues);
-    List<Integer> selectedNewValues = availableNewValues.subList(0, replaceCount);
+    List<Integer> selectedNewValues = generateCombination(replaceCount, i -> !originalCombination.contains(i));
 
     // Заменяем выбранные индексы
     List<Integer> modifiedCombination = new ArrayList<>(originalCombination);
@@ -58,17 +56,35 @@ public class NardsCalculateWinCombinationProcessor {
     // Шаг 2: Обновляем extraCombination (1–4)
     List<Integer> extraCombination = data.getExtraCombination();
     int extraCombinationDigitCount = data.getExtraCombinationDigitCount();
-    //todo валидация на то, что одна цифра
-    if (CollectionUtils.isEmpty(extraCombination) || extraCombinationDigitCount > 0) {
+    if (CollectionUtils.isEmpty(extraCombination)) {
+      modifiedCombination.add(generateExtra());
       return modifiedCombination;
     }
     Integer oldExtra = extraCombination.get(0);
-    Integer newExtra = IntStream.range(1, 4)
+    if (extraCombinationDigitCount > 0) {
+      modifiedCombination.add(oldExtra);
+      return modifiedCombination;
+    }
+    Integer newExtra = IntStream.rangeClosed(1, 4)
         .filter(i -> i != oldExtra)
         .boxed()
         .toList()
-        .get(RANDOM.nextInt(2));
+        .get(RANDOM.nextInt(3));
     modifiedCombination.add(newExtra);
     return modifiedCombination;
+  }
+
+  private List<Integer> generateCombination(int lastIndex, Predicate<Integer> addListCondition) {
+    List<Integer> randomList = new ArrayList<>();
+    IntStream.rangeClosed(1, 20)
+        .boxed()
+        .filter(addListCondition)
+        .forEach(randomList::add);
+    Collections.shuffle(randomList);
+    return randomList.subList(0, lastIndex);
+  }
+
+  private int generateExtra() {
+    return RANDOM.nextInt(FLOOR_EXTRA, BOUND_EXTRA);
   }
 }

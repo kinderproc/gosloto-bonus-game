@@ -5,6 +5,8 @@ import lombok.experimental.Accessors;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsParityPrizeSubType;
 
+import javax.validation.constraints.NotNull;
+
 @Data
 @Accessors(chain = true)
 public class NardsRewardParityData {
@@ -12,11 +14,13 @@ public class NardsRewardParityData {
   /**
    * тип награды
    */
+  @NotNull
   private PrizeType type;
 
   /**
    * Подтип
    */
+  @NotNull
   private NardsParityPrizeSubType prizeSubType;
 
   /**
