@@ -266,7 +266,7 @@ public class RewardService {
       );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
-           TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO -> Mono.just(
+              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())
