@@ -1,8 +1,9 @@
-package org.orglot.gosloto.bonus.games.service.strategy.nards;
+package org.orglot.gosloto.bonus.games.service.strategy.nards.service;
 
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationStrategy;
+import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationService;
+import org.orglot.gosloto.bonus.games.service.strategy.nards.NardsCalculateWinCombinationProcessor;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsParityPrizeSubType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.mapper.NardsWinCombinationMapper;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardCombinationData;
@@ -25,7 +26,7 @@ import static org.orglot.bonus.games.model.response.PrizeType.BONUS;
 @Component
 @Validated
 @RequiredArgsConstructor
-public class NardsCalcWinCombinationStrategy implements LotteryGameCalculateWinCombinationStrategy<NardsWinCalculateData> {
+public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<NardsWinCalculateData> {
 
   private final NardsCalculateWinCombinationProcessor nardsCalculateWinCombinationProcessor;
 

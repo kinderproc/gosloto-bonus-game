@@ -23,8 +23,8 @@ public enum NardsParityPrizeSubType {
   private final String value;
   private final ParityType parityType;
 
-  public static NardsParityPrizeSubType fromName(String name) {
-    return Optional.ofNullable(MAP.get(name))
-        .orElseThrow(() -> new IllegalArgumentException("Invalid NardsParityPrizeSubType: " + name));
+  public static NardsParityPrizeSubType byValue(String value) {
+    return Optional.ofNullable(MAP.get(value))
+        .orElseThrow(() -> new IllegalArgumentException("Invalid NardsParityPrizeSubType: " + value));
   }
 }
