@@ -30,6 +30,7 @@ public enum BonusGameType {
     AEROHOCKEY_PRIZE,
     MINESWEEPER_PRIZE,
     SHAROMANIA,
+    NARDS,
     TREE_OF_LUCK;
 
     private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();

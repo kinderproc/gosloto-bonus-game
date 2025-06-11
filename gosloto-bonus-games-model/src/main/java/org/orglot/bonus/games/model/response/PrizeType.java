@@ -20,6 +20,14 @@ public enum PrizeType {
      */
     RANDOM_PUZZLE_ITEM_NOT_USED("Фрагмент пазла №%s \"%s\""),
     /**
+     * Выигрышные категории Рапидо
+     */
+    WIN_CATEGORIES_RAPIDO("Выигрышные категории Рапидо"),
+    /**
+     * Выигрышные категории Рокетбинго
+     */
+    WIN_CATEGORIES_ROCKETBINGO("Выигрышные категории Рокетбинго"),
+    /**
      * Кастомная валюта
      */
     CURRENCY,
