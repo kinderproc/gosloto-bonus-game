@@ -10,7 +10,7 @@ import reactor.test.StepVerifier;
 
 import java.util.stream.IntStream;
 
-public class RocketBungoCalcWinCombinationStrategyTest {
+public class RocketBingoCalcWinCombinationStrategyTest {
     private final RocketbingoCalcWinCombinationStrategy testInstance =
             new RocketbingoCalcWinCombinationStrategy(
                     new RocketbingoCalculateWinCombinationProcessor()
@@ -23,11 +23,8 @@ public class RocketBungoCalcWinCombinationStrategyTest {
         RocketbingoCombinationData rocketbingoCombinationData = new RocketbingoCombinationData().setNumbers(playerCombination)
                 .setStructured(new RocketbingoWinCombinationCalculateData().setPlayed(winningCombination));
         testInstance.calculate(rocketbingoCombinationData).as(StepVerifier::create)
-                .assertNext(result -> {
-                    Assertions.assertThat(result.getPlayed()).hasSize(24)
-                            .allMatch(num -> !num.equals(1));
-                }
-        );
+                .assertNext(result -> Assertions.assertThat(result.getPlayed()).hasSize(24)
+                        .allMatch(num -> !num.equals(1)));
     }
 
     @RepeatedTest(50)
@@ -39,7 +36,7 @@ public class RocketBungoCalcWinCombinationStrategyTest {
         testInstance.calculate(rocketbingoCombinationData).as(StepVerifier::create)
                 .assertNext(result -> {
                             Assertions.assertThat(result.getPlayed()).hasSize(24);
-                            for (int i = 0; i< 6; i++){
+                            for (int i = 0; i < 6; i++) {
                                 Assertions.assertThat(result.getPlayed().get(i)).isEqualTo(10);
                             }
                         }
