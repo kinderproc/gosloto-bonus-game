@@ -3,8 +3,8 @@ package org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.model;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
-import javax.validation.Valid;
 import java.util.List;
+import javax.validation.Valid;
 
 @Data
 @Accessors(chain = true)
