@@ -24,10 +24,8 @@ public enum RocketbingoTypes {
     FRAME_M28(getFrame(), 28),
     WITHOUT(Collections.emptyList(), 0);
 
-
     private final List<List<Integer>> winningNumbers;
     private final int maxOrderNumber;
-
 
     private static List<List<Integer>> getDiagonal() {
         return List.of(List.of(1, 7, 18, 24), List.of(5, 9, 16, 20));

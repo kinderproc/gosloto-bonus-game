@@ -4,7 +4,12 @@ import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.enums.Rocketb
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.model.RocketbingoCalculateData;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
 import java.util.stream.IntStream;
 
 @Component
@@ -38,9 +43,8 @@ public class RocketbingoCalculateWinCombinationProcessor {
     private List<Integer> getCombination(RocketbingoTypes type, List<Integer> userCombination, List<Integer> winPositions) {
         var list = new ArrayList<Integer>();
         List<Integer> positions = type.getWinningNumbers().stream()
-                .filter(numbers -> type.getWinningNumbers().size() == 1
-                                   || isWinningPositions(userCombination, winPositions,
-                        numbers, type.getMaxOrderNumber()))
+                .filter(numbers -> type.getWinningNumbers().size() == 1 ||
+                                   isWinningPositions(userCombination, winPositions, numbers, type.getMaxOrderNumber()))
                 .findAny()
                 .orElseThrow(() -> new IllegalArgumentException("Winning positions must be not empty"));
         for (int i = 0; i < GAME_DIGIT_COUNT; i++) {
@@ -83,7 +87,6 @@ public class RocketbingoCalculateWinCombinationProcessor {
         int pos = winningPosition - 1;
         return Objects.equals(userCombination.get(pos), winningCombination.get(pos));
     }
-
 
     private int generateExtra() {
         return RANDOM.nextInt(MIN_NUMBER, MAX_NUMBER + 1);

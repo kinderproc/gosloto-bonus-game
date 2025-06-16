@@ -4,8 +4,8 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.springframework.util.CollectionUtils;
 
-import javax.validation.constraints.AssertTrue;
 import java.util.List;
+import javax.validation.constraints.AssertTrue;
 
 @Data
 @Accessors(chain = true)

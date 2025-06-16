@@ -25,7 +25,8 @@ import static org.orglot.bonus.games.model.response.PrizeType.BONUS;
 @Component
 @Validated
 @RequiredArgsConstructor
-public class NardsCalcWinCombinationStrategy implements LotteryGameCalculateWinCombinationStrategy<NardsWinCalculateData, NardsWinCalculateResult> {
+public class NardsCalcWinCombinationStrategy
+        implements LotteryGameCalculateWinCombinationStrategy<NardsWinCalculateData, NardsWinCalculateResult> {
 
   private final NardsCalculateWinCombinationProcessor nardsCalculateWinCombinationProcessor;
 
