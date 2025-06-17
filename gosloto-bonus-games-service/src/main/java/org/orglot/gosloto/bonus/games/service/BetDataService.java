@@ -17,15 +17,15 @@ import java.util.stream.IntStream;
 @Slf4j
 @UtilityClass
 public class BetDataService {
-  public static final TypeReference<HashMap<String, String>> BET_DATA_TYPE_REF = new TypeReference<HashMap<String, String>>() {
+  public final TypeReference<HashMap<String, String>> BET_DATA_TYPE_REF = new TypeReference<HashMap<String, String>>() {
   };
 
-  public static final String PRICE = "price";
-  public static final String INDEX_PRICE = "indexPrice";
-  public static final String MODE = "mode";
-  public static final Integer DEFAULT_PRICE = 0;
+  public final String PRICE = "price";
+  public final String INDEX_PRICE = "indexPrice";
+  public final String MODE = "mode";
+  public final Integer DEFAULT_PRICE = 0;
 
-  public static final ObjectMapper mapper = new ObjectMapper();
+  public final ObjectMapper mapper = new ObjectMapper();
 
   /**
    * Формируется json из данных по сессии, необходимых для сохранения в базе и использования их на следующих этапах
@@ -36,7 +36,7 @@ public class BetDataService {
    * @param indexPrice порядковый номер стоимости из списка всех стоимостей игры
    * @return string json
    */
-  public static String toJsonBetData(Integer mode, Integer price, Integer indexPrice) {
+  public String toJsonBetData(Integer mode, Integer price, Integer indexPrice) {
     Map<String, String> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
     bet.put(PRICE, price.toString());
@@ -49,7 +49,7 @@ public class BetDataService {
     }
   }
 
-  public static <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
+  public <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
     try {
       return mapper.readValue(betData, typeRef);
     } catch (JsonProcessingException e) {
@@ -58,9 +58,18 @@ public class BetDataService {
     }
   }
 
-  public Integer getBetPrice(Map<String, String> bet, List<Mode> mode) {
+  public <T> T fromJsonBetDataElement(Object betDataElement, TypeReference<T> typeRef) {
+    try {
+      return mapper.convertValue(betDataElement, typeRef);
+    } catch (IllegalArgumentException e) {
+      log.error("Error when parse from json: betdata element {}", betDataElement);
+      throw new BetParseException();
+    }
+  }
+
+  public <T> Integer getBetPrice(Map<String, T> bet, List<Mode> mode) {
     if (Objects.nonNull(bet.get(INDEX_PRICE))) {
-      var indexPrice = Integer.parseInt(bet.get(INDEX_PRICE));
+      var indexPrice = Integer.parseInt((String) bet.get(INDEX_PRICE));
       var sortedPrice = mode
           .stream()
           .sorted((o1, o2) -> {
@@ -74,7 +83,7 @@ public class BetDataService {
           .findFirst()
           .orElse(0);
     } else if (Objects.nonNull(bet.get(PRICE))) {
-      return Integer.parseInt(bet.get(PRICE));
+      return Integer.parseInt((String) bet.get(PRICE));
     } else {
       return DEFAULT_PRICE;
     }

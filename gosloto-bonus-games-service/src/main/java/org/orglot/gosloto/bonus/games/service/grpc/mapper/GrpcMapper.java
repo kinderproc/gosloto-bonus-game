@@ -15,6 +15,7 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.LotteryTicket;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
@@ -32,8 +33,11 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
@@ -223,6 +227,7 @@ public class GrpcMapper {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
 
         }
+        gameCompleteResultGrpc.setRewards(toNullableRewardsGrpc(gameCompleteResult.getRewards()));
         if (CollectionUtils.isEmpty(gameCompleteResult.getRewards())) {
             gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
                     .setNull(NullValue.NULL_VALUE)
@@ -235,7 +240,46 @@ public class GrpcMapper {
                             .build())
                     .build());
         }
+        gameCompleteResultGrpc.setTickets(toNullableTicketsGrpc(gameCompleteResult.getTickets()));
         return gameCompleteResultGrpc.build();
+    }
+
+    private NullableRewardsGrpc toNullableRewardsGrpc(List<Reward> rewards) {
+        if (CollectionUtils.isEmpty(rewards)) {
+            return NullableRewardsGrpc.newBuilder()
+                .setNull(NullValue.NULL_VALUE)
+                .build();
+        }
+        return NullableRewardsGrpc.newBuilder()
+            .setRewards(
+                RewardsGrpc.newBuilder()
+                  .addAllReward(toRewardGrpcList(rewards))
+                  .build()
+            )
+            .build();
+    }
+
+    private NullableTicketsGrpc toNullableTicketsGrpc(List<LotteryTicket> tickets) {
+        if (CollectionUtils.isEmpty(tickets)) {
+            return NullableTicketsGrpc
+                .newBuilder()
+                .setTickets(
+                    TicketsGrpc.newBuilder().addAllTickets(toTicketGrpcList(tickets)).build()
+                )
+                .build();
+        }
+        return NullableTicketsGrpc.newBuilder().setNull(NullValue.NULL_VALUE).build();
+    }
+
+    private List<TicketGrpc> toTicketGrpcList(List<LotteryTicket> tickets) {
+        return tickets.stream().map(GrpcMapper::toTicketGrpc).toList();
+    }
+
+    private TicketGrpc toTicketGrpc(LotteryTicket ticket) {
+        return TicketGrpc
+            .newBuilder()
+            .setRewards(toNullableRewardsGrpc(ticket.getRewards()))
+            .build();
     }
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {

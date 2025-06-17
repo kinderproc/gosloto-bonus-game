@@ -1,13 +1,9 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
-import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
@@ -19,7 +15,6 @@ import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
@@ -34,35 +29,29 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class SkillGameProcessService implements BonusGameProcessHandler {
+public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
 
     private final BonusGameSettingsService bonusGameSettingsService;
-    private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final LogRepository logRepository;
     private final RewardService rewardService;
-    private final DefaultBuyService defaultBuyService;
 
-    @Override
+  public SkillGameProcessService(UserSessionService userSessionService,
+                                 DefaultBuyService defaultBuyService,
+                                 BonusGameSettingsService bonusGameSettingsService,
+                                 PurchaseService purchaseService,
+                                 LogRepository logRepository,
+                                 RewardService rewardService) {
+    super(userSessionService, defaultBuyService);
+    this.bonusGameSettingsService = bonusGameSettingsService;
+    this.purchaseService = purchaseService;
+    this.logRepository = logRepository;
+    this.rewardService = rewardService;
+  }
+
+  @Override
     public boolean supportedGame(@NotNull BonusGameType game) {
         return BonusGameSpecType.SKILL.equals(bonusGameSettingsService.getSpecType(game));
-    }
-
-    @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-      return defaultBuyService.buyGame(gameBuy, true);
-    }
-
-    @Override
-    public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
-        return switch (session.getSessionState()) {
-            case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
-            case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
-            case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
-            default -> userSessionService.playUserSession(session.getUuid())
-                    .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
-        };
     }
 
     @Override

@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.config.BonusGameConfigRefreshBean;
@@ -49,7 +50,7 @@ public class BonusGameSettingsService {
   }
 
   public BonusGameSpecType getSpecType(BonusGameType game) {
-    return BonusGameSpecType.valueOf(getByGameType(game.name()).getGameSpec());
+    return BonusGameSpecType.valueOf(StringUtils.toRootUpperCase(getByGameType(game.name()).getGameSpec()));
   }
 
   public BonusGameConfig getByGameType(String gameType) {
