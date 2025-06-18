@@ -260,7 +260,7 @@ public class GrpcMapper {
     }
 
     private NullableTicketsGrpc toNullableTicketsGrpc(List<LotteryTicket> tickets) {
-        if (CollectionUtils.isEmpty(tickets)) {
+        if (!CollectionUtils.isEmpty(tickets)) {
             return NullableTicketsGrpc
                 .newBuilder()
                 .setTickets(
