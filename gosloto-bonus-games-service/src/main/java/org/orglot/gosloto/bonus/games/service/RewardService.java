@@ -52,14 +52,19 @@ public class RewardService {
 
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
     return Flux.fromIterable(randomIds)
-        .flatMap(randomId -> {
+        .flatMap(this::getRandomRewardByRandomId);
+  }
+
+  public Mono<Reward> getRandomRewardByRandomId(Integer randomId) {
+    return Mono.just(randomId)
+        .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null prizeCalculationConfig for get rewards");
             return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
-              .filter(config -> randomId.equals(config.getId()))
+              .filter(config -> id.equals(config.getId()))
               .findFirst()
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {

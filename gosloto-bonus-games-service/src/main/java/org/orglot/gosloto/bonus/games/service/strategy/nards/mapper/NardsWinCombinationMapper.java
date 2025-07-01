@@ -15,6 +15,7 @@ import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardPa
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateResult;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCombinationCalculateData;
+import reactor.util.function.Tuple2;
 
 import java.util.Optional;
 
@@ -32,16 +33,34 @@ public interface NardsWinCombinationMapper {
   @Mapping(target = "combination", source = "coupon.combination")
   @Mapping(target = "extraCombination", source = "coupon.extraCombination")
   @Mapping(target = "multiplier", source = "multiplier")
-  NardsWinCalculateData toNardsWinCalculateData(Reward combinationReward,
-                                                Reward parityReward,
+  NardsWinCalculateData toNardsWinCalculateData(Tuple2<Reward, PrizeSubType> combinationReward,
+                                                Tuple2<Reward, PrizeSubType> parityReward,
                                                 BonusGameBuyCouponDto coupon,
                                                 int multiplier);
 
-  @Mapping(target = "prize", source = "reward.value")
-  NardsRewardCombinationData toNardsRewardCombinationData(Reward reward);
+  default NardsRewardCombinationData toNardsRewardCombinationData(Tuple2<Reward, PrizeSubType> tuple) {
+    return Optional.ofNullable(tuple)
+        .map(t -> {
+              Reward reward = t.getT1();
+              return new NardsRewardCombinationData()
+                  .setType(reward.getType())
+                  .setPrizeSubType(toNardsCombinationPrizeSubType(t.getT2()))
+                  .setPrize(reward.getValue());
+            }
+        ).orElse(null);
+  }
 
-  @Mapping(target = "prize", source = "reward.value")
-  NardsRewardParityData toNardsRewardParityData(Reward reward);
+  default NardsRewardParityData toNardsRewardParityData(Tuple2<Reward, PrizeSubType> tuple) {
+    return Optional.ofNullable(tuple)
+        .map(t -> {
+              Reward reward = t.getT1();
+              return new NardsRewardParityData()
+                  .setType(reward.getType())
+                  .setPrizeSubType(toNardsParityPrizeSubType(t.getT2()))
+                  .setPrize(reward.getValue());
+            }
+        ).orElse(null);
+  }
 
   @Mapping(target = "combination", source = "couponDto.combination")
   @Mapping(target = "extraCombination", source = "couponDto.extraCombination")

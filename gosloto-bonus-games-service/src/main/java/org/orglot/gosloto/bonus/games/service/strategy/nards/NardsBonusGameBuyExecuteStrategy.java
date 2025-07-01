@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.strategy.nards;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -24,14 +25,15 @@ import reactor.util.function.Tuples;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStrategy {
+
+  private static final int MAX_REWARDS_COUNT = 2;
 
   private final RewardService rewardService;
   private final UserSessionService userSessionService;
@@ -45,26 +47,27 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
     log.info("Start execute calulate NARDS game data for rewards: {}", rewardsIds);
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
-            .map(Reward::getValue)
-            .collectList()
-            .flatMap(ids -> rewardService.getRandomRewardsByRandomIds(ids).collectList())
-            .flatMap(rewards -> {
-                  Map<Boolean, List<Reward>> isCombinationMap = rewards
-                      .stream()
-                      .collect(Collectors.partitioningBy(reward ->
-                              NardsCombinationPrizeSubType
-                                  .isCombination(reward.getPrizeSubType().name())
-                          )
-                      );
-                  return nardsCalcWinCombinationService
-                      .calculate(NardsWinCombinationMapper.MAPPER.toNardsWinCalculateData(
-                              isCombinationMap.get(true).stream().findFirst().orElse(null),
-                              isCombinationMap.get(false).stream().findFirst().orElse(null),
-                              couponDto,
-                              data.getMultiplier()
-                          )
-                      );
-                }
+            .take(MAX_REWARDS_COUNT)
+            .flatMap(firstReward -> Mono.justOrEmpty(firstReward)
+                .filterWhen(reward -> Mono.justOrEmpty(reward.getPrizeSubType())
+                    .map(prizeSubType -> PrizeType.WIN_CATEGORIES_RAPIDO == prizeSubType.getType())
+                    .defaultIfEmpty(false)
+                )
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for NARDS")))
+                .mapNotNull(Reward::getValue)
+                .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for NARDS")))
+                .flatMap(rewardService::getRandomRewardByRandomId)
+                .zipWith(Mono.just(firstReward.getPrizeSubType()))
+            )
+            .collectMap(tuple -> NardsCombinationPrizeSubType.isCombination(tuple.getT2().name()))
+            .flatMap(isCombinationMap -> nardsCalcWinCombinationService
+                .calculate(NardsWinCombinationMapper.MAPPER.toNardsWinCalculateData(
+                        isCombinationMap.get(true),
+                        isCombinationMap.get(false),
+                        couponDto,
+                        data.getMultiplier()
+                    )
+                )
             )
             .flatMap(result -> Mono.zip(
                     Mono.just(NardsWinCombinationMapper.MAPPER.toBetCoupon(couponDto, result)),
@@ -93,7 +96,7 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
               coupons
           );
           return userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
-              bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
+                  bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
               .doOnNext(uuid ->
                   logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prizeList.stream()
                       .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE))
