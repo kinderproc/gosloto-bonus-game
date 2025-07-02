@@ -111,8 +111,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
   private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-    var mode = Integer.parseInt(bet.get(BetDataService.MODE));
-    var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+    var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
+    var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
     var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
     return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
         userSession.getPrize()));

@@ -28,9 +28,6 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
-import static org.orglot.gosloto.bonus.games.service.BetDataService.DEFAULT_PRICE;
-import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -93,10 +90,11 @@ public class RewardService {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameService.getModes(gameType);
     var price = BetDataService.getBetPrice(bet, modes);
-    if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
     return getRandomRewardsByRandomIds(randomRewardIds)
         .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
