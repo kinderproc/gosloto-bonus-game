@@ -16,6 +16,7 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
@@ -26,6 +27,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
@@ -33,9 +35,12 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
@@ -276,9 +281,47 @@ public class GrpcMapper {
     }
 
     private TicketGrpc toTicketGrpc(LotteryTicket ticket) {
+        var drawInfo = Optional.ofNullable(ticket.getDrawInfo())
+            .orElseThrow(() -> new RuntimeException("Field drawInfo mas be not null for Lottery"));
+        var data = Optional.ofNullable(ticket.getData())
+            .orElseThrow(() -> new RuntimeException("Field data mas be not null for Lottery"));
         return TicketGrpc
             .newBuilder()
-            .setRewards(toNullableRewardsGrpc(ticket.getRewards()))
+            .addAllRewards(toRewardGrpcList(ticket.getRewards()))
+            .setData(
+                TicketDataGrpc.newBuilder()
+                    .setMultiplier(data.getMultiplier())
+                    .setCombinations(
+                        Optional.ofNullable(data.getCombinations())
+                            .map(combinations ->
+                                NullableTicketDataCombinationsGrpc.newBuilder()
+                                    .setCombinations(toTicketDataCombinationsGrpc(combinations))
+                                    .build()
+                            )
+                            .orElseGet(() -> NullableTicketDataCombinationsGrpc.newBuilder()
+                                .setNull(NullValue.NULL_VALUE)
+                                .build()
+                            )
+                    )
+                    .build()
+            )
+            .setDrawInfo(
+                DrawInfoGrpc.newBuilder()
+                    .setParity(drawInfo.getParity())
+                    .addAllPlayed(drawInfo.getPlayed())
+                    .build()
+            )
+            .build();
+    }
+
+    private TicketDataCombinationsGrpc toTicketDataCombinationsGrpc(LotteryTicketDataCombination combination) {
+        return TicketDataCombinationsGrpc.newBuilder()
+            .addAllNumbers(combination.getNumbers())
+            .addAllExtraNumbers(combination.getExtraNumbers())
+            .setParity(
+                Optional.ofNullable(combination.getParity())
+                    .map(value -> NullableString.newBuilder().setValue(value).build())
+                    .orElseGet(() -> NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build()))
             .build();
     }
 

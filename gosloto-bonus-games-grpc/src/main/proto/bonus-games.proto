@@ -145,7 +145,7 @@ message TicketsGrpc {
 }
 
 message TicketGrpc {
-  NullableRewardsGrpc rewards = 1;
+  repeated RewardGrpc rewards = 1;
   int32 totalPrize = 2;
   TicketDataGrpc data = 3;
   DrawInfoGrpc drawInfo = 4;
@@ -153,12 +153,19 @@ message TicketGrpc {
 
 message TicketDataGrpc {
   int32 multiplier = 1;
-  repeated TicketDataCombinationsGrpc combinations = 2;
+  NullableTicketDataCombinationsGrpc combinations = 2;
+}
+
+message NullableTicketDataCombinationsGrpc {
+  oneof val {
+    TicketDataCombinationsGrpc combinations = 1;
+    google.protobuf.NullValue null = 2;
+  }
 }
 
 message TicketDataCombinationsGrpc {
-  NullableIntegerList numbers = 1;
-  NullableIntegerList extraNumbers = 2;
+  repeated int32 numbers = 1;
+  repeated int32 extraNumbers = 2;
   NullableString parity = 3;
 }
 

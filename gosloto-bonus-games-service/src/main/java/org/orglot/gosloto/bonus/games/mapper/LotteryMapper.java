@@ -11,7 +11,6 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.orglot.gosloto.bonus.games.service.strategy.model.DrawInfo;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,10 +33,10 @@ public interface LotteryMapper {
   LotteryDrawInfo toLotteryDrawInfo(DrawInfo drawInfo);
 
   @Mapping(target = "combinations", source = "betCoupon")
+  @Mapping(target = "multiplier", source = "multiplayer")
   LotteryTicketData toLotteryTicketData(BetCoupon betCoupon, Integer multiplayer);
 
-  default List<LotteryTicketDataCombination> toLotteryTicketDataCombinations(BetCoupon betCoupon) {
-    LotteryTicketDataCombination lotteryTicketDataCombination = new LotteryTicketDataCombination();
+  default LotteryTicketDataCombination toLotteryTicketDataCombination(BetCoupon betCoupon) {
     return Optional.ofNullable(betCoupon)
         .filter(BetCoupon::isValid)
         .map(coupon -> new LotteryTicketDataCombination()
@@ -45,7 +44,6 @@ public interface LotteryMapper {
             .setExtraNumbers(coupon.getExtraCombination())
             .setParity(coupon.getParity())
         )
-        .map(List::of)
-        .orElse(Collections.emptyList());
+        .orElse(null);
   }
 }

@@ -17,6 +17,10 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.GameTypeResponse;
 import org.orglot.bonus.games.model.response.LastSession;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
+import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.LotteryTicketData;
+import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
@@ -33,12 +37,19 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
@@ -234,6 +245,7 @@ public class GrpcMapper {
             toRewardList(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
         .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))
         .error(completeResultGrpc.getError().hasValue() ? completeResultGrpc.getError().getValue() : null)
+        .tickets(toLotteryTicketList(completeResultGrpc.getTickets()))
         .build();
   }
 
@@ -384,5 +396,74 @@ public class GrpcMapper {
                 .build())
             .collect(Collectors.toList()))
         .build();
+  }
+
+  private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
+    return BonusGameBuyDataRequest.newBuilder()
+        .setMultiplier(gameData.getMultiplier())
+        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
+        .build();
+  }
+
+  private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {
+    return Optional.ofNullable(coupons)
+        .map(list -> list.stream()
+            .map(GrpcMapper::toBonusGameBuyCouponRequest)
+            .toList()
+        ).orElseGet(ArrayList::new);
+
+  }
+
+  private static BonusGameBuyCouponRequest toBonusGameBuyCouponRequest(BonusGameBuyCoupon coupon) {
+    return BonusGameBuyCouponRequest.newBuilder()
+        .addAllCombination(coupon.getCombination())
+        .addAllExtraCombination(coupon.getCombination())
+        .setParity(toNullableString(coupon.getParity()))
+        .build();
+  }
+
+  private static List<LotteryTicket> toLotteryTicketList(NullableTicketsGrpc tickets) {
+    return tickets.hasTickets() ? toLotteryTicketList(tickets.getTickets()) : Collections.emptyList();
+  }
+
+  private static List<LotteryTicket> toLotteryTicketList(TicketsGrpc tickets) {
+    return tickets.getTicketsList().stream().map(GrpcMapper::toLotteryTicket).toList();
+  }
+
+  private static LotteryTicket toLotteryTicket(TicketGrpc ticketGrpc) {
+    LotteryTicket lotteryTicket = new LotteryTicket();
+    List<RewardGrpc> rewards = ticketGrpc.getRewardsList();
+    lotteryTicket.setRewards(toRewardList(rewards));
+    lotteryTicket.setTotalPrize(ticketGrpc.getTotalPrize());
+    TicketDataGrpc data = ticketGrpc.getData();
+    LotteryTicketData lotteryTicketData = new LotteryTicketData().setMultiplier(data.getMultiplier());
+    NullableTicketDataCombinationsGrpc combinations = data.getCombinations();
+    if (combinations.hasCombinations()) {
+      lotteryTicketData.setCombinations(toCombination(combinations.getCombinations()));
+    }
+    lotteryTicket.setData(lotteryTicketData);
+    DrawInfoGrpc drawInfo = ticketGrpc.getDrawInfo();
+    LotteryDrawInfo lotteryDrawInfo = new LotteryDrawInfo();
+    lotteryDrawInfo.setParity(drawInfo.getParity());
+    lotteryDrawInfo.setPlayed(drawInfo.getPlayedList());
+    lotteryTicket.setDrawInfo(lotteryDrawInfo);
+    return lotteryTicket;
+  }
+
+  private static LotteryTicketDataCombination toCombination(TicketDataCombinationsGrpc combinations) {
+    LotteryTicketDataCombination lotteryTicketDataCombination = new LotteryTicketDataCombination();
+    lotteryTicketDataCombination.setNumbers(combinations.getNumbersList());
+    lotteryTicketDataCombination.setExtraNumbers(combinations.getExtraNumbersList());
+    NullableString parity = combinations.getParity();
+    if (parity.hasValue()) {
+      lotteryTicketDataCombination.setParity(parity.getValue());
+    }
+    return lotteryTicketDataCombination;
+  }
+
+  private static NullableString toNullableString(String string) {
+    return Objects.nonNull(string) ?
+        NullableString.newBuilder().setValue(string).build() :
+        NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 }

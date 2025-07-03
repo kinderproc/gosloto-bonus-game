@@ -26,9 +26,10 @@ import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -66,14 +67,17 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   }
 
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
+  public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession,
+                                                    Boolean isWin,
+                                                    int score,
+                                                    int avscore,
                                                     String mobile) {
+    List<Integer> prizeList = Optional.ofNullable(userSession.getPrize()).orElseGet(ArrayList::new);
+    var prizeSum = prizeList.stream().mapToInt(Integer::intValue).sum();
+    var ticketsMono = getLotteryTickets(userSession, prizeList, mobile);
     return Mono.just(userSession)
         .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
         .flatMap(session -> {
-          List<Integer> prizeList = userSession.getPrize();
-          var prizeSum = prizeList.stream().mapToInt(Integer::intValue).sum();
-          var ticketsMono = getLotteryTickets(userSession, prizeList, mobile);
           if (prizeSum > 0) {
             return Mono.fromCallable(() ->
                     purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
@@ -112,11 +116,14 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                 );
           }
         })
-        .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-            .totalPrize(Objects.isNull(userSession.getPrize()) ? NO_WIN :
-                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
-            .status(PlayStatusResponse.SUCCESS)
-            .build())
+        .switchIfEmpty(
+            ticketsMono
+                .map(tickets -> GameCompleteResult.builder()
+                        .totalPrize(CollectionUtils.isEmpty(prizeList) ? NO_WIN : prizeSum)
+                        .status(PlayStatusResponse.SUCCESS)
+                        .tickets(tickets)
+                        .build()
+                    )
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }

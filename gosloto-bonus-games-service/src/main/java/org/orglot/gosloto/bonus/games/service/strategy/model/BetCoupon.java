@@ -19,8 +19,8 @@ public class BetCoupon {
 
   @AssertTrue
   public boolean isValid() {
-    return CollectionUtils.isEmpty(combination) ||
-        CollectionUtils.isEmpty(extraCombination) ||
+    return !CollectionUtils.isEmpty(combination) ||
+        !CollectionUtils.isEmpty(extraCombination) ||
         Objects.nonNull(parity);
   }
 }
