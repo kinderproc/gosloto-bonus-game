@@ -398,30 +398,6 @@ public class GrpcMapper {
         .build();
   }
 
-  private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
-    return BonusGameBuyDataRequest.newBuilder()
-        .setMultiplier(gameData.getMultiplier())
-        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
-        .build();
-  }
-
-  private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {
-    return Optional.ofNullable(coupons)
-        .map(list -> list.stream()
-            .map(GrpcMapper::toBonusGameBuyCouponRequest)
-            .toList()
-        ).orElseGet(ArrayList::new);
-
-  }
-
-  private static BonusGameBuyCouponRequest toBonusGameBuyCouponRequest(BonusGameBuyCoupon coupon) {
-    return BonusGameBuyCouponRequest.newBuilder()
-        .addAllCombination(coupon.getCombination())
-        .addAllExtraCombination(coupon.getCombination())
-        .setParity(toNullableString(coupon.getParity()))
-        .build();
-  }
-
   private static List<LotteryTicket> toLotteryTicketList(NullableTicketsGrpc tickets) {
     return tickets.hasTickets() ? toLotteryTicketList(tickets.getTickets()) : Collections.emptyList();
   }
