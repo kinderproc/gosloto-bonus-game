@@ -32,7 +32,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
-import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
@@ -91,7 +90,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                     ))
                 )
                 .flatMap(result -> ticketsMono.map(tickets -> GameCompleteResult.builder()
-                        .totalPrize(prizeSum)
                         .status(PlayStatusResponse.SUCCESS)
                         .tickets(tickets)
                         .build()
@@ -108,7 +106,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                     ))
                 )
                 .flatMap(result -> ticketsMono.map(tickets -> GameCompleteResult.builder()
-                        .totalPrize(prizeSum)
                         .status(PlayStatusResponse.SUCCESS)
                         .tickets(tickets)
                         .build()
@@ -119,7 +116,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
         .switchIfEmpty(
             ticketsMono
                 .map(tickets -> GameCompleteResult.builder()
-                        .totalPrize(CollectionUtils.isEmpty(prizeList) ? NO_WIN : prizeSum)
                         .status(PlayStatusResponse.SUCCESS)
                         .tickets(tickets)
                         .build()

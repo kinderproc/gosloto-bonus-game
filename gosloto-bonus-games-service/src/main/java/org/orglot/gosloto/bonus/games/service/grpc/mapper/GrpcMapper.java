@@ -288,6 +288,7 @@ public class GrpcMapper {
             .orElseThrow(() -> new RuntimeException("Field data mas be not null for Lottery"));
         return TicketGrpc
             .newBuilder()
+            .setTotalPrize(ticket.getTotalPrize())
             .addAllRewards(toRewardGrpcList(ticket.getRewards()))
             .setData(
                 TicketDataGrpc.newBuilder()
