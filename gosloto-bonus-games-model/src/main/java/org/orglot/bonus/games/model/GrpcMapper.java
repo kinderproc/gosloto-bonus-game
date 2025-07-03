@@ -417,7 +417,7 @@ public class GrpcMapper {
   private static BonusGameBuyCouponRequest toBonusGameBuyCouponRequest(BonusGameBuyCoupon coupon) {
     return BonusGameBuyCouponRequest.newBuilder()
         .addAllCombination(coupon.getCombination())
-        .addAllExtraCombination(coupon.getCombination())
+        .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
         .build();
   }
