@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Positive;
 
 /**
  * Информация о бонусной игре
@@ -16,6 +18,9 @@ import java.util.List;
 @AllArgsConstructor
 public class BonusGameBuyData {
 
+  @Positive
   private int multiplier;
+
+  @NotEmpty
   private List<BonusGameBuyCoupon> coupons;
 }

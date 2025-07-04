@@ -4,6 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.orglot.bonus.games.model.validate.group.LotteryValid;
+
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 
 /**
  * Информация для покупки бонусной игры
@@ -32,6 +36,7 @@ public class BonusGameBuy {
     /**
      * Стоимость игры
      */
+    @NotNull(groups = LotteryValid.class)
     private Integer price;
     /**
      * Источник
@@ -41,5 +46,7 @@ public class BonusGameBuy {
     /**
      * Данные игры
      */
+    @Valid
+    @NotNull(groups = LotteryValid.class)
     private BonusGameBuyData gameData;
 }
