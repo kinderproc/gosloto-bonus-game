@@ -50,7 +50,7 @@ public class PrizeGameProcessService implements BonusGameProcessHandler {
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, false);
+    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), false);
   }
 
   @Override

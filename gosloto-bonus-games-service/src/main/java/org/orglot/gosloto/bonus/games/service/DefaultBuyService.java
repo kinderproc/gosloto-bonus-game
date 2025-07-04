@@ -57,7 +57,7 @@ public class DefaultBuyService {
         .collect(Collectors.toMap(BonusGameBuyExecuteStrategy::getGameType, Function.identity()));
   }
 
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, boolean needConsume) {
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Integer calculatedPrice, boolean needConsume) {
     return Mono.defer(() -> {
           var validate = validateGameBuy(gameBuy);
           if (StringUtils.isNotBlank(validate)) {
@@ -68,9 +68,9 @@ public class DefaultBuyService {
               .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
               .switchIfEmpty(Mono.defer(() -> {
                 if (needConsume) {
-                  return consumePointsAndCreateNewSession(gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+                  return consumePointsAndCreateNewSession(gameBuy, calculatedPrice, UUID.randomUUID());
                 }
-                return createNewSession(null, gameBuy, gameBuy.getPrice(), UUID.randomUUID());
+                return createNewSession(null, gameBuy, calculatedPrice, UUID.randomUUID());
               }))
               .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
         })

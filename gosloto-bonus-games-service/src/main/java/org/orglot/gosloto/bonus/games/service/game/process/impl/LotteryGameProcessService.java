@@ -41,8 +41,7 @@ public class LotteryGameProcessService implements BonusGameProcessHandler {
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
     goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
-    enrichPrice(gameBuy);
-    return defaultBuyService.buyGame(gameBuy, true);
+    return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), true);
   }
 
   @Override
@@ -58,17 +57,15 @@ public class LotteryGameProcessService implements BonusGameProcessHandler {
     return Mono.empty();
   }
 
-  private void enrichPrice(BonusGameBuy gameBuy) {
+  private int calculatePrice(BonusGameBuy gameBuy) {
     BonusGameBuyData gameData = gameBuy.getGameData();
     int multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
-    gameBuy.setPrice(
-        coupons
+    return coupons
             .stream()
             .mapToInt(coupon -> calculatePrice(coupon, baseCouponPrice))
-            .sum() * multiplier
-    );
+            .sum() * multiplier;
   }
 
   private int calculatePrice(BonusGameBuyCoupon coupon, int baseCouponPrice) {
