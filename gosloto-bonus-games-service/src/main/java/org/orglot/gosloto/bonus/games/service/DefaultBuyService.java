@@ -113,7 +113,7 @@ public class DefaultBuyService {
               randomIds,
               price
             )
-          ).orElseThrow(() -> new RuntimeException("gameData must be not null for NARDS"));
+          ).orElse(null);
       return bonusGameTypeBonusGameBuyExecuteStrategyMap.getOrDefault(
               bonusGameType,
               data -> {
