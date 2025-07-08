@@ -9,8 +9,23 @@ import java.util.List;
 @Accessors(chain = true)
 public class BetCoupon {
 
+  /**
+   * Игровая комбинация
+   */
   private List<Integer> combination;
+
+  /**
+   * Игровая комбинация по дополнительным полям
+   */
   private List<Integer> extraCombination;
+
+  /**
+   * Ставка на четность
+   */
   private String parity;
+
+  /**
+   * Данные тиража
+   */
   private DrawInfo drawInfo;
 }
