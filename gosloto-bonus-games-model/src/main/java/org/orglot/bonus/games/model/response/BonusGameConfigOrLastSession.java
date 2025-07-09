@@ -39,8 +39,12 @@ public class BonusGameConfigOrLastSession {
        return BonusGameConfigOrLastSession.builder().build();
     }
 
-    public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID, Integer mode, Integer price,
-                                                                    Map<Integer, Integer> scale, List<Integer> prize) {
+    public static BonusGameConfigOrLastSession buildWithSessionUUID(UUID sessionUUID,
+                                                                    Integer mode,
+                                                                    Integer price,
+                                                                    Map<Integer, Integer> scale,
+                                                                    List<Integer> prize,
+                                                                    ModeTypeGameConfig gameConfig) {
         return BonusGameConfigOrLastSession.builder()
                 .lastSession(LastSession.builder()
                         .sessionUUID(sessionUUID)
@@ -50,6 +54,7 @@ public class BonusGameConfigOrLastSession {
                         .scale(scale)
                         .build())
                 .sessionUUID(sessionUUID)
+                .gameConfig(gameConfig)
                 .build();
     }
 
