@@ -7,7 +7,7 @@ import reactor.core.publisher.Mono;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 
-public interface LotteryGameCalculateWinCombinationStrategy<T> {
+public interface LotteryGameCalculateWinCombinationService<T> {
 
   Mono<NardsWinCalculateResult> calculate(@Valid @NotNull T data);
 

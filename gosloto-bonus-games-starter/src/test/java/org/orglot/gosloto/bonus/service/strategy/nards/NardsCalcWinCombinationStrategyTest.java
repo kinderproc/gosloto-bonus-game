@@ -2,13 +2,13 @@ package org.orglot.gosloto.bonus.service.strategy.nards;
 
 import org.junit.jupiter.api.RepeatedTest;
 import org.orglot.bonus.games.model.response.PrizeType;
-import org.orglot.gosloto.bonus.games.service.strategy.nards.NardsCalcWinCombinationStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.NardsCalculateWinCombinationProcessor;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsCombinationPrizeSubType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsParityPrizeSubType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardCombinationData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardParityData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateData;
+import org.orglot.gosloto.bonus.games.service.strategy.nards.service.NardsCalcWinCombinationService;
 import reactor.test.StepVerifier;
 
 import java.util.HashSet;
@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NardsCalcWinCombinationStrategyTest {
 
-  private final NardsCalcWinCombinationStrategy strategy =
-      new NardsCalcWinCombinationStrategy(
+  private final NardsCalcWinCombinationService strategy =
+      new NardsCalcWinCombinationService(
           new NardsCalculateWinCombinationProcessor()
       );
 

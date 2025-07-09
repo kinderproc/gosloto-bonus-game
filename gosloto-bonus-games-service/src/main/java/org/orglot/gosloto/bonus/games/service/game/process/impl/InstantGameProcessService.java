@@ -48,7 +48,7 @@ public class InstantGameProcessService implements BonusGameProcessHandler {
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, true);
+    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), true);
   }
 
   @Override

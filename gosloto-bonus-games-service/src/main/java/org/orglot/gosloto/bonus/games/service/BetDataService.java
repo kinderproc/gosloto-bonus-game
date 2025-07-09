@@ -7,6 +7,7 @@ import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
 import org.orglot.gosloto.bonus.games.model.Mode;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 
 import java.util.HashMap;
 import java.util.List;
@@ -23,9 +24,11 @@ public class BetDataService {
   public static final String PRICE = "price";
   public static final String INDEX_PRICE = "indexPrice";
   public static final String MODE = "mode";
+  public static final String MULTIPLIER = "multiplier";
   public static final Integer DEFAULT_PRICE = 0;
 
   public static final ObjectMapper mapper = new ObjectMapper();
+  public static final String COUPONS = "coupons";
 
   /**
    * Формируется json из данных по сессии, необходимых для сохранения в базе и использования их на следующих этапах
@@ -45,6 +48,36 @@ public class BetDataService {
       return mapper.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
       log.error("Error when parse bet to json: mode {}, price {}", mode, price);
+      throw new BetParseException();
+    }
+  }
+
+  /**
+   * Формируется json из данных по сессии для игры Нарды,
+   * необходимых для сохранения в базе и использования их на следующих этапах
+   * жизненного цикла сессии
+   *
+   * @param mode       номер режима
+   * @param price      идентификатор цены
+   * @param indexPrice порядковый номер стоимости из списка всех стоимостей игры
+   * @param coupons    данные по билетам
+   * @return string json
+   */
+  public static String toNardsJsonBetData(Integer mode,
+                                          Integer price,
+                                          Integer indexPrice,
+                                          Integer multiplier,
+                                          List<BetCoupon> coupons) {
+    Map<String, Object> bet = new HashMap<>();
+    bet.put(MODE, mode.toString());
+    bet.put(PRICE, price.toString());
+    bet.put(INDEX_PRICE, indexPrice.toString());
+    bet.put(MULTIPLIER, multiplier);
+    bet.put(COUPONS, coupons);
+    try {
+      return mapper.writeValueAsString(bet);
+    } catch (JsonProcessingException e) {
+      log.error("Error when parse bet to json for Nards: mode {}, price {}", mode, price);
       throw new BetParseException();
     }
   }

@@ -5,6 +5,8 @@ import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
+import org.orglot.bonus.games.model.request.BonusGameBuyData;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
 import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -25,6 +27,8 @@ import org.orglot.bonus.games.model.response.PuzzleRarityAndCollectedCount;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyCouponRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
@@ -37,6 +41,7 @@ import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.NullableBonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
@@ -54,9 +59,11 @@ import org.orglot.gosloto.reward.grpc.GetAndApplyRewardsRequestGrpc;
 import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -141,6 +148,11 @@ public class GrpcMapper {
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
     }
+    BonusGameBuyData gameData = gameBuy.getGameData();
+    builder.setGameData(Objects.nonNull(gameData) ?
+        NullableBonusGameBuyDataRequest.newBuilder().setValue(toBonusGameBuyDataRequest(gameData)).build() :
+        NullableBonusGameBuyDataRequest.newBuilder().setNull(NullValue.NULL_VALUE).build()
+    );
     return builder.build();
   }
 
@@ -384,5 +396,35 @@ public class GrpcMapper {
                 .build())
             .collect(Collectors.toList()))
         .build();
+  }
+
+  private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
+    return BonusGameBuyDataRequest.newBuilder()
+        .setMultiplier(gameData.getMultiplier())
+        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
+        .build();
+  }
+
+  private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {
+    return Optional.ofNullable(coupons)
+        .map(list -> list.stream()
+            .map(GrpcMapper::toBonusGameBuyCouponRequest)
+            .toList()
+        ).orElseGet(ArrayList::new);
+
+  }
+
+  private static BonusGameBuyCouponRequest toBonusGameBuyCouponRequest(BonusGameBuyCoupon coupon) {
+    return BonusGameBuyCouponRequest.newBuilder()
+        .addAllCombination(coupon.getCombination())
+        .addAllExtraCombination(coupon.getExtraCombination())
+        .setParity(toNullableString(coupon.getParity()))
+        .build();
+  }
+
+  private static NullableString toNullableString(String string) {
+    return Objects.nonNull(string) ?
+        NullableString.newBuilder().setValue(string).build() :
+        NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 }

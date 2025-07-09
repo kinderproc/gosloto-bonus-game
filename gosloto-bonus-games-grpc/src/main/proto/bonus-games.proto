@@ -82,6 +82,25 @@ message BonusGameBuyRequest {
   NullableInt mode = 4;
   NullableInt price = 5;
   string devicePlatform = 6;
+  NullableBonusGameBuyDataRequest gameData = 8;
+}
+
+message NullableBonusGameBuyDataRequest {
+  oneof val {
+    BonusGameBuyDataRequest value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message BonusGameBuyDataRequest {
+  int32 multiplier = 1;
+  repeated BonusGameBuyCouponRequest coupons = 2;
+}
+
+message BonusGameBuyCouponRequest {
+  repeated int32 combination = 1;
+  repeated int32 extraCombination = 2;
+  NullableString parity = 3;
 }
 
 message BonusGameBuyStatusGrpc {
