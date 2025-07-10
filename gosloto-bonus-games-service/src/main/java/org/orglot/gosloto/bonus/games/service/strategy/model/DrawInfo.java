@@ -6,5 +6,8 @@ import lombok.experimental.Accessors;
 @Data
 @Accessors(chain = true)
 public class DrawInfo {
+  /**
+   * Данные тиража
+   */
   private StructuredData structured;
 }
