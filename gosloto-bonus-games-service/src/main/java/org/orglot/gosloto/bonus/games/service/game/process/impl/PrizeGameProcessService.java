@@ -73,7 +73,7 @@ public class PrizeGameProcessService implements BonusGameProcessHandler {
                 return Mono.just(GameCompleteResult.error("avscore is null"));
               }
               var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-              var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+              var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
               return purchaseService.consumeAttempt(userSession.getUserId(), price)
                   .filter(result -> result)
                   .flatMap(result -> {
