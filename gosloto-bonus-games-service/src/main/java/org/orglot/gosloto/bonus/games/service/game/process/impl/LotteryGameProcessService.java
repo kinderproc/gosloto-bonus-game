@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
@@ -9,17 +10,35 @@ import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.request.BonusGameBuyData;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.validate.group.LotteryValid;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
+import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
+import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.orglot.gosloto.bonus.games.validation.GoslotoValidator;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+
+import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
 @Slf4j
 @Service

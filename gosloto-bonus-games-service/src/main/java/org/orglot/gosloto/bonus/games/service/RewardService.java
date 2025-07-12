@@ -77,14 +77,6 @@ public class RewardService {
         .flatMap(this::buildReward);
   }
 
-  public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
-    return getRandomRewardsByRandomIds(randomIds)
-        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
-        .collectList()
-        .flatMap(reward -> apply(reward, applyRewardUserData).collectList())
-        .flatMapMany(Flux::fromIterable);
-  }
-
   /**
    * Получить сгенерированные награды и применить соответствующим образом пользователю для типа лотерея
    *
@@ -114,7 +106,6 @@ public class RewardService {
     return getAndApplyRewards(userSession, bet, gameType, mobile, price);
   }
 
-
   /**
    * Получить сгенерированные награды и применить соответствующим образом пользователю
    *
@@ -128,6 +119,37 @@ public class RewardService {
     var modes = bonusGameService.getModes(gameType);
     var price = BetDataService.getBetPrice(bet, modes);
     return getAndApplyRewards(userSession, bet, gameType, mobile, price);
+  }
+
+  public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
+    return getRandomRewardsByRandomIds(randomIds)
+        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
+        .collectList()
+        .flatMap(reward -> apply(reward, applyRewardUserData).collectList())
+        .flatMapMany(Flux::fromIterable);
+  }
+
+  private Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
+                                                Map<String, Object> bet,
+                                                BonusGameType gameType,
+                                                String mobile,
+                                                Integer price) {
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
+      return Mono.just(Collections.emptyList());
+    }
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
+    return getRandomRewardsByRandomIds(randomRewardIds)
+        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
+        .collectList()
+        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
+            .userId(userSession.getUserId())
+            .mobile(mobile)
+            .bonusGameSessionUUID(userSession.getUuid())
+            .refillBonusDescription(userSession.getGameType())
+            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
+            .build())
+            .collectList());
   }
 
   public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
@@ -173,29 +195,6 @@ public class RewardService {
                 .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
                 .onErrorResume(ex -> Mono.empty())
             );
-  }
-
-  private Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
-                                                Map<String, Object> bet,
-                                                BonusGameType gameType,
-                                                String mobile,
-                                                Integer price) {
-    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
-      return Mono.just(Collections.emptyList());
-    }
-    var randomRewardIds = prizeService
-        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
-    return getRandomRewardsByRandomIds(randomRewardIds)
-        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
-        .collectList()
-        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
-            .userId(userSession.getUserId())
-            .mobile(mobile)
-            .bonusGameSessionUUID(userSession.getUuid())
-            .refillBonusDescription(userSession.getGameType())
-            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
-            .build())
-            .collectList());
   }
 
   private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
