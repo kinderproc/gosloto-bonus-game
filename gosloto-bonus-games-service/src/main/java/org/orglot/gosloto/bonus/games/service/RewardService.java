@@ -16,6 +16,7 @@ import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -23,9 +24,11 @@ import reactor.core.publisher.Mono;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -83,10 +86,40 @@ public class RewardService {
   }
 
   /**
+   * Получить сгенерированные награды и применить соответствующим образом пользователю для типа лотерея
+   *
+   * @param userSession бонусная сессия пользователя
+   * @param mobile      номер телефона пользователя
+   * @param betCoupon   данные билета
+   * @param multiplier  множитель ставки
+   * @return список наград примененных пользователю
+   */
+  public Mono<List<Reward>> getAndApplyRewardsForLottery(UserSession userSession,
+                                                         String mobile,
+                                                         BetCoupon betCoupon,
+                                                         Integer multiplier) {
+    var gameType = BonusGameType.valueOf(userSession.getGameType());
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    var modes = bonusGameService.getModes(gameType);
+    var price = BetDataService.getBetPrice(
+        bet,
+        modes,
+        (b, p) -> {
+          var priceMode = Stream.of(betCoupon.getCombination(), betCoupon.getParity())
+              .filter(Objects::nonNull)
+              .count();
+          return Math.toIntExact(p / (multiplier * priceMode));
+        }
+    );
+    return getAndApplyRewards(userSession, bet, gameType, mobile, price);
+  }
+
+
+  /**
    * Получить сгенерированные награды и применить соответствующим образом пользователю
    *
    * @param userSession бонусная сессия пользователя
-   * @param mobile номер телефона пользователя
+   * @param mobile      номер телефона пользователя
    * @return список наград примененных пользователю
    */
   public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
@@ -94,22 +127,7 @@ public class RewardService {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameService.getModes(gameType);
     var price = BetDataService.getBetPrice(bet, modes);
-    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
-      return Mono.just(Collections.emptyList());
-    }
-    var randomRewardIds = prizeService
-        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
-    return getRandomRewardsByRandomIds(randomRewardIds)
-        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
-        .collectList()
-        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
-            .userId(userSession.getUserId())
-            .mobile(mobile)
-            .bonusGameSessionUUID(userSession.getUuid())
-            .refillBonusDescription(userSession.getGameType())
-            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
-            .build())
-            .collectList());
+    return getAndApplyRewards(userSession, bet, gameType, mobile, price);
   }
 
   public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
@@ -117,9 +135,10 @@ public class RewardService {
         .flatMap(reward ->
             switch (reward.getType()) {
               case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId());
-              case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
-                  applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
-                  applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
+              case BONUS ->
+                  applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
+                      applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
+                      applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
               case CURRENCY -> applyCurrencyReward(
                   reward,
                   applyRewardUserData.getUserId(),
@@ -154,6 +173,29 @@ public class RewardService {
                 .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
                 .onErrorResume(ex -> Mono.empty())
             );
+  }
+
+  private Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
+                                                Map<String, Object> bet,
+                                                BonusGameType gameType,
+                                                String mobile,
+                                                Integer price) {
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
+      return Mono.just(Collections.emptyList());
+    }
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
+    return getRandomRewardsByRandomIds(randomRewardIds)
+        .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
+        .collectList()
+        .flatMap(rewards -> apply(rewards, ApplyRewardUserData.builder()
+            .userId(userSession.getUserId())
+            .mobile(mobile)
+            .bonusGameSessionUUID(userSession.getUuid())
+            .refillBonusDescription(userSession.getGameType())
+            .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
+            .build())
+            .collectList());
   }
 
   private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
@@ -272,7 +314,7 @@ public class RewardService {
       );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
-              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO -> Mono.just(
+           TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())

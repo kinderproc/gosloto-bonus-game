@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.stream.IntStream;
 
 @Slf4j
@@ -63,11 +64,11 @@ public class BetDataService {
    * @param coupons    данные по билетам
    * @return string json
    */
-  public static String toNardsJsonBetData(Integer mode,
-                                          Integer price,
-                                          Integer indexPrice,
-                                          Integer multiplier,
-                                          List<BetCoupon> coupons) {
+  public String toNardsJsonBetData(Integer mode,
+                                   Integer price,
+                                   Integer indexPrice,
+                                   Integer multiplier,
+                                   List<BetCoupon> coupons) {
     Map<String, Object> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
     bet.put(PRICE, price.toString());
@@ -101,6 +102,12 @@ public class BetDataService {
   }
 
   public <T> Integer getBetPrice(Map<String, T> bet, List<Mode> mode) {
+    return getBetPrice(bet, mode, (b, p) -> p);
+  }
+
+  public <T> Integer getBetPrice(Map<String, T> bet,
+                                 List<Mode> mode,
+                                 BiFunction<Map<String, T>, Integer, Integer> priceCalculator) {
     if (Objects.nonNull(bet.get(INDEX_PRICE))) {
       var indexPrice = getIntFromJsonString(bet.get(INDEX_PRICE));
       var sortedPrice = mode
@@ -113,10 +120,11 @@ public class BetDataService {
       return IntStream.range(0, sortedPrice.size())
           .filter(i -> indexPrice == i)
           .map(sortedPrice::get)
+          .map(p -> priceCalculator.apply(bet, p))
           .findFirst()
           .orElse(0);
     } else if (Objects.nonNull(bet.get(PRICE))) {
-      return getIntFromJsonString(bet.get(PRICE));
+      return priceCalculator.apply(bet, getIntFromJsonString(bet.get(PRICE)));
     } else {
       return DEFAULT_PRICE;
     }

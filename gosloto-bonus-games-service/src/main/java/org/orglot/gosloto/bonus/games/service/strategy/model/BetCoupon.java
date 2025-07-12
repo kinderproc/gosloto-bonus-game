@@ -38,8 +38,6 @@ public class BetCoupon {
   @AssertTrue
   @JsonIgnore
   public boolean isValid() {
-    return CollectionUtils.isEmpty(combination) ||
-        CollectionUtils.isEmpty(extraCombination) ||
-        Objects.nonNull(parity);
+    return !CollectionUtils.isEmpty(combination) || Objects.nonNull(parity);
   }
 }
