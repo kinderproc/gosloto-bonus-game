@@ -19,6 +19,7 @@ import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemSe
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -97,8 +98,11 @@ public class RewardService {
         bet,
         modes,
         (b, p) -> {
-          var priceMode = Stream.of(betCoupon.getCombination(), betCoupon.getParity())
-              .filter(Objects::nonNull)
+          var priceMode = Stream.of(
+                  !CollectionUtils.isEmpty(betCoupon.getCombination()),
+                  Objects.nonNull(betCoupon.getParity())
+              )
+              .filter(bool -> bool)
               .count();
           return Math.toIntExact(p / (multiplier * priceMode));
         }
