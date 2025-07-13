@@ -9,6 +9,7 @@ import org.springframework.util.CollectionUtils;
 import java.util.List;
 import java.util.Objects;
 import javax.validation.constraints.AssertTrue;
+import javax.validation.constraints.NotNull;
 
 @Data
 @Accessors(chain = true)
@@ -31,6 +32,12 @@ public class BetCoupon {
   private String parity;
 
   /**
+   * Сумма выигрыша по билету
+   */
+  @NotNull
+  private Integer prize;
+
+  /**
    * Данные тиража
    */
   private DrawInfo drawInfo;
@@ -38,8 +45,6 @@ public class BetCoupon {
   @AssertTrue
   @JsonIgnore
   public boolean isValid() {
-    return CollectionUtils.isEmpty(combination) ||
-        CollectionUtils.isEmpty(extraCombination) ||
-        Objects.nonNull(parity);
+    return !CollectionUtils.isEmpty(combination) || Objects.nonNull(parity);
   }
 }

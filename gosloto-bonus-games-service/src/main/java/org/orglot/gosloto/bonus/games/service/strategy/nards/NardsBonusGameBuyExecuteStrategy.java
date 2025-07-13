@@ -21,9 +21,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.util.function.Tuples;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -69,23 +67,10 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
                     )
                 )
             )
-            .flatMap(result -> Mono.zip(
-                    Mono.just(NardsWinCombinationMapper.MAPPER.toBetCoupon(couponDto, result)),
-                    Mono.just(result)
-                )
-            )
+            .map(result -> NardsWinCombinationMapper.MAPPER.toBetCoupon(couponDto, result))
         )
-        .reduce(
-            Tuples.of(new ArrayList<BetCoupon>(), new ArrayList<Integer>()),
-            (acc, tuple) -> {
-              acc.getT1().add(tuple.getT1());
-              acc.getT2().add(tuple.getT2().getPrize());
-              return acc;
-            }
-        )
-        .flatMap(tuple -> {
-          List<BetCoupon> coupons = tuple.getT1();
-          List<Integer> prizeList = tuple.getT2();
+        .collectList()
+        .flatMap(coupons -> {
           BonusGameBuyDto gameBuy = data.getBonusGameBuy();
           Integer price = data.getPrice();
           var bet = BetDataService.toNardsJsonBetData(
@@ -96,10 +81,15 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
               coupons
           );
           return userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
-                  bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
+                  bet, data.getSapTransactionId(), null, data.getPlatform(), data.getOs())
               .doOnNext(uuid ->
-                  logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prizeList.stream()
-                      .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE))
+                  logRepository.log(
+                      new NewBonusGameSessionMessage(
+                          gameBuy.getGameType(),
+                          price,
+                          coupons.stream().map(BetCoupon::getPrize).mapToInt(Integer::intValue).sum(),
+                          NewBonusGameSessionMessage.SessionState.CREATE)
+                  )
               );
         });
   }
