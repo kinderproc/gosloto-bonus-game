@@ -62,11 +62,6 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
     }
 
     @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-        return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), true);
-    }
-
-    @Override
     public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
         return switch (session.getSessionState()) {
             case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));

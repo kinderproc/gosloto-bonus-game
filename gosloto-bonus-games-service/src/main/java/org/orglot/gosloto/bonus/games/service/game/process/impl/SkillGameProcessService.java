@@ -4,8 +4,6 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
@@ -22,9 +20,9 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Objects;
+import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -54,11 +52,6 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
   @Override
   public boolean supportedGame(@NotNull BonusGameType game) {
     return BonusGameSpecType.SKILL.equals(bonusGameSettingsService.getSpecType(game));
-  }
-
-  @Override
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), true);
   }
 
   @Override

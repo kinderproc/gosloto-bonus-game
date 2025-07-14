@@ -4,8 +4,6 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
@@ -53,12 +51,6 @@ public class InstantGameProcessService extends AbstractBonusGameProcessHandler {
   public boolean supportedGame(BonusGameType game) {
     return BonusGameSpecType.INSTANT.equals(bonusGameSettingsService.getSpecType(game));
   }
-
-  @Override
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), true);
-  }
-
 
   @Override
   public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,

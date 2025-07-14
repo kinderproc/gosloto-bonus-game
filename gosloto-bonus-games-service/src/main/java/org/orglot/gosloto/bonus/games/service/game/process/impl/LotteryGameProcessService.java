@@ -81,7 +81,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), true);
   }
 
-
   @Override
   public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession,
                                                     Boolean isWin,
