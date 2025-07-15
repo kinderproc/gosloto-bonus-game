@@ -90,18 +90,20 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     return userSessionService.findByUserIdAndGameTypeAndSessionStateNot(userId, BonusGameType.valueOf(gameType),
             List.of(SessionState.COMPLETED, SessionState.EXPIRED))
         .flatMap(userSession -> {
+          BonusGameType bonusGameType = BonusGameType.valueOf(userSession.getGameType());
           if (isUserSessionExpired(userSession)) {
             return processExpiredUserSession(userSession.getUuid(),
-                BonusGameType.valueOf(userSession.getGameType()));
+                bonusGameType);
           }
-          return processExistAndNotExpiredUserSession(userSession);
+          return processExistAndNotExpiredUserSession(userSession, bonusGameType);
         })
         .switchIfEmpty(Mono.defer(() -> buildWithGameConfig(gameType)))
         .doOnError(error -> log.error("Error when getBonusGameConfigOrSessionUUID: {}", error.getMessage()));
   }
 
   private Mono<BonusGameConfigOrLastSession> buildWithGameConfig(String gameType) {
-    return modeGameConfigService.getGameConfig(BonusGameType.valueOf(gameType)).map(BonusGameConfigOrLastSession::buildWithGameConfig);
+    return modeGameConfigService.getGameConfig(BonusGameType.valueOf(gameType))
+        .map(BonusGameConfigOrLastSession::buildWithGameConfig);
   }
 
   private Mono<BonusGameConfigOrLastSession> processExpiredUserSession(UUID uuid, BonusGameType game) {
@@ -109,13 +111,22 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         .then(buildWithGameConfig(game.name()));
   }
 
-  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession) {
+  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession,
+                                                                                  BonusGameType game) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-    var mode = Integer.parseInt(bet.get(BetDataService.MODE));
-    var price = Integer.parseInt(bet.get(BetDataService.PRICE));
+    var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
+    var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
     var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
-    return Mono.just(BonusGameConfigOrLastSession.buildWithSessionUUID(userSession.getUuid(), mode, price, scale,
-        userSession.getPrize()));
+    return modeGameConfigService.getGameConfig(game)
+        .map(modeTypeGameConfig -> BonusGameConfigOrLastSession.buildWithSessionUUID(
+                userSession.getUuid(),
+                mode,
+                price,
+                scale,
+                userSession.getPrize(),
+                modeTypeGameConfig
+            )
+        );
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -144,7 +155,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     return switch (session.getSessionState()) {
       case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
       case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
-      case IN_PROGRESS -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
+      case IN_PROGRESS ->
+          Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
       default -> userSessionService.playUserSession(session.getUuid())
           .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid()));
     };

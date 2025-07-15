@@ -1,12 +1,9 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -20,7 +17,6 @@ import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
@@ -34,28 +30,35 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class StepGameProcessService implements BonusGameProcessHandler {
+public class StepGameProcessService extends AbstractBonusGameProcessHandler {
 
     private static final Integer FIRST_STEP = 1;
     private static final Integer SECOND_STEP = 2;
 
     private final PrizeService prizeService;
-    private final UserSessionService userSessionService;
     private final PurchaseService purchaseService;
     private final RewardService rewardService;
     private final LogRepository logRepository;
     private final BonusGameSettingsService bonusGameSettingsService;
-    private final DefaultBuyService defaultBuyService;
+
+    public StepGameProcessService(UserSessionService userSessionService,
+                                  DefaultBuyService defaultBuyService,
+                                  PrizeService prizeService,
+                                  PurchaseService purchaseService,
+                                  RewardService rewardService,
+                                  LogRepository logRepository,
+                                  BonusGameSettingsService bonusGameSettingsService) {
+        super(userSessionService, defaultBuyService);
+        this.prizeService = prizeService;
+        this.purchaseService = purchaseService;
+        this.rewardService = rewardService;
+        this.logRepository = logRepository;
+        this.bonusGameSettingsService = bonusGameSettingsService;
+    }
 
     @Override
     public boolean supportedGame(BonusGameType game) {
         return BonusGameSpecType.STEP.equals(bonusGameSettingsService.getSpecType(game));
-    }
-
-    @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-        return defaultBuyService.buyGame(gameBuy, true);
     }
 
     @Override

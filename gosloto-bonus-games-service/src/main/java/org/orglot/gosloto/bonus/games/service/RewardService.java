@@ -23,13 +23,9 @@ import reactor.core.publisher.Mono;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
-
-import static org.orglot.gosloto.bonus.games.service.BetDataService.DEFAULT_PRICE;
-import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
 
 @Slf4j
 @Service
@@ -52,14 +48,19 @@ public class RewardService {
 
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
     return Flux.fromIterable(randomIds)
-        .flatMap(randomId -> {
+        .flatMap(this::getRandomRewardByRandomId);
+  }
+
+  public Mono<Reward> getRandomRewardByRandomId(Integer randomId) {
+    return Mono.just(randomId)
+        .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null prizeCalculationConfig for get rewards");
             return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
-              .filter(config -> randomId.equals(config.getId()))
+              .filter(config -> id.equals(config.getId()))
               .findFirst()
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {
@@ -93,10 +94,11 @@ public class RewardService {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameService.getModes(gameType);
     var price = BetDataService.getBetPrice(bet, modes);
-    if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
     return getRandomRewardsByRandomIds(randomRewardIds)
         .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
@@ -173,8 +175,8 @@ public class RewardService {
   }
 
   private Flux<Reward> applyCurrencyReward(Reward reward, Long userId, String description) {
-    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(),
-            reward.getValue(), Objects.isNull(description) ? Map.of() : Map.of("description", description))
+    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
+            reward.getValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
