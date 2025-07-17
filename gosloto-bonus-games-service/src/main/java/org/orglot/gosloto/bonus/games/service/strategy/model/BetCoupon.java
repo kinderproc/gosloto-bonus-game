@@ -31,6 +31,11 @@ public class BetCoupon {
   private String parity;
 
   /**
+   * Сумма выигрыша по билету
+   */
+  private Integer prize;
+
+  /**
    * Данные тиража
    */
   private DrawInfo drawInfo;

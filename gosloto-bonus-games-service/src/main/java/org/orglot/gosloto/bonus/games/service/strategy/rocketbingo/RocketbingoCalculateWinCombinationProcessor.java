@@ -11,16 +11,24 @@ import java.util.Random;
 public class RocketbingoCalculateWinCombinationProcessor {
 
     private static final Random RANDOM = new Random();
+
+    /** Максимальное количество чисел в комбинации рокетбинго */
     private static final int GAME_DIGIT_COUNT = 24;
+
+    /** Минимальное допустимое значение числа в комбинации рокетбинго */
     private static final int MIN_NUMBER = 1;
+
+    /** Максимальное допустимое значение числа в комбинации рокетбинго */
     private static final int MAX_NUMBER = 75;
+
+    /** Максимальное количество чисел для генерации выигрышной комбинации */
     private static final int MAX_NUMBER_COUNT = 35;
 
     public List<Integer> calculate(List<Integer> combination) {
         if (combination.size() != GAME_DIGIT_COUNT) {
             throw new IllegalArgumentException("Combination must contain at least 24 numbers.");
         }
-        if (combination.stream().allMatch(num -> num >= MIN_NUMBER && num <= MAX_NUMBER)) {
+        if (!combination.stream().allMatch(num -> num >= MIN_NUMBER && num <= MAX_NUMBER)) {
             throw new IllegalArgumentException("Combination must contain numbers from 1 to 75.");
         }
         var types = RocketbingoTypes.values();
@@ -47,10 +55,10 @@ public class RocketbingoCalculateWinCombinationProcessor {
     }
 
     private int generateExtra() {
-        return RANDOM.nextInt(MIN_NUMBER, MAX_NUMBER + 1);
+        return MIN_NUMBER + RANDOM.nextInt(MAX_NUMBER - MIN_NUMBER + 1);
     }
 
     private int generateNumber(int max) {
-        return RANDOM.nextInt(0, max);
+        return RANDOM.nextInt(max);
     }
 }

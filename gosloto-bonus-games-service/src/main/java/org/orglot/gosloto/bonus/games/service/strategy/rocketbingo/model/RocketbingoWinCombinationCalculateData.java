@@ -14,6 +14,6 @@ public class RocketbingoWinCombinationCalculateData {
 
     @AssertTrue
     public boolean isValid() {
-        return CollectionUtils.isEmpty(played);
+        return !CollectionUtils.isEmpty(played);
     }
 }

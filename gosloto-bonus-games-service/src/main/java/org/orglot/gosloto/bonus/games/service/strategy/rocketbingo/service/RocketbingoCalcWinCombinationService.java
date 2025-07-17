@@ -3,9 +3,9 @@ package org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.service;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationService;
-import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateData;
-import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateResult;
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.RocketbingoCalculateWinCombinationProcessor;
+import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.model.RocketbingoWinCalculateResult;
+import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.model.RocketbingoWinCombinationCalculateData;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 import reactor.core.publisher.Mono;
@@ -15,14 +15,15 @@ import java.util.List;
 @Component
 @Validated
 @RequiredArgsConstructor
-public class RocketbingoCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<NardsWinCalculateData> {
+@SuppressWarnings("LineLength")
+public class RocketbingoCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<RocketbingoWinCombinationCalculateData, RocketbingoWinCalculateResult> {
 
     private final RocketbingoCalculateWinCombinationProcessor combinationProcessor;
 
     @Override
-    public Mono<NardsWinCalculateResult> calculate(NardsWinCalculateData data) {
-        List<Integer> winComb = combinationProcessor.calculate(data.getCombination());
-        return Mono.just(new NardsWinCalculateResult()
+    public Mono<RocketbingoWinCalculateResult> calculate(RocketbingoWinCombinationCalculateData data) {
+        List<Integer> winComb = combinationProcessor.calculate(data.getPlayed());
+        return Mono.just(new RocketbingoWinCalculateResult()
                 .setWinCombination(winComb));
     }
 

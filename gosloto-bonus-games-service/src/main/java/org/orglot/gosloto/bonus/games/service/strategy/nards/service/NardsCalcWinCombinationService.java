@@ -26,7 +26,8 @@ import static org.orglot.bonus.games.model.response.PrizeType.BONUS;
 @Component
 @Validated
 @RequiredArgsConstructor
-public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<NardsWinCalculateData> {
+@SuppressWarnings("LineLength")
+public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<NardsWinCalculateData, NardsWinCalculateResult> {
 
   private final NardsCalculateWinCombinationProcessor nardsCalculateWinCombinationProcessor;
 

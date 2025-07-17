@@ -11,10 +11,10 @@ import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
-import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyDto;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyExecuteData;
-import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsCombinationPrizeSubType;
-import org.orglot.gosloto.bonus.games.service.strategy.nards.mapper.NardsWinCombinationMapper;
+import org.orglot.gosloto.bonus.games.service.strategy.model.DrawInfo;
+import org.orglot.gosloto.bonus.games.service.strategy.model.StructuredData;
+import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.model.RocketbingoWinCombinationCalculateData;
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.service.RocketbingoCalcWinCombinationService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -23,9 +23,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuples;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -54,54 +55,69 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                     .defaultIfEmpty(false)
                 )
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for ROCKETBINGO")))
-                .map(Reward::getId)
-                .map(Long::intValue)
-               .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for NARDS")))
-                .flatMap(rewardService::getRandomRewardByRandomId)
-                .zipWith(Mono.just(firstReward.getPrizeSubType()))
+                .map(Reward::getValue)
+                .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
+                .flatMap(realId -> rewardService.getRandomRewardByRandomId(realId))
             )
-            .collectMap(tuple -> NardsCombinationPrizeSubType.isCombination(tuple.getT2().name()))
-            .flatMap(isCombinationMap -> rocketbingoCalcWinCombinationService
-                .calculate(NardsWinCombinationMapper.MAPPER.toNardsWinCalculateData(
-                        isCombinationMap.get(true),
-                        isCombinationMap.get(false),
-                        couponDto,
-                        data.getMultiplier()
-                    )
-                )
-            )
-            .flatMap(result -> Mono.zip(
-                    Mono.just(NardsWinCombinationMapper.MAPPER.toBetCoupon(couponDto, result)),
-                    Mono.just(result)
-                )
-            )
+            .single()
+            .flatMap(realReward -> {
+              var calcData = new RocketbingoWinCombinationCalculateData()
+                  .setPlayed(couponDto.getCombination());
+              return rocketbingoCalcWinCombinationService
+                  .calculate(calcData)
+                  .map(winResult -> Tuples.of(couponDto, realReward, winResult));
+            })
         )
-        .reduce(
-            Tuples.of(new ArrayList<BetCoupon>(), new ArrayList<Integer>()),
-            (acc, tuple) -> {
-              acc.getT1().add(tuple.getT1());
-              acc.getT2().add(tuple.getT2().getPrize());
-              return acc;
-            }
-        )
-        .flatMap(tuple -> {
-          List<BetCoupon> coupons = tuple.getT1();
-          List<Integer> prizeList = tuple.getT2();
-          BonusGameBuyDto gameBuy = data.getBonusGameBuy();
-          Integer price = data.getPrice();
-          var bet = BetDataService.toNardsJsonBetData(
+        .collectList()
+        .flatMap(list -> {
+          List<BetCoupon> betCoupons = list.stream().map(tuple -> {
+            var coupon = tuple.getT1();
+            var realReward = tuple.getT2();
+            var winResult = tuple.getT3();
+            var drawInfo = new DrawInfo().setStructured(
+                new StructuredData().setPlayed(winResult.getWinCombination())
+            );
+            return new BetCoupon()
+                .setCombination(coupon.getCombination())
+                .setExtraCombination(Collections.emptyList())
+                .setParity(null)
+                .setPrize(realReward.getValue())
+                .setDrawInfo(drawInfo);
+          }).toList();
+          var gameBuy = data.getBonusGameBuy();
+          String betData = BetDataService.toNardsJsonBetData(
               gameBuy.getMode(),
-              price,
-              bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price),
+              data.getPrice(),
+              bonusGameSettingsService.getPriceIndex(
+                  BonusGameType.valueOf(gameBuy.getGameType()),
+                  data.getPrice()
+              ),
               data.getMultiplier(),
-              coupons
+              betCoupons
           );
-          return userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
-                  bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
-              .doOnNext(uuid ->
-                  logRepository.log(new NewBonusGameSessionMessage(gameBuy.getGameType(), price, prizeList.stream()
-                      .mapToInt(Integer::intValue).sum(), NewBonusGameSessionMessage.SessionState.CREATE))
-              );
+          List<Integer> prizeList = betCoupons.stream()
+              .map(BetCoupon::getPrize)
+              .map(p -> Objects.requireNonNullElse(p, 0))
+              .toList();
+          return userSessionService
+              .createUserSession(
+                  data.getNewUUID(),
+                  gameBuy.getGameType(),
+                  gameBuy.getUserId(),
+                  betData,
+                  data.getSapTransactionId(),
+                  prizeList,
+                  data.getPlatform(),
+                  data.getOs()
+              )
+              .doOnNext(uuid -> logRepository.log(
+                  new NewBonusGameSessionMessage(
+                      gameBuy.getGameType(),
+                      data.getPrice(),
+                      prizeList.stream().mapToInt(Integer::intValue).sum(),
+                      NewBonusGameSessionMessage.SessionState.CREATE
+                  )
+              ));
         });
   }
 
