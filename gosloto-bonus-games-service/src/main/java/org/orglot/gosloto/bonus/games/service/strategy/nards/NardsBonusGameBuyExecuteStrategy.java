@@ -19,9 +19,11 @@ import org.orglot.gosloto.bonus.games.service.strategy.nards.service.NardsCalcWi
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -80,9 +82,12 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
               data.getMultiplier(),
               coupons
           );
-          return userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
-                  bet, data.getSapTransactionId(), null, data.getPlatform(), data.getOs())
-              .doOnNext(uuid ->
+          return Flux.fromIterable(coupons)
+              .map(BetCoupon::getPrize)
+              .collectList()
+              .flatMap(prizeList -> userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
+                  bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
+              ).doOnNext(uuid ->
                   logRepository.log(
                       new NewBonusGameSessionMessage(
                           gameBuy.getGameType(),
