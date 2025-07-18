@@ -4,8 +4,11 @@ import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.enums.Rocketb
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
 
 @Component
 public class RocketbingoCalculateWinCombinationProcessor {
@@ -24,41 +27,54 @@ public class RocketbingoCalculateWinCombinationProcessor {
     /** Максимальное количество чисел для генерации выигрышной комбинации */
     private static final int MAX_NUMBER_COUNT = 35;
 
-    public List<Integer> calculate(List<Integer> combination) {
+    public List<Integer> calculate(List<Integer> combination, RocketbingoTypes type) {
         if (combination.size() != GAME_DIGIT_COUNT) {
             throw new IllegalArgumentException("Combination must contain at least 24 numbers.");
         }
         if (!combination.stream().allMatch(num -> num >= MIN_NUMBER && num <= MAX_NUMBER)) {
             throw new IllegalArgumentException("Combination must contain numbers from 1 to 75.");
         }
-        var types = RocketbingoTypes.values();
-        var typeNumber = generateNumber(types.length);
-        var type = types[typeNumber];
         if (type == RocketbingoTypes.WITHOUT) {
-            return RANDOM.ints(MIN_NUMBER, MAX_NUMBER + 1)
-                    .limit(MAX_NUMBER_COUNT)
-                    .boxed()
-                    .toList();
+            return generateLoseCombination(combination);
         }
-        var winningPos = type.getWinningNumbers();
-        var winningPosIndex = generateNumber(winningPos.size());
-        var nonChangedCombination = winningPos.get(winningPosIndex);
-        List<Integer> result = new ArrayList<>();
-        for (int i = 1; i <= MAX_NUMBER_COUNT; i++) {
-            if (nonChangedCombination.contains(i)) {
-                result.add(combination.get(i - 1));
-            } else {
-                result.add(generateExtra());
-            }
-        }
-        return result;
+        var winNumbersArray = type.getWinningNumbers();
+        var isUserWin = !winNumbersArray.stream()
+            .filter(combination::containsAll)
+            .toList()
+            .isEmpty();
+        var winNumbers = winNumbersArray.get(RANDOM.nextInt(winNumbersArray.size()));
+        return isUserWin ? generateWinCombination(winNumbers) : generateLoseCombination(combination);
     }
 
-    private int generateExtra() {
-        return MIN_NUMBER + RANDOM.nextInt(MAX_NUMBER - MIN_NUMBER + 1);
+    private List<Integer> generateWinCombination(List<Integer> winNumbers) {
+        List<Integer> draw = new ArrayList<>(winNumbers);
+        while (draw.size() < MAX_NUMBER_COUNT) {
+            draw.add(RANDOM.nextInt(MAX_NUMBER - MIN_NUMBER + 1) + MIN_NUMBER);
+        }
+        Collections.shuffle(draw, RANDOM);
+        return draw;
     }
 
-    private int generateNumber(int max) {
-        return RANDOM.nextInt(max);
+    private List<Integer> generateLoseCombination(List<Integer> combination) {
+        return Stream.generate(this::randomCombination)
+            .filter(randomCombination -> !isWinCombination(randomCombination, combination))
+            .findFirst()
+            .orElseThrow();
     }
+
+    private List<Integer> randomCombination() {
+        return RANDOM.ints(MIN_NUMBER, MAX_NUMBER + 1)
+            .limit(MAX_NUMBER_COUNT)
+            .boxed()
+            .toList();
+    }
+
+    private boolean isWinCombination(List<Integer> randomCombination, List<Integer> combination) {
+        return Arrays.stream(RocketbingoTypes.values())
+            .filter(t -> t != RocketbingoTypes.WITHOUT)
+            .flatMap(t -> t.getWinningNumbers().stream())
+            .filter(combination::containsAll)
+            .anyMatch(randomCombination::containsAll);
+    }
+
 }

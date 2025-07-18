@@ -48,7 +48,8 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
     log.info("Start execute calulate ROCKETBINGO game data for rewards: {}", rewardsIds);
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
-            .take(MAX_REWARDS_COUNT)
+            .take(1)
+            .single()
             .flatMap(firstReward -> Mono.justOrEmpty(firstReward)
                 .doOnNext(r -> log.info("firstReward: {}", r))
                 .filterWhen(reward -> Mono.justOrEmpty(reward.getPrizeSubType())
@@ -56,29 +57,30 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                     .defaultIfEmpty(false)
                 )
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for ROCKETBINGO")))
-                .map(Reward::getValue)
+                .map(Reward::getId)
                 .doOnNext(value -> log.info("reward value: {}", value))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
                 .flatMap(realId -> {
                   log.info("getRandomRewardByRandomId realId = {}", realId);
-                  return rewardService.getRandomRewardByRandomId(realId);
+                  return rewardService.getRandomRewardByRandomId(realId.intValue());
                 })
             )
             .single()
             .flatMap(realReward -> {
               var calcData = new RocketbingoWinCombinationCalculateData()
+                  .setMultiplier(data.getMultiplier())
+                  .setReward(realReward)
                   .setPlayed(couponDto.getCombination());
               return rocketbingoCalcWinCombinationService
                   .calculate(calcData)
-                  .map(winResult -> Tuples.of(couponDto, realReward, winResult));
+                  .map(winResult -> Tuples.of(couponDto, winResult));
             })
         )
         .collectList()
         .flatMap(list -> {
           List<BetCoupon> betCoupons = list.stream().map(tuple -> {
             var coupon = tuple.getT1();
-            var realReward = tuple.getT2();
-            var winResult = tuple.getT3();
+            var winResult = tuple.getT2();
             var drawInfo = new DrawInfo().setStructured(
                 new StructuredData().setPlayed(winResult.getWinCombination())
             );
@@ -86,7 +88,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                 .setCombination(coupon.getCombination())
                 .setExtraCombination(Collections.emptyList())
                 .setParity(null)
-                .setPrize(realReward.getValue())
+                .setPrize(winResult.getPrize())
                 .setDrawInfo(drawInfo);
           }).toList();
           var gameBuy = data.getBonusGameBuy();
