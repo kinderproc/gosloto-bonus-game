@@ -50,14 +50,19 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
             .take(MAX_REWARDS_COUNT)
             .flatMap(firstReward -> Mono.justOrEmpty(firstReward)
+                .doOnNext(r -> log.info("firstReward: {}", r))
                 .filterWhen(reward -> Mono.justOrEmpty(reward.getPrizeSubType())
                     .map(prizeSubType -> PrizeType.WIN_CATEGORIES_ROCKETBINGO == prizeSubType.getType())
                     .defaultIfEmpty(false)
                 )
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for ROCKETBINGO")))
                 .map(Reward::getValue)
+                .doOnNext(value -> log.info("reward value: {}", value))
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
-                .flatMap(realId -> rewardService.getRandomRewardByRandomId(realId))
+                .flatMap(realId -> {
+                  log.info("getRandomRewardByRandomId realId = {}", realId);
+                  return rewardService.getRandomRewardByRandomId(realId);
+                })
             )
             .single()
             .flatMap(realReward -> {
