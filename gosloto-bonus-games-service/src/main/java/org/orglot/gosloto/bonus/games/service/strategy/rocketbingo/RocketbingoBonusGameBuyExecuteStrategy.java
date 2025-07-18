@@ -62,14 +62,18 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
                 .flatMap(realId -> {
                   log.info("getRandomRewardByRandomId realId = {}", realId);
-                  return rewardService.getRandomRewardByRandomId(realId.intValue());
+                  return rewardService.getRandomRewardByRandomId(realId.intValue())
+                      .map(realReward -> Tuples.of(firstReward, realReward));
                 })
             )
             .single()
-            .flatMap(realReward -> {
+            .flatMap(tuple -> {
+              Reward firstReward = tuple.getT1();
+              Reward realReward = tuple.getT2();
               var calcData = new RocketbingoWinCombinationCalculateData()
                   .setMultiplier(data.getMultiplier())
                   .setReward(realReward)
+                  .setPrizeSubType(firstReward.getPrizeSubType())
                   .setPlayed(couponDto.getCombination());
               return rocketbingoCalcWinCombinationService
                   .calculate(calcData)
