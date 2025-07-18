@@ -17,7 +17,8 @@ class RocketbingoCalculateWinCombinationProcessorTest {
                 .boxed()
                 .toList();
 
-        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3)).isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -27,7 +28,8 @@ class RocketbingoCalculateWinCombinationProcessorTest {
                 .boxed()
                 .toList();
 
-        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3)).isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
 }
