@@ -93,10 +93,8 @@ public class RewardService {
                                                          Integer multiplier) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-    var modes = bonusGameService.getModes(gameType);
     var price = BetDataService.getBetPrice(
         bet,
-        modes,
         (b, p) -> {
           var priceMode = Stream.of(
                   !CollectionUtils.isEmpty(betCoupon.getCombination()),

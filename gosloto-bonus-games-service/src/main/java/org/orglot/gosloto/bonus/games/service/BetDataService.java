@@ -124,10 +124,15 @@ public class BetDataService {
           .findFirst()
           .orElse(0);
     } else if (Objects.nonNull(bet.get(PRICE))) {
-      return priceCalculator.apply(bet, getIntFromJsonString(bet.get(PRICE)));
+      return getBetPrice(bet, priceCalculator);
     } else {
       return DEFAULT_PRICE;
     }
+  }
+
+  public <T> Integer getBetPrice(Map<String, T> bet,
+                                  BiFunction<Map<String, T>, Integer, Integer> priceCalculator) {
+    return priceCalculator.apply(bet, getIntFromJsonString(bet.get(PRICE)));
   }
 
   public int getIntFromJsonString(Object value) {
