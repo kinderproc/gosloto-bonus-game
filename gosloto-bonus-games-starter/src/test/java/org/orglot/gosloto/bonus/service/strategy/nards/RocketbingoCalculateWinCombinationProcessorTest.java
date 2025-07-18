@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.service.strategy.nards;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.RocketbingoCalculateWinCombinationProcessor;
+import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.enums.RocketbingoTypes;
 
 import java.util.Random;
 
@@ -16,7 +17,7 @@ class RocketbingoCalculateWinCombinationProcessorTest {
                 .boxed()
                 .toList();
 
-        Assertions.assertThatThrownBy(() -> testInstance.calculate(data)).isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -26,7 +27,7 @@ class RocketbingoCalculateWinCombinationProcessorTest {
                 .boxed()
                 .toList();
 
-        Assertions.assertThatThrownBy(() -> testInstance.calculate(data)).isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> testInstance.calculate(data, RocketbingoTypes.DIAGONAL_T3)).isInstanceOf(IllegalArgumentException.class);
     }
 
 }
