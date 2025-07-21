@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.1.73.0</version>
+  <version>1.1.74.0</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
@@ -25,6 +25,9 @@
     <reactive.grpc.version>1.2.4</reactive.grpc.version>
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
     <lettuce.version>6.3.2.RELEASE</lettuce.version>
+    <java.version>17</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
   </properties>
   <dependencyManagement>
     <dependencies>

@@ -19,7 +19,7 @@ public class NardsCalculateWinCombinationProcessor {
   private static final Random RANDOM = new Random();
   private static final int GAME_DIGIT_COUNT = 8;
   private static final int FLOOR_EXTRA = 1;
-  private static final int BOUND_EXTRA = 5;
+  private static final int BOUND_EXTRA = 4;
 
   public List<Integer> calculate(NardsWinCombinationCalculateData data) {
     List<Integer> combination = data.getCombination();
@@ -85,6 +85,6 @@ public class NardsCalculateWinCombinationProcessor {
   }
 
   private int generateExtra() {
-    return RANDOM.nextInt(FLOOR_EXTRA, BOUND_EXTRA);
+    return RANDOM.nextInt(BOUND_EXTRA) + FLOOR_EXTRA;
   }
 }

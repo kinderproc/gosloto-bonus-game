@@ -39,5 +39,4 @@ public class PrizeService {
 
     return isPrize ? modeData.getRandomPrizeIds() : modeData.getRandomRewardIds();
   }
-
 }

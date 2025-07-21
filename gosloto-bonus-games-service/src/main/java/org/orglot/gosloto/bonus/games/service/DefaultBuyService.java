@@ -94,7 +94,12 @@ public class DefaultBuyService {
                                                     BonusGameBuy gameBuy,
                                                     Integer price,
                                                     UUID newUUID) {
-    var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(gameBuy.getGameType()), gameBuy.getMode(), price, true);
+    var randomIds = prizeService.getRandomIds(
+        BonusGameType.valueOf(gameBuy.getGameType()),
+        gameBuy.getMode(),
+        gameBuy.getPrice(),
+        true
+    );
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
     var platformOs = resolvePlatformOs(gameBuy.getDevicePlatform());
     var platform = platformOs.getLeft();
