@@ -32,11 +32,9 @@ import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 
@@ -87,85 +85,59 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                                                     int score,
                                                     int avscore,
                                                     String mobile) {
-    List<Integer> prizeList = Optional.ofNullable(userSession.getPrize()).orElseGet(ArrayList::new);
-    var prizeSum = prizeList.stream().mapToInt(Integer::intValue).sum();
-    var ticketsMono = getLotteryTickets(userSession, prizeList, mobile);
-    return Mono.just(userSession)
-        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
-        .flatMap(session -> {
-          if (prizeSum > 0) {
-            return Mono.fromCallable(() ->
-                    purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                        userSession.getUuid(), null, null, session.getGameType()))
-                .filter(refillSuccess -> refillSuccess)
-                .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
-                .doOnNext(endUserSession ->
-                    logRepository.log(new NewBonusGameSessionMessage(
-                        session.getGameType(), null, prizeSum,
-                        NewBonusGameSessionMessage.SessionState.COMPLETED
-                    ))
-                )
-                .flatMap(result -> ticketsMono.map(tickets -> GameCompleteResult.builder()
+    return getLotteryTickets(userSession, mobile)
+        .flatMap(tickets -> Mono.just(userSession)
+            .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+                .contains(session.getSessionState())
+            )
+            .flatMap(session -> {
+              var prizeSum = tickets
+                  .stream()
+                  .map(LotteryTicket::getTotalPrize)
+                  .mapToInt(Integer::intValue)
+                  .sum();
+              if (prizeSum > 0) {
+                return Mono.fromCallable(() ->
+                        purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                            session.getUuid(), null, null, session.getGameType()))
+                    .filter(refillSuccess -> refillSuccess)
+                    .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
+                    .doOnNext(endUserSession ->
+                        logRepository.log(new NewBonusGameSessionMessage(
+                            session.getGameType(), null, prizeSum,
+                            NewBonusGameSessionMessage.SessionState.COMPLETED
+                        ))
+                    )
+                    .map(result -> GameCompleteResult.builder()
                         .status(PlayStatusResponse.SUCCESS)
                         .tickets(tickets)
                         .build()
                     )
-                )
-                .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
-                .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
-          } else {
-            return userSessionService.endUserSession(session.getUuid())
-                .doOnNext(endUserSession ->
-                    logRepository.log(new NewBonusGameSessionMessage(
-                        session.getGameType(), null, prizeSum,
-                        NewBonusGameSessionMessage.SessionState.COMPLETED
-                    ))
-                )
-                .flatMap(result -> ticketsMono.map(tickets -> GameCompleteResult.builder()
+                    .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
+                    .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
+              } else {
+                return userSessionService.endUserSession(session.getUuid())
+                    .doOnNext(endUserSession ->
+                        logRepository.log(new NewBonusGameSessionMessage(
+                            session.getGameType(), null, prizeSum,
+                            NewBonusGameSessionMessage.SessionState.COMPLETED
+                        ))
+                    )
+                    .map(result -> GameCompleteResult.builder()
                         .status(PlayStatusResponse.SUCCESS)
                         .tickets(tickets)
                         .build()
-                    )
-                );
-          }
-        })
-        .switchIfEmpty(
-            ticketsMono
-                .map(tickets -> GameCompleteResult.builder()
+                    );
+              }
+            })
+            .defaultIfEmpty(
+                GameCompleteResult.builder()
                     .status(PlayStatusResponse.SUCCESS)
                     .tickets(tickets)
                     .build()
-                )
+            )
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
-  }
-
-  private Mono<List<LotteryTicket>> getLotteryTickets(UserSession userSession,
-                                                      List<Integer> prizeList,
-                                                      String mobile) {
-    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BET_DATA_TYPE_REF);
-    var multiplier = (Integer) bet.get("multiplier");
-    var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
-    if (isNotEqualsListsSize(prizeList, coupons)) {
-      return Mono.error(new IllegalArgumentException("prizeList and coupons sizes do not match"));
-    }
-    return Flux.fromIterable(coupons)
-        .index()
-        .flatMap(tuple -> rewardService.getAndApplyRewards(userSession, mobile)
-            .map(rewards -> LotteryMapper.MAPPER.toLotteryTicket(
-                    rewards,
-                    tuple.getT2(),
-                    prizeList.get(tuple.getT1().intValue()),
-                    multiplier
-                )
-            )
-        ).collectList();
-  }
-
-  private <K, V> boolean isNotEqualsListsSize(List<K> firstList, List<V> secondList) {
-    return CollectionUtils.isEmpty(firstList) ||
-        CollectionUtils.isEmpty(secondList) ||
-        secondList.size() != firstList.size();
   }
 
   private int calculatePrice(BonusGameBuy gameBuy) {
@@ -174,9 +146,9 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
     return coupons
-            .stream()
-            .mapToInt(coupon -> calculatePrice(coupon, baseCouponPrice))
-            .sum() * multiplier;
+        .stream()
+        .mapToInt(coupon -> calculatePrice(coupon, baseCouponPrice))
+        .sum() * multiplier;
   }
 
   private int calculatePrice(BonusGameBuyCoupon coupon, int baseCouponPrice) {
@@ -184,5 +156,21 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
       return 2 * baseCouponPrice;
     }
     return baseCouponPrice;
+  }
+
+  private Mono<List<LotteryTicket>> getLotteryTickets(UserSession userSession, String mobile) {
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BET_DATA_TYPE_REF);
+    var multiplier = (Integer) bet.get("multiplier");
+    var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
+    return Flux.fromIterable(coupons)
+        .doOnNext(coupon -> goslotoValidator.validateAndExceptionIfFalse(coupon, "BetCoupon"))
+        .flatMap(coupon -> rewardService.getAndApplyRewardsForLottery(userSession, mobile, coupon, multiplier)
+            .map(rewards -> LotteryMapper.MAPPER.toLotteryTicket(
+                    rewards,
+                    coupon,
+                    multiplier
+                )
+            )
+        ).collectList();
   }
 }

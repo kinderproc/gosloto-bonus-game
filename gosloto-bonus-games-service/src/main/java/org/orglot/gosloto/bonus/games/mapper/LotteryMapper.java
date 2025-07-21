@@ -20,12 +20,11 @@ public interface LotteryMapper {
   LotteryMapper MAPPER = Mappers.getMapper(LotteryMapper.class);
 
   @Mapping(target = "rewards", source = "rewards")
-  @Mapping(target = "totalPrize", source = "totalPrize")
+  @Mapping(target = "totalPrize", source = "betCoupon.prize")
   @Mapping(target = "data", expression = "java(toLotteryTicketData(betCoupon, multiplayer))")
   @Mapping(target = "drawInfo", source = "betCoupon.drawInfo")
   LotteryTicket toLotteryTicket(List<Reward> rewards,
                                 BetCoupon betCoupon,
-                                Integer totalPrize,
                                 Integer multiplayer);
 
   @Mapping(target = "parity", source = "drawInfo.structured.parity")
