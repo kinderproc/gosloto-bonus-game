@@ -83,6 +83,11 @@ public enum PrizeType {
     RECREATION,
     INFRASTRUCTURE,
     FUN,
+    BOOTS,
+    SHORTS,
+    SHIRT,
+    GAITERS,
+    BALL,
     /**
      * Без выигрыша
      */
