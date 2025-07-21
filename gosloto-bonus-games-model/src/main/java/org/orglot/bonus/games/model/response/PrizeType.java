@@ -79,6 +79,10 @@ public enum PrizeType {
      * Декор
      */
     DECOR,
+    ACCOMODATION,
+    RECREATION,
+    INFRASTRUCTURE,
+    FUN,
     /**
      * Без выигрыша
      */

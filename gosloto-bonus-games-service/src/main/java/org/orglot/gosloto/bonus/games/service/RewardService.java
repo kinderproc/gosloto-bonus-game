@@ -127,7 +127,7 @@ public class RewardService {
               );
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
-                   TREE, STRUCTURE, FLOWER, DECOR -> Flux.just(reward);
+                   TREE, STRUCTURE, FLOWER, DECOR, INFRASTRUCTURE, ACCOMODATION, RECREATION, FUN -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
               default -> Flux.empty();
@@ -272,7 +272,8 @@ public class RewardService {
       );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
-              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO -> Mono.just(
+              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO,
+           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())
