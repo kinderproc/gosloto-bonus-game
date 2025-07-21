@@ -26,9 +26,7 @@ public class RocketbingoCalcWinCombinationService implements LotteryGameCalculat
     @Override
     public Mono<RocketbingoWinCalculateResult> calculate(RocketbingoWinCombinationCalculateData data) {
         var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
-        boolean isWin = type != RocketbingoTypes.WITHOUT &&
-            type.getWinningNumbers().stream()
-                .anyMatch(pattern -> data.getPlayed().containsAll(pattern));
+        boolean isWin = type != RocketbingoTypes.WITHOUT;
         List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
 
         int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;

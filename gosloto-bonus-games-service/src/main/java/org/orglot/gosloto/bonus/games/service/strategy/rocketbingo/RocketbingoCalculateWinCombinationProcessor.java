@@ -6,8 +6,11 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 @Component
@@ -37,22 +40,32 @@ public class RocketbingoCalculateWinCombinationProcessor {
         if (type == RocketbingoTypes.WITHOUT) {
             return generateLoseCombination(combination);
         }
-        var winNumbersArray = type.getWinningNumbers();
-        var isUserWin = !winNumbersArray.stream()
-            .filter(combination::containsAll)
-            .toList()
-            .isEmpty();
-        var winNumbers = winNumbersArray.get(RANDOM.nextInt(winNumbersArray.size()));
-        return isUserWin ? generateWinCombination(winNumbers) : generateLoseCombination(combination);
+        List<Integer> winIndexNumbers =
+            type.getWinningNumbers()
+                .get(RANDOM.nextInt(type.getWinningNumbers().size()));
+        return generateWinCombination(combination, winIndexNumbers);
     }
 
-    private List<Integer> generateWinCombination(List<Integer> winNumbers) {
-        List<Integer> draw = new ArrayList<>(winNumbers);
-        while (draw.size() < MAX_NUMBER_COUNT) {
-            draw.add(RANDOM.nextInt(MAX_NUMBER - MIN_NUMBER + 1) + MIN_NUMBER);
+    private List<Integer> generateWinCombination(List<Integer> player, List<Integer> indexes) {
+        List<Integer> winCombination = new ArrayList<>(Collections.nCopies(MAX_NUMBER_COUNT, null));
+        var used = new HashSet<>();
+        for (int index : indexes) {
+            int idx0 = index - 1;
+            int number = player.get(idx0);
+            winCombination.set(idx0, number);
+            used.add(number);
         }
-        Collections.shuffle(draw, RANDOM);
-        return draw;
+        List<Integer> pool = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER)
+            .filter(n -> !used.contains(n))
+            .boxed()
+            .collect(Collectors.toCollection(ArrayList::new));
+        for (int i = 0; i < MAX_NUMBER_COUNT; i++) {
+            if (winCombination.get(i) == null) {
+                int randomIdx = RANDOM.nextInt(pool.size());
+                winCombination.set(i, pool.remove(randomIdx));
+            }
+        }
+        return winCombination;
     }
 
     private List<Integer> generateLoseCombination(List<Integer> combination) {
