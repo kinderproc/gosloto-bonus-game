@@ -85,7 +85,7 @@ public enum PrizeType {
     FUN,
     BOOTS,
     SHORTS,
-    SHIRT,
+    TSHIRT,
     GAITERS,
     BALL,
     /**
