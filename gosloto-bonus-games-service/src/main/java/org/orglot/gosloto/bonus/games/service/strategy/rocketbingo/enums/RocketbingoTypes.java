@@ -15,7 +15,7 @@ public enum RocketbingoTypes {
     STRAIGHT_T2(getStraight(), 15),
     STRAIGHT_T3(getStraight(), 28),
     STRAIGHT_T4(getStraight(), 35),
-    MEDIUM_T2(List.of(getShortMedium()), 15),
+    MEDIUM_T2(getMedium(), 15),
     MEDIUM_T3(getMedium(), 28),
     MEDIUM_T4(getMedium(), 35),
     FRAME_T2(getFrame(), 16),
@@ -32,15 +32,20 @@ public enum RocketbingoTypes {
     }
 
     private static List<List<Integer>> getStraight() {
-        return List.of(List.of(1, 2, 3, 4, 5));
-    }
-
-    private static List<Integer> getShortMedium() {
-        return List.of(11, 12, 13, 14);
+        return List.of(
+            List.of(1, 2, 3, 4, 5),
+            List.of(6, 7, 8, 9, 10),
+            List.of(15, 16, 17, 18, 19),
+            List.of(20, 21, 22, 23, 24),
+            List.of(1, 6, 11, 15, 20),
+            List.of(2, 7, 12, 16, 21),
+            List.of(4, 9, 13, 18, 23),
+            List.of(5, 10, 14, 19, 24)
+        );
     }
 
     private static List<List<Integer>> getMedium() {
-        return List.of(getShortMedium(), List.of(3, 8, 17, 22));
+        return List.of(List.of(11, 12, 13, 14), List.of(3, 8, 17, 22));
     }
 
     private static List<List<Integer>> getFrame() {

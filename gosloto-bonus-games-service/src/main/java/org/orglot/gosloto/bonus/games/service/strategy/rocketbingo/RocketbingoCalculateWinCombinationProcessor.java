@@ -43,27 +43,34 @@ public class RocketbingoCalculateWinCombinationProcessor {
         List<Integer> winIndexNumbers =
             type.getWinningNumbers()
                 .get(RANDOM.nextInt(type.getWinningNumbers().size()));
-        return generateWinCombination(combination, winIndexNumbers);
+        return generateWinCombination(combination, winIndexNumbers, type);
     }
 
-    private List<Integer> generateWinCombination(List<Integer> player, List<Integer> indexes) {
+    private List<Integer> generateWinCombination(List<Integer> player, List<Integer> indexes, RocketbingoTypes type) {
         List<Integer> winCombination = new ArrayList<>(Collections.nCopies(MAX_NUMBER_COUNT, null));
         var used = new HashSet<>();
+        List<Integer> requiredNumbers = new ArrayList<>();
         for (int index : indexes) {
-            int idx0 = index - 1;
-            int number = player.get(idx0);
-            winCombination.set(idx0, number);
+            int number = player.get(index - 1);
+            requiredNumbers.add(number);
             used.add(number);
         }
         List<Integer> pool = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER)
             .filter(n -> !used.contains(n))
             .boxed()
             .collect(Collectors.toCollection(ArrayList::new));
-        for (int i = 0; i < MAX_NUMBER_COUNT; i++) {
-            if (winCombination.get(i) == null) {
-                int randomIdx = RANDOM.nextInt(pool.size());
-                winCombination.set(i, pool.remove(randomIdx));
-            }
+        Collections.shuffle(pool, RANDOM);
+        int pos = 0;
+        var maxOrder = type.getMaxOrderNumber();
+        for (int n : requiredNumbers) {
+            winCombination.set(pos++, n);
+        }
+        while (pos < maxOrder) {
+            winCombination.set(pos++, pool.remove(pool.size() - 1));
+        }
+        Collections.shuffle(winCombination.subList(0, maxOrder), RANDOM);
+        for (int i = maxOrder; i < MAX_NUMBER_COUNT; i++) {
+            winCombination.set(i, pool.remove(pool.size() - 1));
         }
         return winCombination;
     }
