@@ -318,6 +318,11 @@ public class GrpcMapper {
             .orElseThrow(() -> new RuntimeException("Field drawInfo mas be not null for Lottery"));
         var data = Optional.ofNullable(ticket.getData())
             .orElseThrow(() -> new RuntimeException("Field data mas be not null for Lottery"));
+        var drawBuilder = DrawInfoGrpc.newBuilder()
+            .addAllPlayed(drawInfo.getPlayed());
+        if (drawInfo.getParity() != null) {
+            drawBuilder.setParity(drawInfo.getParity());
+        }
         return TicketGrpc
             .newBuilder()
             .setTotalPrize(ticket.getTotalPrize())
@@ -339,12 +344,7 @@ public class GrpcMapper {
                     )
                     .build()
             )
-            .setDrawInfo(
-                DrawInfoGrpc.newBuilder()
-                    .setParity(drawInfo.getParity())
-                    .addAllPlayed(drawInfo.getPlayed())
-                    .build()
-            )
+            .setDrawInfo(drawBuilder.build())
             .build();
     }
 
