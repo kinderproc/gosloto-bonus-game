@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 @Component
 public class RocketbingoCalculateWinCombinationProcessor {
 
+    /** Класс для генерации случайных чисел в итоговой комбинации */
     private static final Random RANDOM = new Random();
 
     /** Максимальное количество чисел в комбинации рокетбинго */
