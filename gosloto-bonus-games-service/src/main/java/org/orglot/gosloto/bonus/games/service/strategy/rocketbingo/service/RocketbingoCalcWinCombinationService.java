@@ -23,6 +23,10 @@ public class RocketbingoCalcWinCombinationService implements LotteryGameCalculat
 
     private final RocketbingoCalculateWinCombinationProcessor combinationProcessor;
 
+    /**
+     * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа, исходя из этого понимаем получит ли пользователь награду
+     * в процессоре определяется выигрышная комбинация, а полученная награда умножается на входной множитель
+     */
     @Override
     public Mono<RocketbingoWinCalculateResult> calculate(RocketbingoWinCombinationCalculateData data) {
         var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());

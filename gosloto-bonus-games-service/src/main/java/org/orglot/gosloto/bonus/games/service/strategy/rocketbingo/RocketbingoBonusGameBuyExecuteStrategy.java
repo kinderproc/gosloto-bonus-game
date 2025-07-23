@@ -45,7 +45,6 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
     List<Integer> rewardsIds = data.getRewardsIds();
-    log.info("Start execute calulate ROCKETBINGO game data for rewards: {}", rewardsIds);
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
             .take(1)
