@@ -13,13 +13,26 @@ import javax.validation.constraints.Positive;
 @Data
 @Accessors(chain = true)
 public class RocketbingoWinCombinationCalculateData {
+
+    /**
+     * Итоговая сгенерированная комбинация из 35 чисел
+     */
     private List<Integer> played;
 
+    /**
+     * Множитель награды
+     */
     @Positive
     private int multiplier;
 
+    /**
+     * Награда
+     */
     private Reward reward;
 
+    /**
+     * Подтип награды
+     */
     private PrizeSubType prizeSubType;
 
     @AssertTrue
