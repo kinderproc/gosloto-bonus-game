@@ -12,11 +12,13 @@ import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillRe
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.prize.BonusGameRandoms;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
+import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsCombinationPrizeSubType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -53,6 +55,26 @@ public class RewardService {
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
     return Flux.fromIterable(randomIds)
         .flatMap(this::getRandomRewardByRandomId);
+  }
+
+  public Flux<Reward> getRandomRewardsByRandomIdForNards(Integer randomId) {
+    return Mono.just(randomId)
+        .flatMapMany(id -> Mono.justOrEmpty(prizeCalculationProperties.getRandoms())
+            .mapNotNull(BonusGameRandoms::getRandoms)
+            .flatMapMany(Flux::fromIterable)
+            .filter(config -> id.equals(config.getId()))
+            .flatMap(config -> Flux.fromIterable(config.getRanges())
+                .next()
+                .filter(range -> NardsCombinationPrizeSubType.isCombination(range.getPrizeSubType()))
+                .flatMap(range -> Mono.justOrEmpty(calculateRange(config.getRangeLimit(), config.getRanges()))
+                    .map(List::of)
+                    .defaultIfEmpty(Collections.emptyList())
+                )
+                .defaultIfEmpty(config.getRanges())
+                .flatMapMany(Flux::fromIterable)
+            )
+        )
+        .flatMap(this::buildReward);
   }
 
   public Mono<Reward> getRandomRewardByRandomId(Integer randomId) {
