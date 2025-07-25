@@ -22,4 +22,9 @@ public class BonusGameBuyDto {
    * Режим игры
    */
   private Integer mode;
+
+  /**
+   * базовая стоимость при текущем режиме игры
+   */
+  private Integer modePrice;
 }

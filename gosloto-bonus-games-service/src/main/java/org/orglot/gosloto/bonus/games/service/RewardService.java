@@ -16,10 +16,8 @@ import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemService;
-import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -29,7 +27,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -79,36 +76,6 @@ public class RewardService {
   }
 
   /**
-   * Получить сгенерированные награды и применить соответствующим образом пользователю для типа лотерея
-   *
-   * @param userSession бонусная сессия пользователя
-   * @param mobile      номер телефона пользователя
-   * @param betCoupon   данные билета
-   * @param multiplier  множитель ставки
-   * @return список наград примененных пользователю
-   */
-  public Mono<List<Reward>> getAndApplyRewardsForLottery(UserSession userSession,
-                                                         String mobile,
-                                                         BetCoupon betCoupon,
-                                                         Integer multiplier) {
-    var gameType = BonusGameType.valueOf(userSession.getGameType());
-    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-    var price = BetDataService.getBetPrice(
-        bet,
-        (b, p) -> {
-          var priceMode = Stream.of(
-                  !CollectionUtils.isEmpty(betCoupon.getCombination()),
-                  Objects.nonNull(betCoupon.getParity())
-              )
-              .filter(bool -> bool)
-              .count();
-          return Math.toIntExact(p / (multiplier * priceMode));
-        }
-    );
-    return getAndApplyRewards(userSession, bet, gameType, mobile, price);
-  }
-
-  /**
    * Получить сгенерированные награды и применить соответствующим образом пользователю
    *
    * @param userSession бонусная сессия пользователя
@@ -131,11 +98,21 @@ public class RewardService {
         .flatMapMany(Flux::fromIterable);
   }
 
-  private Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
-                                                Map<String, Object> bet,
-                                                BonusGameType gameType,
-                                                String mobile,
-                                                Integer price) {
+  /**
+   * Получить сгенерированные награды и применить соответствующим образом пользователю для типа лотерея
+   *
+   * @param userSession бонусная сессия пользователя
+   * @param bet         данные ставки пользователя
+   * @param gameType    тип игры
+   * @param mobile      номер телефона пользователя
+   * @param price       базовая цена билета
+   * @return список наград примененных пользователю
+   */
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
+                                               Map<String, Object> bet,
+                                               BonusGameType gameType,
+                                               String mobile,
+                                               Integer price) {
     if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }

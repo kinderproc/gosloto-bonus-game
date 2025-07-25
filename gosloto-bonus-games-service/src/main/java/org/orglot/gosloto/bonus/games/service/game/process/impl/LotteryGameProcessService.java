@@ -161,10 +161,12 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   private Mono<List<LotteryTicket>> getLotteryTickets(UserSession userSession, String mobile) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BET_DATA_TYPE_REF);
     var multiplier = (Integer) bet.get("multiplier");
+    var gameType = BonusGameType.valueOf(userSession.getGameType());
+    var betModePrice = BetDataService.getBetModePrice(bet);
     var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
     return Flux.fromIterable(coupons)
         .doOnNext(coupon -> goslotoValidator.validateAndExceptionIfFalse(coupon, "BetCoupon"))
-        .flatMap(coupon -> rewardService.getAndApplyRewardsForLottery(userSession, mobile, coupon, multiplier)
+        .flatMap(coupon -> rewardService.getAndApplyRewards(userSession, bet, gameType, mobile, betModePrice)
             .map(rewards -> LotteryMapper.MAPPER.toLotteryTicket(
                     rewards,
                     coupon,

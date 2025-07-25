@@ -73,9 +73,10 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
         .flatMap(coupons -> {
           BonusGameBuyDto gameBuy = data.getBonusGameBuy();
           Integer price = data.getPrice();
-          var bet = BetDataService.toNardsJsonBetData(
+          var bet = BetDataService.toLotteryJsonBetData(
               gameBuy.getMode(),
               price,
+              gameBuy.getModePrice(),
               bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price),
               data.getMultiplier(),
               coupons
