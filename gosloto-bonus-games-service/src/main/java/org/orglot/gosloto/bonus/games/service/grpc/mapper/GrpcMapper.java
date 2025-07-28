@@ -8,6 +8,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
+import org.orglot.bonus.games.model.request.BonusGameBuyData;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
@@ -15,25 +17,37 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyCouponRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionElement;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.LastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableBonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
+import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
@@ -52,10 +66,12 @@ import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 import org.springframework.util.CollectionUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -146,6 +162,7 @@ public class GrpcMapper {
     }
 
     public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequest request) {
+        NullableBonusGameBuyDataRequest gameData = request.getGameData();
         return BonusGameBuy.builder()
                 .gameType(request.getGameType())
                 .mode(request.getMode().hasValue() ? request.getMode().getValue() : null)
@@ -153,7 +170,32 @@ public class GrpcMapper {
                 .userId(request.getUserId())
                 .mobile(request.getMobile())
                 .devicePlatform(request.getDevicePlatform())
+                .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
                 .build();
+    }
+
+    private static BonusGameBuyData toBonusGameBuyData(BonusGameBuyDataRequest gameBuyDataRequest) {
+        return BonusGameBuyData.builder()
+            .multiplier(gameBuyDataRequest.getMultiplier())
+            .coupons(toBonusGameBuyCouponList(gameBuyDataRequest.getCouponsList()))
+            .build();
+    }
+
+    private static List<BonusGameBuyCoupon> toBonusGameBuyCouponList(List<BonusGameBuyCouponRequest> coupons) {
+        return Optional.ofNullable(coupons)
+            .map(list -> list.stream()
+                .map(GrpcMapper::toBonusGameBuyCoupon)
+                .toList()
+            ).orElseGet(ArrayList::new);
+
+    }
+
+    private static BonusGameBuyCoupon toBonusGameBuyCoupon(BonusGameBuyCouponRequest coupon) {
+        return BonusGameBuyCoupon.builder()
+            .combination(coupon.getCombinationList())
+            .extraCombination(coupon.getExtraCombinationList())
+            .parity(coupon.getParity().hasValue() ? coupon.getParity().getValue() : null)
+            .build();
     }
 
     public static BonusGameBuyStatusGrpc toBonusGameBuyStatusGrpc(BonusGameBuyStatus bonusGameBuyStatus) {
@@ -223,6 +265,7 @@ public class GrpcMapper {
             gameCompleteResultGrpc.setError(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
 
         }
+        gameCompleteResultGrpc.setRewards(toNullableRewardsGrpc(gameCompleteResult.getRewards()));
         if (CollectionUtils.isEmpty(gameCompleteResult.getRewards())) {
             gameCompleteResultGrpc.setRewards(NullableRewardsGrpc.newBuilder()
                     .setNull(NullValue.NULL_VALUE)
@@ -235,7 +278,85 @@ public class GrpcMapper {
                             .build())
                     .build());
         }
+        gameCompleteResultGrpc.setTickets(toNullableTicketsGrpc(gameCompleteResult.getTickets()));
         return gameCompleteResultGrpc.build();
+    }
+
+    private NullableRewardsGrpc toNullableRewardsGrpc(List<Reward> rewards) {
+        if (CollectionUtils.isEmpty(rewards)) {
+            return NullableRewardsGrpc.newBuilder()
+                .setNull(NullValue.NULL_VALUE)
+                .build();
+        }
+        return NullableRewardsGrpc.newBuilder()
+            .setRewards(
+                RewardsGrpc.newBuilder()
+                  .addAllReward(toRewardGrpcList(rewards))
+                  .build()
+            )
+            .build();
+    }
+
+    private NullableTicketsGrpc toNullableTicketsGrpc(List<LotteryTicket> tickets) {
+        if (!CollectionUtils.isEmpty(tickets)) {
+            return NullableTicketsGrpc
+                .newBuilder()
+                .setTickets(
+                    TicketsGrpc.newBuilder().addAllTickets(toTicketGrpcList(tickets)).build()
+                )
+                .build();
+        }
+        return NullableTicketsGrpc.newBuilder().setNull(NullValue.NULL_VALUE).build();
+    }
+
+    private List<TicketGrpc> toTicketGrpcList(List<LotteryTicket> tickets) {
+        return tickets.stream().map(GrpcMapper::toTicketGrpc).toList();
+    }
+
+    private TicketGrpc toTicketGrpc(LotteryTicket ticket) {
+        var drawInfo = Optional.ofNullable(ticket.getDrawInfo())
+            .orElseThrow(() -> new RuntimeException("Field drawInfo mas be not null for Lottery"));
+        var data = Optional.ofNullable(ticket.getData())
+            .orElseThrow(() -> new RuntimeException("Field data mas be not null for Lottery"));
+        var drawBuilder = DrawInfoGrpc.newBuilder()
+            .addAllPlayed(drawInfo.getPlayed());
+        if (drawInfo.getParity() != null) {
+            drawBuilder.setParity(drawInfo.getParity());
+        }
+        return TicketGrpc
+            .newBuilder()
+            .setTotalPrize(ticket.getTotalPrize())
+            .addAllRewards(toRewardGrpcList(ticket.getRewards()))
+            .setData(
+                TicketDataGrpc.newBuilder()
+                    .setMultiplier(data.getMultiplier())
+                    .setCombinations(
+                        Optional.ofNullable(data.getCombinations())
+                            .map(combinations ->
+                                NullableTicketDataCombinationsGrpc.newBuilder()
+                                    .setCombinations(toTicketDataCombinationsGrpc(combinations))
+                                    .build()
+                            )
+                            .orElseGet(() -> NullableTicketDataCombinationsGrpc.newBuilder()
+                                .setNull(NullValue.NULL_VALUE)
+                                .build()
+                            )
+                    )
+                    .build()
+            )
+            .setDrawInfo(drawBuilder.build())
+            .build();
+    }
+
+    private TicketDataCombinationsGrpc toTicketDataCombinationsGrpc(LotteryTicketDataCombination combination) {
+        return TicketDataCombinationsGrpc.newBuilder()
+            .addAllNumbers(combination.getNumbers())
+            .addAllExtraNumbers(combination.getExtraNumbers())
+            .setParity(
+                Optional.ofNullable(combination.getParity())
+                    .map(value -> NullableString.newBuilder().setValue(value).build())
+                    .orElseGet(() -> NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build()))
+            .build();
     }
 
     public List<RewardGrpc> toRewardGrpcList(List<Reward> rewards) {

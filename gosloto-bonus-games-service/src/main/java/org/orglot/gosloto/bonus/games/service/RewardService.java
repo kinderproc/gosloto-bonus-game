@@ -28,9 +28,6 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
-import static org.orglot.gosloto.bonus.games.service.BetDataService.DEFAULT_PRICE;
-import static org.orglot.gosloto.bonus.games.service.BetDataService.MODE;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -52,14 +49,19 @@ public class RewardService {
 
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
     return Flux.fromIterable(randomIds)
-        .flatMap(randomId -> {
+        .flatMap(this::getRandomRewardByRandomId);
+  }
+
+  public Mono<Reward> getRandomRewardByRandomId(Integer randomId) {
+    return Mono.just(randomId)
+        .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null prizeCalculationConfig for get rewards");
             return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
-              .filter(config -> randomId.equals(config.getId()))
+              .filter(config -> id.equals(config.getId()))
               .findFirst()
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {
@@ -73,6 +75,21 @@ public class RewardService {
         .flatMap(this::buildReward);
   }
 
+  /**
+   * Получить сгенерированные награды и применить соответствующим образом пользователю
+   *
+   * @param userSession бонусная сессия пользователя
+   * @param mobile      номер телефона пользователя
+   * @return список наград примененных пользователю
+   */
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
+    var gameType = BonusGameType.valueOf(userSession.getGameType());
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    var modes = bonusGameService.getModes(gameType);
+    var price = BetDataService.getBetPrice(bet, modes);
+    return getAndApplyRewards(userSession, bet, gameType, mobile, price);
+  }
+
   public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
     return getRandomRewardsByRandomIds(randomIds)
         .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
@@ -82,21 +99,25 @@ public class RewardService {
   }
 
   /**
-   * Получить сгенерированные награды и применить соответствующим образом пользователю
+   * Получить сгенерированные награды и применить соответствующим образом пользователю для типа лотерея
    *
    * @param userSession бонусная сессия пользователя
-   * @param mobile номер телефона пользователя
+   * @param bet         данные ставки пользователя
+   * @param gameType    тип игры
+   * @param mobile      номер телефона пользователя
+   * @param price       базовая цена билета
    * @return список наград примененных пользователю
    */
-  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
-    var gameType = BonusGameType.valueOf(userSession.getGameType());
-    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-    var modes = bonusGameService.getModes(gameType);
-    var price = BetDataService.getBetPrice(bet, modes);
-    if (Objects.isNull(price) || price.equals(DEFAULT_PRICE)) {
+  public Mono<List<Reward>> getAndApplyRewards(UserSession userSession,
+                                               Map<String, Object> bet,
+                                               BonusGameType gameType,
+                                               String mobile,
+                                               Integer price) {
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
       return Mono.just(Collections.emptyList());
     }
-    var randomRewardIds = prizeService.getRandomIds(gameType, Integer.parseInt(bet.get(MODE)), price, false);
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
     return getRandomRewardsByRandomIds(randomRewardIds)
         .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
@@ -115,9 +136,10 @@ public class RewardService {
         .flatMap(reward ->
             switch (reward.getType()) {
               case RANDOM_PUZZLE_ITEM_NOT_USED -> applyPuzzleItemReward(reward, applyRewardUserData.getUserId());
-              case BONUS -> applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
-                  applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
-                  applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
+              case BONUS ->
+                  applyBonusReward(reward, applyRewardUserData.getBonusGameSessionUUID(), applyRewardUserData.getMobile(),
+                      applyRewardUserData.getRefillBonusReason(), applyRewardUserData.getRefillBonusDescription(),
+                      applyRewardUserData.getRefillBonusLifeTime(), applyRewardUserData.getRefillBonusLifeTimeDays());
               case CURRENCY -> applyCurrencyReward(
                   reward,
                   applyRewardUserData.getUserId(),
@@ -125,7 +147,7 @@ public class RewardService {
               );
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
-                   TREE, STRUCTURE, FLOWER, DECOR -> Flux.just(reward);
+                   TREE, STRUCTURE, FLOWER, DECOR, INFRASTRUCTURE, ACCOMODATION, RECREATION, FUN -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
               default -> Flux.empty();
@@ -173,8 +195,8 @@ public class RewardService {
   }
 
   private Flux<Reward> applyCurrencyReward(Reward reward, Long userId, String description) {
-    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalance(userId, reward.getPrizeSubType().name(),
-            reward.getValue(), Objects.isNull(description) ? Map.of() : Map.of("description", description))
+    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
+            reward.getValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
@@ -270,7 +292,8 @@ public class RewardService {
       );
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
-              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO -> Mono.just(
+              TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO,
+           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())

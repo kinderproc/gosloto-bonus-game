@@ -37,6 +37,11 @@ public class GameCompleteResult {
      */
     private List<Reward> rewards;
 
+    /**
+     * Данные по билетам при типе lottery
+     */
+    private List<LotteryTicket> tickets;
+
     public GameCompleteResult(String error) {
         this.error = error;
         this.status = PlayStatusResponse.ERROR;
