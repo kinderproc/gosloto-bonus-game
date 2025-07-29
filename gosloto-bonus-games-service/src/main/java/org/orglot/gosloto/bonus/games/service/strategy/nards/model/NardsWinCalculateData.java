@@ -6,8 +6,11 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.util.CollectionUtils;
 
 import java.util.List;
+import java.util.Map;
 import javax.validation.Valid;
 import javax.validation.constraints.AssertTrue;
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Positive;
 
 @Data
@@ -18,10 +21,12 @@ public class NardsWinCalculateData {
   private NardsRewardCombinationData combinationData;
 
   @Valid
-  private NardsRewardParityData parityData;
+  @NotEmpty
+  private Map<@NotNull ParityType, @Valid @NotNull NardsRewardParityData> parityData;
 
   private List<Integer> combination;
   private List<Integer> extraCombination;
+  private ParityType parity;
 
   @Positive
   private int multiplier;

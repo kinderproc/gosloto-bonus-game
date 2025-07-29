@@ -13,7 +13,8 @@ import java.util.stream.Collectors;
 public enum ParityType {
   ODD("ODD"),
   EVEN("EVEN"),
-  EQUAL("EQUAL");
+  EQUAL("EQUAL"),
+  UNKNOWN(null);
 
   private static final Map<String, ParityType> MAP = Arrays.stream(ParityType.values())
       .collect(Collectors.toMap(ParityType::getValue, Function.identity()));
@@ -21,7 +22,6 @@ public enum ParityType {
   private final String value;
 
   public static ParityType fromValue(String value) {
-    // todo задать дефолтную константу
-    return MAP.get(value);
+    return MAP.getOrDefault(value, UNKNOWN);
   }
 }
