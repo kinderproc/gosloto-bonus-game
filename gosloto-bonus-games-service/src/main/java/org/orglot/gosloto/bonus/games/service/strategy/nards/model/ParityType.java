@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 public enum ParityType {
   ODD("ODD"),
   EVEN("EVEN"),
-  EQUAL("EQUAL"),
+  FIFTY_FIFTY("FIFTY_FIFTY"),
   UNKNOWN(null);
 
   private static final Map<String, ParityType> MAP = Arrays.stream(ParityType.values())

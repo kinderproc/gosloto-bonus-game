@@ -52,7 +52,7 @@ public class NardsCalcWinCombinationStrategyTest {
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
                     .setPrize(6),
-                ParityType.EQUAL,
+                ParityType.FIFTY_FIFTY,
                 new NardsRewardParityData()
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)
@@ -107,7 +107,7 @@ public class NardsCalcWinCombinationStrategyTest {
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
                     .setPrize(6),
-                ParityType.EQUAL,
+                ParityType.FIFTY_FIFTY,
                 new NardsRewardParityData()
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)
@@ -151,7 +151,7 @@ public class NardsCalcWinCombinationStrategyTest {
   void shouldCalculateResultWhenSetOnlyParityPrize() {
     NardsWinCalculateData nardsWinCalculateData = new NardsWinCalculateData()
         .setMultiplier(3)
-        .setParity(ParityType.EQUAL)
+        .setParity(ParityType.FIFTY_FIFTY)
         .setParityData(
             Map.of(
                 ParityType.ODD,
@@ -164,7 +164,7 @@ public class NardsCalcWinCombinationStrategyTest {
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
                     .setPrize(6),
-                ParityType.EQUAL,
+                ParityType.FIFTY_FIFTY,
                 new NardsRewardParityData()
                     .setType(PrizeType.BONUS)
                     .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)

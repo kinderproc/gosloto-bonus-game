@@ -69,7 +69,7 @@ public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCo
     long odd = counts.getOrDefault(false, 0L);
     if (even > odd) return ParityType.EVEN;
     if (odd > even) return ParityType.ODD;
-    return ParityType.EQUAL;
+    return ParityType.FIFTY_FIFTY;
   }
 
   @Override
