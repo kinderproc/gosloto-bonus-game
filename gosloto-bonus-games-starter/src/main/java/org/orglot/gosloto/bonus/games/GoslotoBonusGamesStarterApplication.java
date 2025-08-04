@@ -16,12 +16,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
-import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.cloud.sleuth.autoconfig.instrument.redis.TraceRedisAutoConfiguration;
 
 @SpringBootApplication(exclude = {
         DataSourceAutoConfiguration.class,
-        ValidationAutoConfiguration.class,
         SecurityAutoConfiguration.class,
         RedisReactiveAutoConfiguration.class,
         RabbitTracingAutoConfiguration.class,

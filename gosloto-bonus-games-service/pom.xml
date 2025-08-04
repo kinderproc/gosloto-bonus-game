@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.1.65.8</version>
+    <version>1.1.74.5</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
@@ -24,6 +24,10 @@
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok-mapstruct-binding</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
     <dependency>
       <groupId>io.r2dbc</groupId>
@@ -53,12 +57,12 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-promo-wallet-grpc-client</artifactId>
-      <version>1.0.18.4</version>
+      <version>1.0.19.0</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-bonus-client</artifactId>
-      <version>1.0.38.6</version>
+      <version>1.0.38.7</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
@@ -99,7 +103,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-user-service-grpc-client</artifactId>
-      <version>1.1.82.3</version>
+      <version>1.1.83.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>

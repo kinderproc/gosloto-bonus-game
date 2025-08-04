@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.config.BonusGameConfigRefreshBean;
@@ -15,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -45,11 +47,14 @@ public class BonusGameSettingsService {
   }
 
   public List<Mode> getModes(BonusGameType game) {
-    return getByGameType(game.name()).getModes();
+    var gameType = game.name();
+    return Optional.of(getByGameType(gameType))
+        .map(BonusGameConfig::getModes)
+        .orElseThrow(() -> new RuntimeException("Modes for game type " + gameType + " not found"));
   }
 
   public BonusGameSpecType getSpecType(BonusGameType game) {
-    return BonusGameSpecType.valueOf(getByGameType(game.name()).getGameSpec());
+    return BonusGameSpecType.valueOf(StringUtils.toRootUpperCase(getByGameType(game.name()).getGameSpec()));
   }
 
   public BonusGameConfig getByGameType(String gameType) {

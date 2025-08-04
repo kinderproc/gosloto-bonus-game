@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -27,12 +28,20 @@ public enum NardsCombinationPrizeSubType {
   private static final Map<String, NardsCombinationPrizeSubType> MAP = Arrays.stream(NardsCombinationPrizeSubType.values())
       .collect(Collectors.toMap(NardsCombinationPrizeSubType::getValue, Function.identity()));
 
+  private static final Set<String> VALUES = Arrays.stream(NardsCombinationPrizeSubType.values())
+      .map(NardsCombinationPrizeSubType::getValue)
+      .collect(Collectors.toSet());
+
   private final String value;
   private final int combinationDigitCount;
   private final int extraCombinationDigitCount;
 
-  public static NardsCombinationPrizeSubType fromName(String name) {
-    return Optional.ofNullable(MAP.get(name))
-        .orElseThrow(() -> new IllegalArgumentException("Invalid NardsCombinationPrizeSubType: " + name));
+  public static NardsCombinationPrizeSubType byValue(String value) {
+    return Optional.ofNullable(MAP.get(value))
+        .orElseThrow(() -> new IllegalArgumentException("Invalid NardsCombinationPrizeSubType: " + value));
+  }
+
+  public static boolean isCombination(String value) {
+    return VALUES.contains(value);
   }
 }

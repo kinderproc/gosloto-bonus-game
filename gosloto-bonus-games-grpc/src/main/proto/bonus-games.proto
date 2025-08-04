@@ -82,6 +82,25 @@ message BonusGameBuyRequest {
   NullableInt mode = 4;
   NullableInt price = 5;
   string devicePlatform = 6;
+  NullableBonusGameBuyDataRequest gameData = 8;
+}
+
+message NullableBonusGameBuyDataRequest {
+  oneof val {
+    BonusGameBuyDataRequest value = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message BonusGameBuyDataRequest {
+  int32 multiplier = 1;
+  repeated BonusGameBuyCouponRequest coupons = 2;
+}
+
+message BonusGameBuyCouponRequest {
+  repeated int32 combination = 1;
+  repeated int32 extraCombination = 2;
+  NullableString parity = 3;
 }
 
 message BonusGameBuyStatusGrpc {
@@ -130,6 +149,48 @@ message GameCompleteResultGrpc {
   NullableString error = 2;
   StatusGrpc status = 3;
   NullableRewardsGrpc rewards = 4;
+  NullableTicketsGrpc tickets = 5;
+}
+
+message NullableTicketsGrpc {
+  oneof val {
+    TicketsGrpc tickets = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message TicketsGrpc {
+  repeated TicketGrpc tickets = 1;
+}
+
+message TicketGrpc {
+  repeated RewardGrpc rewards = 1;
+  int32 totalPrize = 2;
+  TicketDataGrpc data = 3;
+  DrawInfoGrpc drawInfo = 4;
+}
+
+message TicketDataGrpc {
+  int32 multiplier = 1;
+  NullableTicketDataCombinationsGrpc combinations = 2;
+}
+
+message NullableTicketDataCombinationsGrpc {
+  oneof val {
+    TicketDataCombinationsGrpc combinations = 1;
+    google.protobuf.NullValue null = 2;
+  }
+}
+
+message TicketDataCombinationsGrpc {
+  repeated int32 numbers = 1;
+  repeated int32 extraNumbers = 2;
+  NullableString parity = 3;
+}
+
+message DrawInfoGrpc {
+  string parity = 1;
+  repeated int32 played = 2;
 }
 
 message GetUserCollectionRequest {
