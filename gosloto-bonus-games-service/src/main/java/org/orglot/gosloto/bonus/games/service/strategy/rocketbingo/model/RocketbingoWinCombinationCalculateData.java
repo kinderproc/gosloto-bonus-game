@@ -14,29 +14,29 @@ import javax.validation.constraints.Positive;
 @Accessors(chain = true)
 public class RocketbingoWinCombinationCalculateData {
 
-    /**
-     * Итоговая сгенерированная комбинация из 35 чисел
-     */
-    private List<Integer> played;
+  /**
+   * Итоговая сгенерированная комбинация из 35 чисел
+   */
+  private List<Integer> played;
 
-    /**
-     * Множитель награды
-     */
-    @Positive
-    private int multiplier;
+  /**
+   * Множитель награды
+   */
+  @Positive
+  private int multiplier;
 
-    /**
-     * Награда
-     */
-    private Reward reward;
+  /**
+   * Награда
+   */
+  private Reward reward;
 
-    /**
-     * Подтип награды
-     */
-    private PrizeSubType prizeSubType;
+  /**
+   * Подтип награды
+   */
+  private PrizeSubType prizeSubType;
 
-    @AssertTrue
-    public boolean isValid() {
-        return !CollectionUtils.isEmpty(played);
-    }
+  @AssertTrue
+  public boolean isValid() {
+    return !CollectionUtils.isEmpty(played);
+  }
 }

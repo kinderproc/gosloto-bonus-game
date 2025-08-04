@@ -10,13 +10,13 @@ import javax.validation.constraints.AssertTrue;
 @Data
 @Accessors(chain = true)
 public class RocketbingoCalculateData {
-    private List<Integer> numbers;
-    private List<Integer> winningNumbers;
+  private List<Integer> numbers;
+  private List<Integer> winningNumbers;
 
-    @AssertTrue
-    public boolean isValid() {
-        return ObjectUtils.allNotNull(numbers, winningNumbers) ||
-               ObjectUtils.allNull(numbers, winningNumbers);
-    }
+  @AssertTrue
+  public boolean isValid() {
+    return ObjectUtils.allNotNull(numbers, winningNumbers) ||
+        ObjectUtils.allNull(numbers, winningNumbers);
+  }
 
 }

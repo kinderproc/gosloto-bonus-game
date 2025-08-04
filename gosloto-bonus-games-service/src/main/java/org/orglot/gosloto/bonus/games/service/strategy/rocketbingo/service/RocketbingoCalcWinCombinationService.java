@@ -21,31 +21,31 @@ import java.util.Optional;
 @SuppressWarnings("LineLength")
 public class RocketbingoCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<RocketbingoWinCombinationCalculateData, RocketbingoWinCalculateResult> {
 
-    private final RocketbingoCalculateWinCombinationProcessor combinationProcessor;
+  private final RocketbingoCalculateWinCombinationProcessor combinationProcessor;
 
-    /**
-     * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа, исходя из этого понимаем получит ли пользователь награду
-     * в процессоре определяется выигрышная комбинация, а полученная награда умножается на входной множитель
-     */
-    @Override
-    public Mono<RocketbingoWinCalculateResult> calculate(RocketbingoWinCombinationCalculateData data) {
-        var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
-        boolean isWin = type != RocketbingoTypes.WITHOUT;
-        List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
+  /**
+   * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа, исходя из этого понимаем получит ли пользователь награду
+   * в процессоре определяется выигрышная комбинация, а полученная награда умножается на входной множитель
+   */
+  @Override
+  public Mono<RocketbingoWinCalculateResult> calculate(RocketbingoWinCombinationCalculateData data) {
+    var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
+    boolean isWin = type != RocketbingoTypes.WITHOUT;
+    List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
 
-        int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
-        int totalPrize = Optional.ofNullable(data.getMultiplier())
-            .map(m -> combPrize * m)
-            .orElse(combPrize);
-        var result = new RocketbingoWinCalculateResult()
-            .setWinCombination(winComb)
-            .setPrize(totalPrize);
+    int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
+    int totalPrize = Optional.ofNullable(data.getMultiplier())
+        .map(m -> combPrize * m)
+        .orElse(combPrize);
+    var result = new RocketbingoWinCalculateResult()
+        .setWinCombination(winComb)
+        .setPrize(totalPrize);
 
-        return Mono.just(result);
-    }
+    return Mono.just(result);
+  }
 
-    @Override
-    public BonusGameType getGameType() {
-        return BonusGameType.BINGOLUKOMORIE;
-    }
+  @Override
+  public BonusGameType getGameType() {
+    return BonusGameType.BINGOLUKOMORIE;
+  }
 }

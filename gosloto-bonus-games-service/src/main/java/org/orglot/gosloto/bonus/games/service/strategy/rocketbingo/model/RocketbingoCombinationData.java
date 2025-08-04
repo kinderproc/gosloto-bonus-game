@@ -9,15 +9,15 @@ import javax.validation.Valid;
 @Data
 @Accessors(chain = true)
 public class RocketbingoCombinationData {
-    /**
-     * Путь к комбинации пользователя
-     */
-    private List<Integer> numbers;
+  /**
+   * Путь к комбинации пользователя
+   */
+  private List<Integer> numbers;
 
-    /**
-     * Путь к выигрышной комбинации
-     */
-    @Valid
-    private RocketbingoWinCombinationCalculateData structured;
+  /**
+   * Путь к выигрышной комбинации
+   */
+  @Valid
+  private RocketbingoWinCombinationCalculateData structured;
 
 }
