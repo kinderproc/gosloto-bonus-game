@@ -52,9 +52,9 @@ public class PuzzleCollectionOperationsImpl implements PuzzleCollectionOperation
     }
 
     @Override
-    public Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId) {
+    public Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId, int count) {
         return puzzleCollectionService.randomPuzzle(
-                RandomPuzzleRequest.newBuilder().setPuzzleId(puzzleId).setUserId(userId).build()
+                RandomPuzzleRequest.newBuilder().setPuzzleId(puzzleId).setUserId(userId).setCount(count).build()
         ).map(p -> {
             PuzzleModel.PuzzleModelBuilder builder = PuzzleModel.builder()
                     .url(p.getUrl())

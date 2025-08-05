@@ -36,7 +36,8 @@ public interface PuzzleCollectionOperations {
    * Формирование и начисление случайного(не занятого) набора пазлов определенного типа
    * @param userId идентификатор пользователя в пользу которого начисляют пазлы
    * @param puzzleId тип пазла
+   * @param count количество пазлов
    * @return начисленный набор пазлов
    */
-  Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId);
+  Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId, int count);
 }
