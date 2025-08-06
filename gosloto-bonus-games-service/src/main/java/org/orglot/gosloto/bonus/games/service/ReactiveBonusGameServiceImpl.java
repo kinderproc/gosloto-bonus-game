@@ -87,8 +87,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
    * @return UUID активной сессии или возможные ставки игры
    */
   public Mono<BonusGameConfigOrLastSession> getBonusGameConfigOrSessionUUID(@NonNull String gameType, Long userId) {
-    return userSessionService.findByUserIdAndGameTypeAndSessionStateNot(userId, BonusGameType.valueOf(gameType),
-            List.of(SessionState.COMPLETED, SessionState.EXPIRED))
+    return userSessionService.findByUserIdAndGameTypeAndSessionState(userId, BonusGameType.valueOf(gameType),
+            List.of(SessionState.START, SessionState.IN_PROGRESS))
         .flatMap(userSession -> {
           BonusGameType bonusGameType = BonusGameType.valueOf(userSession.getGameType());
           if (isUserSessionExpired(userSession)) {
