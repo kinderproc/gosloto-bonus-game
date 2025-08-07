@@ -14,7 +14,6 @@ import reactor.core.publisher.Mono;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import javax.validation.constraints.NotNull;
 
 @Slf4j
@@ -29,16 +28,6 @@ public class UserSessionService {
 
   public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
     return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
-  }
-
-  public Mono<UserSession> findByUserIdAndGameTypeAndSessionStateNot(Long userId,
-                                                                     @NonNull BonusGameType gameType,
-                                                                     @NonNull List<SessionState> sessionStates) {
-    if (Objects.isNull(userId)) {
-      return Mono.empty();
-    }
-    return usersSessionsRepository.findByUserIdAndGameTypeAndSessionStateNot(userId, gameType.name(),
-        sessionStates.stream().map(SessionState::name).collect(Collectors.toList()));
   }
 
   public Mono<UserSession> findByUserIdAndGameTypeAndSessionState(long userId,
