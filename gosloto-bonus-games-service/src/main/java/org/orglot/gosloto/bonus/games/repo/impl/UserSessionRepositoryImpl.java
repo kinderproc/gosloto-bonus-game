@@ -33,7 +33,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("game_type", gameType)
         .bind("session_states", sessionStates)
         .map(UserSessionRowMapper.MAPPING_FUNCTION)
-        .first();
+        .one();
   }
 
   @Override
