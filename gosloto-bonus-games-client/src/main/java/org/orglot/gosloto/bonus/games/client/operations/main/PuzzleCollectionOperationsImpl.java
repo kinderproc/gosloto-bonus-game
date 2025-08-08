@@ -9,7 +9,6 @@ import org.orglot.bonus.games.model.puzzle.PuzzleModel;
 import org.orglot.bonus.games.model.response.Rarity;
 import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
 import org.orglot.gosloto.reward.grpc.RandomPuzzleRequest;
 import org.orglot.gosloto.reward.grpc.ReactorGrpcPuzzleCollectionServiceGrpc;
@@ -55,16 +54,6 @@ public class PuzzleCollectionOperationsImpl implements PuzzleCollectionOperation
     public Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId, int count) {
         return puzzleCollectionService.randomPuzzle(
                 RandomPuzzleRequest.newBuilder().setPuzzleId(puzzleId).setUserId(userId).setCount(count).build()
-        ).map(p -> {
-            PuzzleModel.PuzzleModelBuilder builder = PuzzleModel.builder()
-                    .url(p.getUrl())
-                    .description(p.getDescription());
-            NullableLong id = p.getPuzzleId();
-            if (id.hasValue()) {
-                builder.id(id.getValue());
-            }
-            return builder
-                    .build();
-        });
+        ).map(GrpcMapper::toPuzzleModel);
     }
 }
