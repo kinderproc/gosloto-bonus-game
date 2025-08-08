@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+option java_package = "org.orglot.gosloto.bonus.games.grpc";
+option java_multiple_files = true;
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+
+message PuzzleFilterGrpc {
+  google.protobuf.Int32Value page = 1;
+  google.protobuf.Int32Value size = 2;
+  google.protobuf.StringValue searchString = 3;
+  google.protobuf.StringValue type = 4;
+  google.protobuf.StringValue rarity = 5;
+}
+
+message PuzzleGrpc {
+  google.protobuf.Int64Value id = 1;
+  google.protobuf.StringValue gameType = 2;
+  google.protobuf.StringValue url = 3;
+  google.protobuf.StringValue name = 4;
+  google.protobuf.StringValue rarity = 5;
+  google.protobuf.Int32Value prize = 6;
+  google.protobuf.StringValue type = 7;
+  google.protobuf.Int32Value collected = 8;
+  google.protobuf.BoolValue status = 9;
+}
+
+message PuzzleRequestGrpc {
+  google.protobuf.StringValue name = 1;
+  google.protobuf.StringValue type = 2;
+  google.protobuf.StringValue gameType = 3;
+  google.protobuf.StringValue rarity = 4;
+  google.protobuf.StringValue url = 5;
+  google.protobuf.Int32Value prize = 6;
+}
+
+message UpdatePuzzleRequestGrpc {
+  google.protobuf.Int64Value puzzleId = 1;
+  PuzzleRequestGrpc payload = 2;
+}
+
+service PuzzleService {
+  rpc Search(PuzzleFilterGrpc) returns (stream PuzzleGrpc);
+
+  rpc GetPuzzle(google.protobuf.Int64Value) returns (PuzzleGrpc);
+
+  rpc Save(PuzzleRequestGrpc) returns (google.protobuf.Int64Value);
+
+  rpc Update(UpdatePuzzleRequestGrpc) returns (google.protobuf.Int32Value);
+
+  rpc UpdateById(PuzzleGrpc) returns (google.protobuf.Int64Value);
+}

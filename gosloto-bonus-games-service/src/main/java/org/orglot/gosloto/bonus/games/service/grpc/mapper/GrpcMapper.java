@@ -1,11 +1,19 @@
 package org.orglot.gosloto.bonus.games.service.grpc.mapper;
 
+import com.google.protobuf.BoolValue;
+import com.google.protobuf.Int32Value;
+import com.google.protobuf.Int64Value;
 import com.google.protobuf.NullValue;
+import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
+import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
+import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
@@ -43,11 +51,20 @@ import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleFilterGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleItemGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleItemRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
@@ -57,6 +74,8 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
+import org.orglot.gosloto.bonus.games.model.Puzzle;
+import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.Rarity;
 import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
@@ -505,4 +524,123 @@ public class GrpcMapper {
             )
             .build();
     }
+
+    public static PuzzleGrpc toPuzzleGrpc(Puzzle p) {
+        PuzzleGrpc.Builder b = PuzzleGrpc.newBuilder();
+        if (p.getId() != null) b.setId(Int64Value.of(p.getId()));
+        if (p.getGameType() != null) b.setGameType(StringValue.of(p.getGameType().name()));
+        if (p.getUrl() != null) b.setUrl(StringValue.of(p.getUrl()));
+        if (p.getName() != null) b.setName(StringValue.of(p.getName()));
+        if (p.getRarity() != null) b.setRarity(StringValue.of(p.getRarity()));
+        if (p.getPrize() != null) b.setPrize(Int32Value.of(p.getPrize()));
+        if (p.getType() != null) b.setType(StringValue.of(p.getType()));
+        if (p.getCollected() != null) b.setCollected(Int32Value.of(p.getCollected()));
+        if (p.getStatus() != null) b.setStatus(BoolValue.of(p.getStatus()));
+        return b.build();
+    }
+
+    public static Puzzle toPuzzle(PuzzleGrpc g) {
+        return Puzzle.builder()
+            .id(g.hasId() ? g.getId().getValue() : null)
+            .gameType(g.hasGameType() ? BonusGameType.valueOf(g.getGameType().getValue()) : null)
+            .url(g.hasUrl() ? g.getUrl().getValue() : null)
+            .name(g.hasName() ? g.getName().getValue() : null)
+            .rarity(g.hasRarity() ? g.getRarity().getValue() : null)
+            .prize(g.hasPrize() ? g.getPrize().getValue() : null)
+            .type(g.hasType() ? g.getType().getValue() : null)
+            .collected(g.hasCollected() ? g.getCollected().getValue() : null)
+            .status(g.hasStatus() ? g.getStatus().getValue() : null)
+            .build();
+    }
+
+    public static PuzzleFilterGrpc toPuzzleFilterGrpc(PuzzleFilter f) {
+        PuzzleFilterGrpc.Builder b = PuzzleFilterGrpc.newBuilder()
+            .setPage(Int32Value.of(f.getPage()))
+            .setSize(Int32Value.of(f.getSize()));
+        if (f.getSearchString() != null) b.setSearchString(StringValue.of(f.getSearchString()));
+        if (f.getType() != null) b.setType(StringValue.of(f.getType()));
+        if (f.getRarity() != null) b.setRarity(StringValue.of(f.getRarity()));
+        return b.build();
+    }
+
+    public static PuzzleRequestGrpc toPuzzleRequestGrpc(PuzzleRequest r) {
+        PuzzleRequestGrpc.Builder b = PuzzleRequestGrpc.newBuilder();
+        if (r.getName() != null) b.setName(StringValue.of(r.getName()));
+        if (r.getType() != null) b.setType(StringValue.of(r.getType()));
+        if (r.getGameType() != null) b.setGameType(StringValue.of(r.getGameType()));
+        if (r.getRarity() != null) b.setRarity(StringValue.of(r.getRarity()));
+        if (r.getUrl() != null) b.setUrl(StringValue.of(r.getUrl()));
+        if (r.getPrize() != null) b.setPrize(Int32Value.of(r.getPrize()));
+        return b.build();
+    }
+
+    public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(Long puzzleId, PuzzleRequest r) {
+        return UpdatePuzzleRequestGrpc.newBuilder()
+            .setPuzzleId(Int64Value.of(puzzleId))
+            .setPayload(toPuzzleRequestGrpc(r))
+            .build();
+    }
+
+    public static PuzzleItemGrpc toPuzzleItemGrpc(PuzzleItem it) {
+        PuzzleItemGrpc.Builder b = PuzzleItemGrpc.newBuilder();
+        if (it.getId() != null) b.setId(Int64Value.of(it.getId()));
+        if (it.getPosition() != null) b.setPosition(Int32Value.of(it.getPosition()));
+        if (it.getPuzzleId() != null) b.setPuzzleId(Int64Value.of(it.getPuzzleId()));
+        if (it.getUrl() != null) b.setUrl(StringValue.of(it.getUrl()));
+        return b.build();
+    }
+
+    public static PuzzleItem toPuzzleItem(PuzzleItemGrpc g) {
+        return PuzzleItem.builder()
+            .id(g.hasId() ? g.getId().getValue() : null)
+            .position(g.hasPosition() ? g.getPosition().getValue() : null)
+            .puzzleId(g.hasPuzzleId() ? g.getPuzzleId().getValue() : null)
+            .url(g.hasUrl() ? g.getUrl().getValue() : null)
+            .build();
+    }
+
+    public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+        SavePuzzleItemsRequestGrpc.Builder b = SavePuzzleItemsRequestGrpc.newBuilder()
+            .setPuzzleId(Int64Value.of(puzzleId));
+        b.addAllItems(items.stream().map(req ->
+            PuzzleItemRequestGrpc.newBuilder()
+                .setPuzzleItemId(Int32Value.of(req.getPuzzleItemId()))
+                .setUrl(StringValue.of(req.getUrl()))
+                .build()
+        ).collect(Collectors.toList()));
+        return b.build();
+    }
+
+    public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+        UpdatePuzzleItemsRequestGrpc.Builder b = UpdatePuzzleItemsRequestGrpc.newBuilder()
+            .setPuzzleId(Int64Value.of(puzzleId));
+        b.addAllItems(items.stream().map(req ->
+            PuzzleItemRequestGrpc.newBuilder()
+                .setPuzzleItemId(Int32Value.of(req.getPuzzleItemId()))
+                .setUrl(StringValue.of(req.getUrl()))
+                .build()
+        ).collect(Collectors.toList()));
+        return b.build();
+    }
+
+    public static UpdatePuzzleItemByIdRequestGrpc toUpdatePuzzleItemByIdRequestGrpc(PuzzleItem it) {
+        return UpdatePuzzleItemByIdRequestGrpc.newBuilder()
+            .setItem(toPuzzleItemGrpc(it))
+            .build();
+    }
+
+    public static Int64Value toIdValue(long id) {
+        return Int64Value.of(id);
+    }
+
+    public static PuzzleFilter toPuzzleFilterModel(PuzzleFilterGrpc grpc) {
+        PuzzleFilter model = new PuzzleFilter();
+        if (grpc.hasPage()) model.setPage(grpc.getPage().getValue());
+        if (grpc.hasSize()) model.setSize(grpc.getSize().getValue());
+        if (grpc.hasSearchString()) model.setSearchString(grpc.getSearchString().getValue());
+        if (grpc.hasType()) model.setType(grpc.getType().getValue());
+        if (grpc.hasRarity()) model.setRarity(grpc.getRarity().getValue());
+        return model;
+    }
+
 }

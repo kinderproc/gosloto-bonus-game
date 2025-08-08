@@ -12,4 +12,15 @@ public interface PuzzleItemRepository {
   Mono<PuzzleItem> findRandomByUserNotUsed(Long userId, Long rarityId);
 
   Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType);
+
+  Mono<Long> create(Long puzzleId, Integer puzzleItemId, String url);
+
+  Flux<PuzzleItem> getItems(Long puzzleId);
+
+  Mono<Integer> update(Long puzzleId, Integer position, String url);
+
+  Mono<Long> updateById(PuzzleItem puzzleItem);
+
+  Mono<PuzzleItem> getById(Long id);
+
 }
