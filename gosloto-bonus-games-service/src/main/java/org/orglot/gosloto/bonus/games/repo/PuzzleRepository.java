@@ -14,7 +14,7 @@ public interface PuzzleRepository {
 
     Flux<Puzzle> getPuzzles(Integer page, Integer size, String name, String type, String rarity);
 
-    Mono<Long> save(String name, String url, String gameType, long rarityId, String type, Integer prize);
+    Mono<Long> save(String name, String url, String gameType, String rarityId, String type, Integer prize);
 
     Mono<Long> updatePuzzleById(Puzzle puzzle);
 

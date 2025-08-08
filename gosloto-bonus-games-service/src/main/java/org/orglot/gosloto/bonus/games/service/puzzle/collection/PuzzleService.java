@@ -56,7 +56,7 @@ public class PuzzleService {
    */
   public Mono<Long> save(PuzzleRequest puzzleRequest) {
     return puzzleRepository.save(puzzleRequest.getName(), puzzleRequest.getUrl(), puzzleRequest.getGameType(),
-            Long.parseLong(puzzleRequest.getRarity()), puzzleRequest.getType(), puzzleRequest.getPrize())
+            puzzleRequest.getRarity(), puzzleRequest.getType(), puzzleRequest.getPrize())
         .switchIfEmpty(Mono.error(new NotFoundException("puzzle.not.found")))
         .onErrorResume(DataIntegrityViolationException.class,
             ex -> Mono.error(new ValidateException("not.unique.puzzle")));

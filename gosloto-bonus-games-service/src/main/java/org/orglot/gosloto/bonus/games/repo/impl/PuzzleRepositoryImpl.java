@@ -102,17 +102,17 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
    * @param name     название пазла
    * @param url      ссылка на изображение пазла
    * @param gameType тип игры
-   * @param rarityId название редкости
+   * @param rarity название редкости
    * @param type     тип пазла
    * @param prize    количество бонусов за пазл
    * @return результат сохранения
    */
   @Override
-  public Mono<Long> save(String name, String url, String gameType, long rarityId, String type, Integer prize) {
+  public Mono<Long> save(String name, String url, String gameType, String rarity, String type, Integer prize) {
     DatabaseClient.GenericExecuteSpec spec = databaseClient.sql(PuzzleRepositorySql.CREATE_QUERY)
         .bind("name", name)
         .bind("url", url)
-        .bind("rarity_id", rarityId)
+        .bind("rarity", rarity)
         .bind("type", type)
         .bind("prize", prize);
 
@@ -135,7 +135,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
         .bind("name", puzzle.getName())
         .bind("url", puzzle.getUrl())
         .bind("game_type", puzzle.getGameType())
-        .bind("rarity_id", Long.parseLong(puzzle.getRarity()))
+        .bind("rarity", puzzle.getRarity())
         .bind("type", puzzle.getType())
         .bind("prize", puzzle.getPrize())
         .map((row, rowMetaData) -> row.get("id", Long.class))

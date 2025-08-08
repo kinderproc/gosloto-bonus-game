@@ -8,7 +8,19 @@ public final class PuzzleRepositorySql {
 
   public static final String CREATE_QUERY = """
       insert into "bonus-games".puzzle(name, url, game_type, rarity_id, type, prize)
-      values (:name, :url, :game_type,  :rarity_id, :type, :prize)
+      values (
+      :name,
+      :url,
+      :game_type,
+      (
+        SELECT id
+        FROM "bonus-games".puzzle_rarities
+        WHERE "type" = :rarity
+        LIMIT 1
+      ),
+      :type,
+      :prize
+      )
       returning id;
       """;
 
@@ -33,7 +45,12 @@ public final class PuzzleRepositorySql {
       SET name=:name,
       url=:url,
       game_type=:game_type,
-      rarity_id=:rarity_id,
+      rarity_id=(
+                   SELECT id
+                   FROM "bonus-games".puzzle_rarities
+                   WHERE "type" = :rarity
+                   LIMIT 1
+                 ),
       type=:type,
       prize=:prize
       where id=:id
