@@ -13,7 +13,17 @@ public interface BonusGameClient {
 
     PuzzleCollectionOperations puzzleCollectionOperations();
 
+    /**
+     * Доступ к операциям с элементами пазлов.
+     *
+     * @return интерфейс PuzzleItemsOperations
+     */
     PuzzleItemsOperations puzzleItemsOperations();
 
+    /**
+     * Доступ к операциям с пазлами.
+     *
+     * @return интерфейс PuzzleOperations
+     */
     PuzzleOperations puzzleOperations();
 }

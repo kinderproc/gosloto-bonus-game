@@ -1,10 +1,7 @@
 package org.orglot.bonus.games.model;
 
-import com.google.protobuf.BoolValue;
-import com.google.protobuf.Int32Value;
 import com.google.protobuf.Int64Value;
 import com.google.protobuf.NullValue;
-import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
@@ -430,15 +427,15 @@ public class GrpcMapper {
 
   public static PuzzleGrpc toPuzzleGrpc(Puzzle p) {
     PuzzleGrpc.Builder b = PuzzleGrpc.newBuilder();
-    if (p.getId() != null) b.setId(Int64Value.of(p.getId()));
-    if (p.getGameType() != null) b.setGameType(StringValue.of(p.getGameType().name()));
-    if (p.getUrl() != null) b.setUrl(StringValue.of(p.getUrl()));
-    if (p.getName() != null) b.setName(StringValue.of(p.getName()));
-    if (p.getRarity() != null) b.setRarity(StringValue.of(p.getRarity()));
-    if (p.getPrize() != null) b.setPrize(Int32Value.of(p.getPrize()));
-    if (p.getType() != null) b.setType(StringValue.of(p.getType()));
-    if (p.getCollected() != null) b.setCollected(Int32Value.of(p.getCollected()));
-    if (p.getStatus() != null) b.setStatus(BoolValue.of(p.getStatus()));
+    if (p.getId() != null) b.setId(NullableLong.newBuilder().setValue(p.getId()).build());
+    if (p.getGameType() != null) b.setGameType(NullableString.newBuilder().setValue(p.getGameType().name()).build());
+    if (p.getUrl() != null) b.setUrl(NullableString.newBuilder().setValue(p.getUrl()).build());
+    if (p.getName() != null) b.setName(NullableString.newBuilder().setValue(p.getName()).build());
+    if (p.getRarity() != null) b.setRarity(NullableString.newBuilder().setValue(p.getRarity()).build());
+    if (p.getPrize() != null) b.setPrize(NullableInt.newBuilder().setValue(p.getPrize()).build());
+    if (p.getType() != null) b.setType(NullableString.newBuilder().setValue(p.getType()).build());
+    if (p.getCollected() != null) b.setCollected(NullableInt.newBuilder().setValue(p.getCollected()).build());
+    if (p.getStatus() != null) b.setStatus(NullableBoolean.newBuilder().setValue(p.getStatus()).build());
     return b.build();
   }
 
@@ -458,38 +455,38 @@ public class GrpcMapper {
 
   public static PuzzleFilterGrpc toPuzzleFilterGrpc(PuzzleFilter f) {
     PuzzleFilterGrpc.Builder b = PuzzleFilterGrpc.newBuilder()
-        .setPage(Int32Value.of(f.getPage()))
-        .setSize(Int32Value.of(f.getSize()));
-    if (f.getSearchString() != null) b.setSearchString(StringValue.of(f.getSearchString()));
-    if (f.getType() != null) b.setType(StringValue.of(f.getType()));
-    if (f.getRarity() != null) b.setRarity(StringValue.of(f.getRarity()));
+        .setPage(NullableInt.newBuilder().setValue(f.getPage()).build())
+        .setSize(NullableInt.newBuilder().setValue(f.getSize()).build());
+    if (f.getSearchString() != null) b.setSearchString(NullableString.newBuilder().setValue(f.getSearchString()).build());
+    if (f.getType() != null) b.setType(NullableString.newBuilder().setValue(f.getType()).build());
+    if (f.getRarity() != null) b.setRarity(NullableString.newBuilder().setValue(f.getRarity()).build());
     return b.build();
   }
 
   public static PuzzleRequestGrpc toPuzzleRequestGrpc(PuzzleRequest r) {
     PuzzleRequestGrpc.Builder b = PuzzleRequestGrpc.newBuilder();
-    if (r.getName() != null) b.setName(StringValue.of(r.getName()));
-    if (r.getType() != null) b.setType(StringValue.of(r.getType()));
-    if (r.getGameType() != null) b.setGameType(StringValue.of(r.getGameType()));
-    if (r.getRarity() != null) b.setRarity(StringValue.of(r.getRarity()));
-    if (r.getUrl() != null) b.setUrl(StringValue.of(r.getUrl()));
-    if (r.getPrize() != null) b.setPrize(Int32Value.of(r.getPrize()));
+    if (r.getName() != null) b.setName(NullableString.newBuilder().setValue(r.getName()).build());
+    if (r.getType() != null) b.setType(NullableString.newBuilder().setValue(r.getType()).build());
+    if (r.getGameType() != null) b.setGameType(NullableString.newBuilder().setValue(r.getGameType()).build());
+    if (r.getRarity() != null) b.setRarity(NullableString.newBuilder().setValue(r.getRarity()).build());
+    if (r.getUrl() != null) b.setUrl(NullableString.newBuilder().setValue(r.getUrl()).build());
+    if (r.getPrize() != null) b.setPrize(NullableInt.newBuilder().setValue(r.getPrize()).build());
     return b.build();
   }
 
   public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(Long puzzleId, PuzzleRequest r) {
     return UpdatePuzzleRequestGrpc.newBuilder()
-        .setPuzzleId(Int64Value.of(puzzleId))
+        .setPuzzleId(NullableLong.newBuilder().setValue(puzzleId).build())
         .setPayload(toPuzzleRequestGrpc(r))
         .build();
   }
 
   public static PuzzleItemGrpc toPuzzleItemGrpc(PuzzleItem it) {
     PuzzleItemGrpc.Builder b = PuzzleItemGrpc.newBuilder();
-    if (it.getId() != null) b.setId(Int64Value.of(it.getId()));
-    if (it.getPosition() != null) b.setPosition(Int32Value.of(it.getPosition()));
-    if (it.getPuzzleId() != null) b.setPuzzleId(Int64Value.of(it.getPuzzleId()));
-    if (it.getUrl() != null) b.setUrl(StringValue.of(it.getUrl()));
+    if (it.getId() != null) b.setId(NullableLong.newBuilder().setValue(it.getId()).build());
+    if (it.getPosition() != null) b.setPosition(NullableInt.newBuilder().setValue(it.getPosition()).build());
+    if (it.getPuzzleId() != null) b.setPuzzleId(NullableLong.newBuilder().setValue(it.getPuzzleId()).build());
+    if (it.getUrl() != null) b.setUrl(NullableString.newBuilder().setValue(it.getUrl()).build());
     return b.build();
   }
 
@@ -504,11 +501,11 @@ public class GrpcMapper {
 
   public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
     SavePuzzleItemsRequestGrpc.Builder b = SavePuzzleItemsRequestGrpc.newBuilder()
-        .setPuzzleId(Int64Value.of(puzzleId));
+        .setPuzzleId(NullableLong.newBuilder().setValue(puzzleId).build());
     b.addAllItems(items.stream().map(req ->
         PuzzleItemRequestGrpc.newBuilder()
-            .setPuzzleItemId(Int32Value.of(req.getPuzzleItemId()))
-            .setUrl(StringValue.of(req.getUrl()))
+            .setPuzzleItemId(NullableInt.newBuilder().setValue(req.getPuzzleItemId()).build())
+            .setUrl(NullableString.newBuilder().setValue(req.getUrl()).build())
             .build()
     ).collect(Collectors.toList()));
     return b.build();
@@ -516,11 +513,11 @@ public class GrpcMapper {
 
   public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
     UpdatePuzzleItemsRequestGrpc.Builder b = UpdatePuzzleItemsRequestGrpc.newBuilder()
-        .setPuzzleId(Int64Value.of(puzzleId));
+        .setPuzzleId(NullableLong.newBuilder().setValue(puzzleId).build());
     b.addAllItems(items.stream().map(req ->
         PuzzleItemRequestGrpc.newBuilder()
-            .setPuzzleItemId(Int32Value.of(req.getPuzzleItemId()))
-            .setUrl(StringValue.of(req.getUrl()))
+            .setPuzzleItemId(NullableInt.newBuilder().setValue(req.getPuzzleItemId()).build())
+            .setUrl(NullableString.newBuilder().setValue(req.getUrl()).build())
             .build()
     ).collect(Collectors.toList()));
     return b.build();

@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
-import com.google.protobuf.Int64Value;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
@@ -12,6 +11,7 @@ import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleItemServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -38,13 +38,16 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
   public Mono<Long> create(PuzzleItem item) {
     PuzzleItemGrpc req = GrpcMapper.toPuzzleItemGrpc(item);
     return puzzleItemService.create(req)
-        .map(Int64Value::getValue)
+        .map(res -> res.hasValue() ? res.getValue() : null)
         .doOnError(e -> log.error("Error in create PuzzleItem: {}", e.getMessage()));
   }
 
   @Override
   public Flux<PuzzleItem> getItems(Long puzzleId) {
-    return puzzleItemService.getItems(Int64Value.of(puzzleId))
+    NullableLong request = puzzleId != null ?
+        NullableLong.newBuilder().setValue(puzzleId).build() :
+        NullableLong.newBuilder().build();
+    return puzzleItemService.getItems(request)
         .map(GrpcMapper::toPuzzleItem)
         .doOnError(e -> log.error("Error in getItems: {}", e.getMessage()));
   }
@@ -53,7 +56,7 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
   public Mono<Long> updatePuzzleItems(Long puzzleId, List<PuzzleItemRequest> items) {
     UpdatePuzzleItemsRequestGrpc req = GrpcMapper.toUpdatePuzzleItemsRequestGrpc(puzzleId, items);
     return puzzleItemService.update(req)
-        .map(Int64Value::getValue)
+        .map(res -> res.hasValue() ? res.getValue() : null)
         .doOnError(e -> log.error("Error in updatePuzzleItems: {}", e.getMessage()));
   }
 
@@ -61,14 +64,14 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
   public Mono<Long> updateById(PuzzleItem item) {
     UpdatePuzzleItemByIdRequestGrpc req = GrpcMapper.toUpdatePuzzleItemByIdRequestGrpc(item);
     return puzzleItemService.updateById(req)
-        .map(Int64Value::getValue)
+        .map(res -> res.hasValue() ? res.getValue() : null)
         .doOnError(e -> log.error("Error in updateById PuzzleItem: {}", e.getMessage()));
   }
 
   @Override
   public Mono<PuzzleItem> getById(Long id) {
     GetByIdRequestGrpc req = GetByIdRequestGrpc.newBuilder()
-        .setId(Int64Value.of(id))
+        .setId(id != null ? NullableLong.newBuilder().setValue(id).build() : NullableLong.newBuilder().build())
         .build();
     return puzzleItemService.getById(req)
         .map(GrpcMapper::toPuzzleItem)

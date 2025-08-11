@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.grpc;
 
 import com.google.protobuf.Empty;
-import com.google.protobuf.Int64Value;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
@@ -15,6 +14,7 @@ import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleItemServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -42,16 +42,16 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
   }
 
   @Override
-  public Mono<Int64Value> create(PuzzleItemGrpc request) {
+  public Mono<NullableLong> create(PuzzleItemGrpc request) {
     PuzzleItem item = GrpcMapper.toPuzzleItem(request);
     return puzzleItemService.create(item)
-        .map(Int64Value::of)
+        .map(id -> NullableLong.newBuilder().setValue(id).build())
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "create")));
   }
 
   @Override
-  public Flux<PuzzleItemGrpc> getItems(Int64Value request) {
+  public Flux<PuzzleItemGrpc> getItems(NullableLong request) {
     return puzzleItemService.getItems(request.getValue())
         .map(GrpcMapper::toPuzzleItemGrpc)
         .onErrorResume(ex ->
@@ -59,21 +59,21 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
   }
 
   @Override
-  public Mono<Int64Value> update(UpdatePuzzleItemsRequestGrpc request) {
+  public Mono<NullableLong> update(UpdatePuzzleItemsRequestGrpc request) {
     List<PuzzleItemRequest> dto = request.getItemsList().stream()
         .map(i -> new PuzzleItemRequest(i.getPuzzleItemId().getValue(), i.getUrl().getValue()))
         .collect(Collectors.toList());
     return puzzleItemService.update(request.getPuzzleId().getValue(), dto)
-        .map(Int64Value::of)
+        .map(result -> NullableLong.newBuilder().setValue(result).build())
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "update")));
   }
 
   @Override
-  public Mono<Int64Value> updateById(UpdatePuzzleItemByIdRequestGrpc request) {
+  public Mono<NullableLong> updateById(UpdatePuzzleItemByIdRequestGrpc request) {
     PuzzleItem it = GrpcMapper.toPuzzleItem(request.getItem());
     return puzzleItemService.updateById(it)
-        .map(Int64Value::of)
+        .map(id -> NullableLong.newBuilder().setValue(id).build())
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "updateById")));
   }
