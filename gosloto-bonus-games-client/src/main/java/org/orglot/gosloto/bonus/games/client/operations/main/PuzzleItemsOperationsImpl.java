@@ -3,6 +3,8 @@ package org.orglot.gosloto.bonus.games.client.operations.main;
 import com.google.protobuf.Int64Value;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.GrpcMapper;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetByIdRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PuzzleItemGrpc;
@@ -10,8 +12,6 @@ import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleItemServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 

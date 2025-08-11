@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 
 import java.util.function.BiFunction;
 

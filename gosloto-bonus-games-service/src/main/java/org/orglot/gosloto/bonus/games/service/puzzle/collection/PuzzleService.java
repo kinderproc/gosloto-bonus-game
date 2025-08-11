@@ -3,12 +3,9 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
+import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
-import org.orglot.gosloto.bonus.games.exception.NotFoundException;
-import org.orglot.gosloto.bonus.games.exception.ValidateException;
-import org.orglot.gosloto.bonus.games.model.Puzzle;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -56,10 +53,7 @@ public class PuzzleService {
    */
   public Mono<Long> save(PuzzleRequest puzzleRequest) {
     return puzzleRepository.save(puzzleRequest.getName(), puzzleRequest.getUrl(), puzzleRequest.getGameType(),
-            puzzleRequest.getRarity(), puzzleRequest.getType(), puzzleRequest.getPrize())
-        .switchIfEmpty(Mono.error(new NotFoundException("puzzle.not.found")))
-        .onErrorResume(DataIntegrityViolationException.class,
-            ex -> Mono.error(new ValidateException("not.unique.puzzle")));
+            puzzleRequest.getRarity(), puzzleRequest.getType(), puzzleRequest.getPrize());
   }
 
   /**

@@ -4,7 +4,7 @@ import io.r2dbc.spi.Row;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.gosloto.bonus.games.model.Puzzle;
+import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;

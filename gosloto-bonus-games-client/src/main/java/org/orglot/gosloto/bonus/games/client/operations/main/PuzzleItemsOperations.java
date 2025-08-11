@@ -1,7 +1,7 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 

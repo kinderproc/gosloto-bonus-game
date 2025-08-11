@@ -3,7 +3,7 @@ package org.orglot.gosloto.bonus.games.repo.impl;
 import io.r2dbc.spi.Row;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemRowMapper;

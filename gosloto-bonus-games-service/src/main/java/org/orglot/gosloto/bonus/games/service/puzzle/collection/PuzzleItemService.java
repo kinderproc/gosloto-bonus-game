@@ -2,10 +2,8 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
-import org.orglot.gosloto.bonus.games.exception.NotFoundException;
-import org.orglot.gosloto.bonus.games.exception.ValidateException;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.springframework.stereotype.Service;
@@ -18,9 +16,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PuzzleItemService {
-
-  // количество элементов пазлов
-  private static final Integer PUZZLE_ITEM_COUNT = 25;
 
   private final PuzzleItemRepository puzzleItemRepository;
 
@@ -56,14 +51,9 @@ public class PuzzleItemService {
    * @param puzzleItems фрагменты для пазла
    */
   public Mono<Void> save(Long puzzleId, List<PuzzleItemRequest> puzzleItems) {
-    if (puzzleItems.size() != PUZZLE_ITEM_COUNT) {
-      throw new ValidateException("wrong.count.puzzle.fragments");
-    }
     return Flux.fromIterable(puzzleItems)
         .flatMap(puzzleItem ->
-            puzzleItemRepository.create(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl())
-                .switchIfEmpty(Mono.error(new NotFoundException("puzzleitem.not.found")))
-        )
+            puzzleItemRepository.create(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl()))
         .then();
   }
 

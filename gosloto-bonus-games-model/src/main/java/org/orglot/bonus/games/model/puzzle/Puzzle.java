@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.model;
+package org.orglot.bonus.games.model.puzzle;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

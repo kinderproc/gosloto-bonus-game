@@ -4,6 +4,8 @@ import com.google.protobuf.Empty;
 import com.google.protobuf.Int64Value;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.GrpcMapper;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
@@ -13,8 +15,6 @@ import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleItemServiceGrpc;
 import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
-import org.orglot.gosloto.bonus.games.model.PuzzleItem;
-import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -88,7 +88,10 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
 
   @Override
   protected Throwable onErrorMap(Throwable throwable) {
-    log.error("handled in PuzzleItemApi - {} ", throwable.getMessage(), throwable);
+    log.error("handled in puzzle item handler - {} ", throwable.getMessage(), throwable);
+    if (throwable instanceof ApiGrpcBonusGameException grpcBonusGameException) {
+      return GrpcBonusGameExceptionHandler.forException(grpcBonusGameException);
+    }
     return GrpcBonusGameExceptionHandler.forException(throwable);
   }
 

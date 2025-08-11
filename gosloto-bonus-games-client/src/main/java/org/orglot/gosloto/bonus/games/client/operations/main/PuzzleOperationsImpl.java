@@ -4,11 +4,11 @@ import com.google.protobuf.Int32Value;
 import com.google.protobuf.Int64Value;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.GrpcMapper;
 import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
+import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleServiceGrpc;
-import org.orglot.gosloto.bonus.games.model.Puzzle;
-import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
