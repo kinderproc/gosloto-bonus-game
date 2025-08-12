@@ -449,6 +449,11 @@ public class GrpcMapper {
         } else {
             r.setDescription(NullableString.getDefaultInstance());
         }
+        if (Objects.nonNull(reward.getName())) {
+            r.setName(NullableString.newBuilder().setValue(reward.getName()).build());
+        } else {
+            r.setName(NullableString.getDefaultInstance());
+        }
         return r.build();
     }
 
