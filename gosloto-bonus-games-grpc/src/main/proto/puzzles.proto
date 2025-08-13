@@ -5,44 +5,44 @@ option java_multiple_files = true;
 import "google/protobuf/wrappers.proto";
 import "gosloto-games-model.proto";
 
-message PuzzleFilterGrpc {
-  NullableInt page = 1;
-  NullableInt size = 2;
-  NullableString searchString = 3;
-  NullableString type = 4;
-  NullableString rarity = 5;
+message PuzzleSearchRequestGrpc {
+  int32 offset = 1;
+  int32 limit = 2;
+  string searchString = 3;
+  string type = 4;
+  string rarity = 5;
 }
 
 message PuzzleGrpc {
-  NullableLong id = 1;
+  int64 id = 1;
   NullableString gameType = 2;
-  NullableString url = 3;
-  NullableString name = 4;
-  NullableString rarity = 5;
-  NullableInt prize = 6;
-  NullableString type = 7;
+  string url = 3;
+  string name = 4;
+  string rarity = 5;
+  int32 prize = 6;
+  string type = 7;
   NullableInt collected = 8;
   NullableBoolean status = 9;
 }
 
 message PuzzleRequestGrpc {
-  NullableString name = 1;
-  NullableString type = 2;
+  string name = 1;
+  string type = 2;
   NullableString gameType = 3;
-  NullableString rarity = 4;
-  NullableString url = 5;
-  NullableInt prize = 6;
+  string rarity = 4;
+  string url = 5;
+  int32 prize = 6;
 }
 
 message UpdatePuzzleRequestGrpc {
-  NullableLong puzzleId = 1;
+  int64 puzzleId = 1;
   PuzzleRequestGrpc payload = 2;
 }
 
 service PuzzleService {
-  rpc Search(PuzzleFilterGrpc) returns (stream PuzzleGrpc);
+  rpc Search(PuzzleSearchRequestGrpc) returns (stream PuzzleGrpc);
 
-  rpc GetPuzzle(NullableLong) returns (PuzzleGrpc);
+  rpc GetPuzzle(google.protobuf.Int64Value) returns (PuzzleGrpc);
 
   rpc Save(PuzzleRequestGrpc) returns (NullableLong);
 

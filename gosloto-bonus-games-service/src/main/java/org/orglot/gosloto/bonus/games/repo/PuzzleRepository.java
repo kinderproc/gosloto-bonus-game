@@ -21,14 +21,14 @@ public interface PuzzleRepository {
     /**
      * Получить список пазлов с фильтрацией и пагинацией.
      *
-     * @param page   номер страницы (начиная с 1)
-     * @param size   размер страницы (максимум 100)
+     * @param offset оффсет страницы
+     * @param limit  лимит страницы
      * @param name   фильтр по имени (может быть null)
      * @param type   фильтр по типу (может быть null)
      * @param rarity фильтр по редкости (может быть null)
      * @return поток пазлов, удовлетворяющих условиям
      */
-    Flux<Puzzle> getPuzzles(Integer page, Integer size, String name, String type, String rarity);
+    Flux<Puzzle> getPuzzles(int offset, int limit, String name, String type, String rarity);
 
     /**
      * Сохранить новый пазл.

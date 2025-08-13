@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
 import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import org.orglot.gosloto.bonus.games.repo.PuzzleRepository;
@@ -27,12 +26,10 @@ public class PuzzleService {
   /**
    * Поиск пазлов
    *
-   * @param filter фильтр
    * @return список пазлов
    */
-  public Flux<Puzzle> search(PuzzleFilter filter) {
-    return puzzleRepository.getPuzzles(filter.getPage(), filter.getSize(),
-        filter.getSearchString(), filter.getType(), filter.getRarity());
+  public Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity) {
+    return puzzleRepository.getPuzzles(offset, limit, searchString, type, rarity);
   }
 
   /**

@@ -70,12 +70,15 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
 
   @Override
   public Mono<PuzzleItem> getById(Long id) {
+    if (id == null) {
+      return Mono.error(new IllegalArgumentException("PuzzleItem id cannot be null"));
+    }
     GetByIdRequestGrpc req = GetByIdRequestGrpc.newBuilder()
-        .setId(id != null ? NullableLong.newBuilder().setValue(id).build() : NullableLong.newBuilder().build())
+        .setId(id)
         .build();
     return puzzleItemService.getById(req)
         .map(GrpcMapper::toPuzzleItem)
-        .doOnError(e -> log.error("Error in getById PuzzleItem: {}", e.getMessage()));
+        .doOnError(e -> log.error("Error in getById PuzzleItem: {}", e.getMessage(), e));
   }
 
 }

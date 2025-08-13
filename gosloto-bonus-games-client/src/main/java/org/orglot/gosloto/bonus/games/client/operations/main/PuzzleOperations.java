@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
-import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
 import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import reactor.core.publisher.Flux;
@@ -9,12 +8,15 @@ import reactor.core.publisher.Mono;
 public interface PuzzleOperations {
 
   /**
-   * Поиск пазлов по фильтру.
+   * Поиск пазлов.
    *
-   * @param filter фильтр, содержащий условия поиска (строка поиска, тип, редкость и пагинация)
-   * @return Flux Puzzle, соответствующих фильтру
+   * @param offset       смещение (0-based)
+   * @param limit        количество элементов
+   * @param searchString строка поиска (может быть null)
+   * @param type         тип пазла (может быть null)
+   * @param rarity       редкость (может быть null)
    */
-  Flux<Puzzle> search(PuzzleFilter filter);
+  Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity);
 
   /**
    * Получить пазл по его идентификатору.

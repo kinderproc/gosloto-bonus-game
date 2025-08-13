@@ -94,7 +94,8 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
   public Flux<PuzzleItem> getItems(Long puzzleId) {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_BY_ID)
         .bind("puzzleId", puzzleId)
-        .map((row, rowMetaData) -> toPuzzleItem(row)).all();
+        .map((row, rowMetaData) -> toPuzzleItem(row))
+        .all();
   }
 
   /**

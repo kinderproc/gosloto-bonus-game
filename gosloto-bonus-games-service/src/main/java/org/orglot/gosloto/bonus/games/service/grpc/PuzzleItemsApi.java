@@ -33,9 +33,9 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
   @Override
   public Mono<Empty> save(SavePuzzleItemsRequestGrpc request) {
     List<PuzzleItemRequest> dto = request.getItemsList().stream()
-        .map(i -> new PuzzleItemRequest(i.getPuzzleItemId().getValue(), i.getUrl().getValue()))
+        .map(i -> new PuzzleItemRequest(i.getPuzzleItemId(), i.getUrl()))
         .collect(Collectors.toList());
-    return puzzleItemService.save(request.getPuzzleId().getValue(), dto)
+    return puzzleItemService.save(request.getPuzzleId(), dto)
         .then(Mono.just(Empty.getDefaultInstance()))
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "save")));
@@ -61,9 +61,9 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
   @Override
   public Mono<NullableLong> update(UpdatePuzzleItemsRequestGrpc request) {
     List<PuzzleItemRequest> dto = request.getItemsList().stream()
-        .map(i -> new PuzzleItemRequest(i.getPuzzleItemId().getValue(), i.getUrl().getValue()))
+        .map(i -> new PuzzleItemRequest(i.getPuzzleItemId(), i.getUrl()))
         .collect(Collectors.toList());
-    return puzzleItemService.update(request.getPuzzleId().getValue(), dto)
+    return puzzleItemService.update(request.getPuzzleId(), dto)
         .map(result -> NullableLong.newBuilder().setValue(result).build())
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "update")));
@@ -80,7 +80,7 @@ public class PuzzleItemsApi extends ReactorPuzzleItemServiceGrpc.PuzzleItemServi
 
   @Override
   public Mono<PuzzleItemGrpc> getById(GetByIdRequestGrpc request) {
-    return puzzleItemService.getById(request.getId().getValue())
+    return puzzleItemService.getById(request.getId())
         .map(GrpcMapper::toPuzzleItemGrpc)
         .onErrorResume(ex ->
             Mono.error(new ApiGrpcBonusGameException(ex, PuzzleItemsApi.class.getName(), "getById")));

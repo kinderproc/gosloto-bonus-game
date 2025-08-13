@@ -40,7 +40,8 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   public Mono<Puzzle> getPuzzle(Long puzzleId) {
     return databaseClient.sql(PuzzleRepositorySql.FIND_BY_ID_QUERY)
         .bind("puzzleId", puzzleId)
-        .map((row, rowMetaData) -> toPuzzle(row)).one();
+        .map((row, rowMetaData) -> toPuzzle(row))
+        .one();
   }
 
   @Override
@@ -59,7 +60,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   }
 
   @Override
-  public Flux<Puzzle> getPuzzles(Integer page, Integer size, String name, String type, String rarity) {
+  public Flux<Puzzle> getPuzzles(int offset, int limit, String name, String type, String rarity) {
     var params = new HashMap<String, Object>();
     var query = new StringBuilder("""
                 select
@@ -88,12 +89,13 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     query.append(" order by id desc limit :limit offset :offset");
 
     var spec = databaseClient.sql(query.toString())
-        .bind("offset", (page - 1) * size)
-        .bind("limit", size + 1);
+        .bind("offset", offset)
+        .bind("limit", limit + 1);
     for (var entry : params.entrySet()) {
       spec = spec.bind(entry.getKey(), entry.getValue());
     }
-    return spec.map((row, rowMetaData) -> toPuzzle(row)).all();
+    return spec.map((row, rowMetaData) -> toPuzzle(row))
+        .all();
   }
 
   /**

@@ -1,13 +1,13 @@
 package org.orglot.gosloto.bonus.games.client.operations.main;
 
+import com.google.protobuf.Int64Value;
 import io.grpc.ManagedChannel;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
-import org.orglot.bonus.games.model.filter.puzzle.PuzzleFilter;
 import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleSearchRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.ReactorPuzzleServiceGrpc;
-import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -21,20 +21,25 @@ public class PuzzleOperationsImpl implements PuzzleOperations {
   }
 
   @Override
-  public Flux<Puzzle> search(PuzzleFilter filter) {
-    return puzzleService.search(GrpcMapper.toPuzzleFilterGrpc(filter))
+  public Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity) {
+    PuzzleSearchRequestGrpc.Builder request = PuzzleSearchRequestGrpc.newBuilder()
+        .setOffset(offset)
+        .setLimit(limit);
+
+    if (searchString != null) request.setSearchString(searchString);
+    if (type != null) request.setType(type);
+    if (rarity != null) request.setRarity(rarity);
+
+    return puzzleService.search(request.build())
         .map(GrpcMapper::toPuzzle)
-        .doOnError(e -> log.error("Error in search puzzle: {}", e.getMessage()));
+        .doOnError(e -> log.error("Error in search puzzle: {}", e.getMessage(), e));
   }
 
   @Override
   public Mono<Puzzle> getPuzzle(Long puzzleId) {
-    NullableLong request = puzzleId != null ?
-        NullableLong.newBuilder().setValue(puzzleId).build() :
-        NullableLong.newBuilder().build();
-    return puzzleService.getPuzzle(request)
+    return puzzleService.getPuzzle(Int64Value.of(puzzleId))
         .map(GrpcMapper::toPuzzle)
-        .doOnError(e -> log.error("Error in getPuzzle: {}", e.getMessage()));
+        .doOnError(e -> log.error("Error in getPuzzle: {}", e.getMessage(), e));
   }
 
   @Override
