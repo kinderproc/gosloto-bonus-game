@@ -19,7 +19,7 @@ public class BetDataServiceTest {
   @Test
   void fromJsonBetDataElementTest() {
     String json = "{\"mode\": \"1\", \"price\": \"25\", \"coupons\": [{\"valid\": false, \"parity\": null, " +
-        "\"drawInfo\": {\"structured\": {\"parity\": \"EVEN\", \"played\": [16, 3, 4, 6, 8, 10, 13, 15, 4]}}, " +
+        "\"drawInfo\": {\"structured\": {\"parity\": \"FIFTY_FIFTY\", \"played\": [16, 3, 4, 6, 8, 10, 13, 15, 4]}}, " +
         "\"combination\": [3, 4, 6, 8, 10, 13, 15, 16], \"extraCombination\": [3, 4, 6, 8, 10, 13, 15, 16]}], " +
         "\"indexPrice\": \"0\", \"multiplier\": 1}";
 
@@ -27,7 +27,7 @@ public class BetDataServiceTest {
     var multiplier = (Integer) bet.get("multiplier");
     var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
     BetCoupon betCoupon = coupons.get(0);
-    assertEquals("EVEN", betCoupon.getDrawInfo().getStructured().getParity());
+    assertEquals("FIFTY_FIFTY", betCoupon.getDrawInfo().getStructured().getParity());
     assertEquals(1, multiplier);
   }
 }

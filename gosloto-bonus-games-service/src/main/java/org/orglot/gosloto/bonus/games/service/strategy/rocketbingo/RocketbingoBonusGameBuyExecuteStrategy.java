@@ -92,8 +92,9 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                 .setDrawInfo(drawInfo);
           }).toList();
           var gameBuy = data.getBonusGameBuy();
-          String betData = BetDataService.toNardsJsonBetData(
+          String betData = BetDataService.toLotteryJsonBetData(
               gameBuy.getMode(),
+              data.getPrice(),
               data.getPrice(),
               bonusGameSettingsService.getPriceIndex(
                   BonusGameType.valueOf(gameBuy.getGameType()),

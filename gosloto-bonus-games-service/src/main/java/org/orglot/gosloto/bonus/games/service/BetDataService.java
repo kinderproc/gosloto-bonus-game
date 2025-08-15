@@ -23,6 +23,7 @@ public class BetDataService {
   };
 
   public final String PRICE = "price";
+  public final String MODE_PRICE = "modePrice";
   public final String INDEX_PRICE = "indexPrice";
   public final String MODE = "mode";
   public final String MULTIPLIER = "multiplier";
@@ -59,19 +60,22 @@ public class BetDataService {
    * жизненного цикла сессии
    *
    * @param mode       номер режима
-   * @param price      идентификатор цены
+   * @param price      цены игры
+   * @param modePrice  базовая цена игры
    * @param indexPrice порядковый номер стоимости из списка всех стоимостей игры
    * @param coupons    данные по билетам
    * @return string json
    */
-  public String toNardsJsonBetData(Integer mode,
-                                   Integer price,
-                                   Integer indexPrice,
-                                   Integer multiplier,
-                                   List<BetCoupon> coupons) {
+  public String toLotteryJsonBetData(Integer mode,
+                                     Integer price,
+                                     Integer modePrice,
+                                     Integer indexPrice,
+                                     Integer multiplier,
+                                     List<BetCoupon> coupons) {
     Map<String, Object> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
     bet.put(PRICE, price.toString());
+    bet.put(MODE_PRICE, modePrice.toString());
     bet.put(INDEX_PRICE, indexPrice.toString());
     bet.put(MULTIPLIER, multiplier);
     bet.put(COUPONS, coupons);
@@ -131,8 +135,18 @@ public class BetDataService {
   }
 
   public <T> Integer getBetPrice(Map<String, T> bet,
-                                  BiFunction<Map<String, T>, Integer, Integer> priceCalculator) {
-    return priceCalculator.apply(bet, getIntFromJsonString(bet.get(PRICE)));
+                                 BiFunction<Map<String, T>, Integer, Integer> priceCalculator) {
+    return getBetPrice(bet, PRICE, priceCalculator);
+  }
+
+  public <T> Integer getBetPrice(Map<String, T> bet,
+                                 String fieldName,
+                                 BiFunction<Map<String, T>, Integer, Integer> priceCalculator) {
+    return priceCalculator.apply(bet, getIntFromJsonString(bet.get(fieldName)));
+  }
+
+  public <T> Integer getBetModePrice(Map<String, T> bet) {
+    return getIntFromJsonString(bet.get(MODE_PRICE));
   }
 
   public int getIntFromJsonString(Object value) {

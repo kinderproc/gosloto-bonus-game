@@ -31,6 +31,7 @@ public interface BonusGameBuyExecuteDataMapper {
                                                     List<Integer> rewardsIds,
                                                     Integer price);
 
+  @Mapping(target = "modePrice", source = "price")
   BonusGameBuyDto toBonusGameBuyDto(BonusGameBuy bonusGameBuy);
 
   List<BonusGameBuyCouponDto> toBonusGameBuyCouponDtoList(List<BonusGameBuyCoupon> coupons);

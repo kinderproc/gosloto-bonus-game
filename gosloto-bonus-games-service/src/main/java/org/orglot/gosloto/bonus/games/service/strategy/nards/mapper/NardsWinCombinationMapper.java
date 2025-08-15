@@ -15,9 +15,14 @@ import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardPa
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateResult;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCombinationCalculateData;
+import org.orglot.gosloto.bonus.games.service.strategy.nards.model.ParityType;
 import reactor.util.function.Tuple2;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Mapper
 public interface NardsWinCombinationMapper {
@@ -29,12 +34,13 @@ public interface NardsWinCombinationMapper {
   NardsWinCombinationCalculateData toNardsWinCombinationCalculateData(NardsWinCalculateData data);
 
   @Mapping(target = "combinationData", source = "combinationReward")
-  @Mapping(target = "parityData", source = "parityReward")
+  @Mapping(target = "parityData", source = "parityRewards")
   @Mapping(target = "combination", source = "coupon.combination")
   @Mapping(target = "extraCombination", source = "coupon.extraCombination")
   @Mapping(target = "multiplier", source = "multiplier")
+  @Mapping(target = "parity", source = "coupon.parity")
   NardsWinCalculateData toNardsWinCalculateData(Tuple2<Reward, PrizeSubType> combinationReward,
-                                                Tuple2<Reward, PrizeSubType> parityReward,
+                                                Collection<Tuple2<Reward, PrizeSubType>> parityRewards,
                                                 BonusGameBuyCouponDto coupon,
                                                 int multiplier);
 
@@ -50,15 +56,20 @@ public interface NardsWinCombinationMapper {
         ).orElse(null);
   }
 
-  default NardsRewardParityData toNardsRewardParityData(Tuple2<Reward, PrizeSubType> tuple) {
-    return Optional.ofNullable(tuple)
-        .map(t -> {
+  default Map<ParityType, NardsRewardParityData> toNardsParityData(Collection<Tuple2<Reward, PrizeSubType>> rewards) {
+    return Optional.ofNullable(rewards)
+        .map(tuples -> tuples
+            .stream()
+            .map(t -> {
               Reward reward = t.getT1();
               return new NardsRewardParityData()
                   .setType(reward.getType())
                   .setPrizeSubType(toNardsParityPrizeSubType(t.getT2()))
                   .setPrize(reward.getValue());
-            }
+                }
+
+            )
+            .collect(Collectors.toMap(parityData -> parityData.getPrizeSubType().getParityType(), Function.identity()))
         ).orElse(null);
   }
 

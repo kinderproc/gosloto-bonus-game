@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 public enum NardsParityPrizeSubType {
   NARDS_ODD("WIN_CATEGORIES_RAPIDO_ODD", ParityType.ODD),
   NARDS_EVEN("WIN_CATEGORIES_RAPIDO_EVEN", ParityType.EVEN),
-  NARDS_EQUAL("WIN_CATEGORIES_RAPIDO_EQUAL", ParityType.EQUAL),;
+  NARDS_EQUAL("WIN_CATEGORIES_RAPIDO_EQUAL", ParityType.FIFTY_FIFTY),;
 
   private static final Map<String, NardsParityPrizeSubType> MAP = Arrays.stream(NardsParityPrizeSubType.values())
       .collect(Collectors.toMap(NardsParityPrizeSubType::getValue, Function.identity()));

@@ -8,11 +8,13 @@ import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsParityPr
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardCombinationData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsRewardParityData;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.model.NardsWinCalculateData;
+import org.orglot.gosloto.bonus.games.service.strategy.nards.model.ParityType;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.service.NardsCalcWinCombinationService;
 import reactor.test.StepVerifier;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,10 +41,23 @@ public class NardsCalcWinCombinationStrategyTest {
                 .setPrize(5)
         )
         .setParityData(
-            new NardsRewardParityData()
-                .setType(PrizeType.BONUS)
-                .setPrizeSubType(NardsParityPrizeSubType.NARDS_ODD)
-                .setPrize(2)
+            Map.of(
+                ParityType.ODD,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_ODD)
+                    .setPrize(5),
+                ParityType.EVEN,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
+                    .setPrize(6),
+                ParityType.FIFTY_FIFTY,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)
+                    .setPrize(10)
+            )
         );
 
     strategy.calculate(nardsWinCalculateData)
@@ -50,8 +65,8 @@ public class NardsCalcWinCombinationStrategyTest {
         .assertNext(result -> {
           int parityPrize = 0;
           var parityData = nardsWinCalculateData.getParityData();
-          if (result.getParity() == parityData.getPrizeSubType().getParityType()) {
-            parityPrize = parityData.getPrize();
+          if (result.getParity() == nardsWinCalculateData.getParity()) {
+            parityPrize = parityData.get(nardsWinCalculateData.getParity()).getPrize();
           }
           var combinationData = nardsWinCalculateData.getCombinationData();
           var prizeSubType = combinationData.getPrizeSubType();
@@ -80,6 +95,25 @@ public class NardsCalcWinCombinationStrategyTest {
         .setCombination(List.of(5, 12, 7, 10, 3, 4, 9, 8))
         .setExtraCombination(List.of(1))
         .setMultiplier(3)
+        .setParityData(
+            Map.of(
+                ParityType.ODD,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_ODD)
+                    .setPrize(5),
+                ParityType.EVEN,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
+                    .setPrize(6),
+                ParityType.FIFTY_FIFTY,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)
+                    .setPrize(10)
+            )
+        )
         .setCombinationData(
             new NardsRewardCombinationData()
                 .setType(PrizeType.BONUS)
@@ -117,11 +151,25 @@ public class NardsCalcWinCombinationStrategyTest {
   void shouldCalculateResultWhenSetOnlyParityPrize() {
     NardsWinCalculateData nardsWinCalculateData = new NardsWinCalculateData()
         .setMultiplier(3)
+        .setParity(ParityType.FIFTY_FIFTY)
         .setParityData(
-            new NardsRewardParityData()
-                .setType(PrizeType.BONUS)
-                .setPrizeSubType(NardsParityPrizeSubType.NARDS_ODD)
-                .setPrize(1)
+            Map.of(
+                ParityType.ODD,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_ODD)
+                    .setPrize(5),
+                ParityType.EVEN,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EVEN)
+                    .setPrize(6),
+                ParityType.FIFTY_FIFTY,
+                new NardsRewardParityData()
+                    .setType(PrizeType.BONUS)
+                    .setPrizeSubType(NardsParityPrizeSubType.NARDS_EQUAL)
+                    .setPrize(10)
+            )
         );
 
     strategy.calculate(nardsWinCalculateData)
@@ -129,8 +177,8 @@ public class NardsCalcWinCombinationStrategyTest {
         .assertNext(result -> {
           int parityPrize = 0;
           var parityData = nardsWinCalculateData.getParityData();
-          if (result.getParity() == parityData.getPrizeSubType().getParityType()) {
-            parityPrize = parityData.getPrize();
+          if (result.getParity() == nardsWinCalculateData.getParity()) {
+            parityPrize = parityData.get(nardsWinCalculateData.getParity()).getPrize();
           }
           int expectedPrize = parityPrize * nardsWinCalculateData.getMultiplier();
           assertEquals(expectedPrize, result.getPrize());
