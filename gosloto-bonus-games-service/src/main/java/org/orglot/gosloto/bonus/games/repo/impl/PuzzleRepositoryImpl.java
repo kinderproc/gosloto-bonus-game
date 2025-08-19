@@ -145,11 +145,19 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   }
 
   private Puzzle toPuzzle(Row puzzle) {
+    String typeStr = puzzle.get("game_type", String.class);
+    BonusGameType bonusGameType;
+    try {
+      bonusGameType = BonusGameType.valueOf(typeStr);
+    } catch (IllegalArgumentException | NullPointerException e) {
+      log.error("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
+      bonusGameType = BonusGameType.UNKNOWN;
+    }
     return Puzzle.builder()
         .id(puzzle.get("id", Long.class))
         .name(puzzle.get("name", String.class))
         .type(puzzle.get("type", String.class))
-        .gameType(BonusGameType.valueOf(puzzle.get("game_type", String.class)))
+        .gameType(bonusGameType)
         .rarity(puzzle.get("rarity", String.class))
         .url(puzzle.get("url", String.class))
         .prize(puzzle.get("prize", Integer.class))
