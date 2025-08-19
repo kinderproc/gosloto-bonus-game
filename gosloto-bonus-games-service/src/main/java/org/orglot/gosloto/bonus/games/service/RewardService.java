@@ -173,7 +173,10 @@ public class RewardService {
                    BOOTS, SHORTS, TSHIRT, GAITERS, BALL -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
-              default -> Flux.empty();
+              default -> {
+                  log.warn("not apply prize {}", reward.getType());
+                  yield Flux.empty();
+              }
             });
   }
 
