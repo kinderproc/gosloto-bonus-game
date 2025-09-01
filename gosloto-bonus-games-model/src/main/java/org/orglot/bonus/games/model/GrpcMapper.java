@@ -4,6 +4,10 @@ import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import org.orglot.bonus.games.model.puzzle.PuzzleModel;
+import org.orglot.bonus.games.model.puzzle.Puzzle;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
+import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
+import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
@@ -52,10 +56,18 @@ import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleItemGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleItemRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PuzzleRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.SavePuzzleItemsRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemByIdRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleItemsRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.UpdatePuzzleRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.IntegerList;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInt;
@@ -409,6 +421,128 @@ public class GrpcMapper {
                 .collectedCount(collectedCountsByRaritiesGrpc.getCollectedCount())
                 .build())
             .collect(Collectors.toList()))
+        .build();
+  }
+
+  public static PuzzleGrpc toPuzzleGrpc(Puzzle p) {
+    PuzzleGrpc.Builder b = PuzzleGrpc.newBuilder();
+
+    b.setId(p.getId());
+    b.setUrl(p.getUrl());
+    b.setName(p.getName());
+    b.setRarity(p.getRarity());
+    b.setPrize(p.getPrize());
+    b.setType(p.getType());
+
+    if (p.getGameType() != null) {
+      b.setGameType(NullableString.newBuilder().setValue(p.getGameType().name()).build());
+    } else {
+      b.setGameType(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+
+    if (p.getCollected() != null) {
+      b.setCollected(NullableInt.newBuilder().setValue(p.getCollected()).build());
+    } else {
+      b.setCollected(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+
+    if (p.getStatus() != null) {
+      b.setStatus(NullableBoolean.newBuilder().setValue(p.getStatus()).build());
+    } else {
+      b.setStatus(NullableBoolean.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+
+    return b.build();
+  }
+
+  public static Puzzle toPuzzle(PuzzleGrpc g) {
+    return Puzzle.builder()
+        .id(g.getId())
+        .url(g.getUrl())
+        .name(g.getName())
+        .rarity(g.getRarity())
+        .prize(g.getPrize())
+        .type(g.getType())
+        .gameType(g.hasGameType() && g.getGameType().hasValue() ? BonusGameType.valueOf(g.getGameType().getValue()) : null)
+        .collected(g.hasCollected() && g.getCollected().hasValue() ? g.getCollected().getValue() : null)
+        .status(g.hasStatus() && g.getStatus().hasValue() ? g.getStatus().getValue() : null)
+        .build();
+  }
+
+  public static PuzzleRequestGrpc toPuzzleRequestGrpc(PuzzleRequest r) {
+    PuzzleRequestGrpc.Builder b = PuzzleRequestGrpc.newBuilder();
+
+    b.setName(r.getName());
+    b.setType(r.getType());
+    b.setRarity(r.getRarity());
+    b.setUrl(r.getUrl());
+    b.setPrize(r.getPrize());
+
+    if (r.getGameType() != null) {
+      b.setGameType(NullableString.newBuilder().setValue(r.getGameType()).build());
+    } else {
+      b.setGameType(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+
+    return b.build();
+  }
+
+  public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(Long puzzleId, PuzzleRequest r) {
+    return UpdatePuzzleRequestGrpc.newBuilder()
+        .setPuzzleId(puzzleId)
+        .setPayload(toPuzzleRequestGrpc(r))
+        .build();
+  }
+
+  public static PuzzleItemGrpc toPuzzleItemGrpc(PuzzleItem it) {
+    PuzzleItemGrpc.Builder b = PuzzleItemGrpc.newBuilder();
+    b.setId(it.getId());
+    b.setPosition(it.getPosition());
+    b.setPuzzleId(it.getPuzzleId());
+    b.setUrl(it.getUrl());
+    return b.build();
+  }
+
+  public static PuzzleItem toPuzzleItem(PuzzleItemGrpc g) {
+    return PuzzleItem.builder()
+        .id(g.getId())
+        .position(g.getPosition())
+        .puzzleId(g.getPuzzleId())
+        .url(g.getUrl())
+        .build();
+  }
+
+  public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+    SavePuzzleItemsRequestGrpc.Builder b = SavePuzzleItemsRequestGrpc.newBuilder()
+        .setPuzzleId(puzzleId);
+
+    b.addAllItems(items.stream().map(req ->
+        PuzzleItemRequestGrpc.newBuilder()
+            .setPuzzleItemId(req.getPuzzleItemId())
+            .setUrl(req.getUrl())
+            .build()
+    ).collect(Collectors.toList()));
+
+    return b.build();
+  }
+
+  public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+    UpdatePuzzleItemsRequestGrpc.Builder b = UpdatePuzzleItemsRequestGrpc.newBuilder()
+        .setPuzzleId(puzzleId);
+
+    b.addAllItems(items.stream().map(req ->
+        PuzzleItemRequestGrpc.newBuilder()
+            .setPuzzleItemId(req.getPuzzleItemId())
+            .setUrl(req.getUrl())
+            .build()
+    ).collect(Collectors.toList()));
+
+    return b.build();
+  }
+
+  public static UpdatePuzzleItemByIdRequestGrpc toUpdatePuzzleItemByIdRequestGrpc(PuzzleItem it) {
+    return UpdatePuzzleItemByIdRequestGrpc.newBuilder()
+        .setItem(toPuzzleItemGrpc(it))
         .build();
   }
 
