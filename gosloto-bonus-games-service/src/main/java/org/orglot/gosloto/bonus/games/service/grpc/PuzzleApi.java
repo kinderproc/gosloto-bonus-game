@@ -33,7 +33,6 @@ public class PuzzleApi extends ReactorPuzzleServiceGrpc.PuzzleServiceImplBase {
             request.getOffset(),
             request.getLimit(),
             request.getSearchString().isEmpty() ? null : request.getSearchString(),
-            request.getType().isEmpty() ? null : request.getType(),
             request.getRarity().isEmpty() ? null : request.getRarity()
         ).map(GrpcMapper::toPuzzleGrpc)
         .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, PuzzleApi.class.getName(), "search")));

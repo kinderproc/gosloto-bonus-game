@@ -28,8 +28,8 @@ public class PuzzleService {
    *
    * @return список пазлов
    */
-  public Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity) {
-    return puzzleRepository.getPuzzles(offset, limit, searchString, type, rarity);
+  public Flux<Puzzle> search(int offset, int limit, String searchString, String rarity) {
+    return puzzleRepository.getPuzzles(offset, limit, searchString, rarity);
   }
 
   /**

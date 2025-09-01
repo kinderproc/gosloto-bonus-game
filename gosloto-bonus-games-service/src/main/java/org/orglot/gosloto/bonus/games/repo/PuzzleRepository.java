@@ -24,11 +24,10 @@ public interface PuzzleRepository {
      * @param offset оффсет страницы
      * @param limit  лимит страницы
      * @param name   фильтр по имени (может быть null)
-     * @param type   фильтр по типу (может быть null)
      * @param rarity фильтр по редкости (может быть null)
      * @return поток пазлов, удовлетворяющих условиям
      */
-    Flux<Puzzle> getPuzzles(int offset, int limit, String name, String type, String rarity);
+    Flux<Puzzle> getPuzzles(int offset, int limit, String name, String rarity);
 
     /**
      * Сохранить новый пазл.

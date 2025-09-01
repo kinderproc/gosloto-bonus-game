@@ -13,10 +13,9 @@ public interface PuzzleOperations {
    * @param offset       смещение (0-based)
    * @param limit        количество элементов
    * @param searchString строка поиска (может быть null)
-   * @param type         тип пазла (может быть null)
    * @param rarity       редкость (может быть null)
    */
-  Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity);
+  Flux<Puzzle> search(int offset, int limit, String searchString, String rarity);
 
   /**
    * Получить пазл по его идентификатору.

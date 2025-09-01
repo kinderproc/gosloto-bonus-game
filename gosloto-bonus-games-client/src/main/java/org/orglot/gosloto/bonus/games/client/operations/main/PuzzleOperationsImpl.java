@@ -21,13 +21,12 @@ public class PuzzleOperationsImpl implements PuzzleOperations {
   }
 
   @Override
-  public Flux<Puzzle> search(int offset, int limit, String searchString, String type, String rarity) {
+  public Flux<Puzzle> search(int offset, int limit, String searchString, String rarity) {
     PuzzleSearchRequestGrpc.Builder request = PuzzleSearchRequestGrpc.newBuilder()
         .setOffset(offset)
         .setLimit(limit);
 
     if (searchString != null) request.setSearchString(searchString);
-    if (type != null) request.setType(type);
     if (rarity != null) request.setRarity(rarity);
 
     return puzzleService.search(request.build())

@@ -9,8 +9,7 @@ message PuzzleSearchRequestGrpc {
   int32 offset = 1;
   int32 limit = 2;
   optional string searchString = 3;
-  optional string type = 4;
-  optional string rarity = 5;
+  optional string rarity = 4;
 }
 
 message PuzzleGrpc {
