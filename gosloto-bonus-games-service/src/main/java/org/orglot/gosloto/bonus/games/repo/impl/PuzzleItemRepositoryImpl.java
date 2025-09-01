@@ -72,7 +72,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @param puzzleId     идентификатор пазла
    * @param puzzleItemId идентификатор фрагмента пазла
    * @param url          url фрагмента пазла
-   * @return Число созданных элементов
+   * @return идентификатор созданного элемента
    */
   @Override
   public Mono<Long> create(Long puzzleId, Integer puzzleItemId, String url) {

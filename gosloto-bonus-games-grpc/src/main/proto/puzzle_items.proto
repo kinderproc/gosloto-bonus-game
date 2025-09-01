@@ -36,15 +36,15 @@ message GetByIdRequestGrpc {
 }
 
 service PuzzleItemService {
-  rpc Save(SavePuzzleItemsRequestGrpc) returns (google.protobuf.Empty);
+  rpc save(SavePuzzleItemsRequestGrpc) returns (google.protobuf.Empty);
 
-  rpc Create(PuzzleItemGrpc) returns (NullableLong);
+  rpc create(PuzzleItemGrpc) returns (NullableLong);
 
-  rpc GetItems(NullableLong) returns (stream PuzzleItemGrpc);
+  rpc getItems(NullableLong) returns (stream PuzzleItemGrpc);
 
-  rpc Update(UpdatePuzzleItemsRequestGrpc) returns (NullableLong);
+  rpc update(UpdatePuzzleItemsRequestGrpc) returns (NullableLong);
 
-  rpc UpdateById(UpdatePuzzleItemByIdRequestGrpc) returns (NullableLong);
+  rpc updateById(UpdatePuzzleItemByIdRequestGrpc) returns (NullableLong);
 
-  rpc GetById(GetByIdRequestGrpc) returns (PuzzleItemGrpc);
+  rpc getById(GetByIdRequestGrpc) returns (PuzzleItemGrpc);
 }

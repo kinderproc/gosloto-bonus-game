@@ -8,9 +8,9 @@ import "gosloto-games-model.proto";
 message PuzzleSearchRequestGrpc {
   int32 offset = 1;
   int32 limit = 2;
-  string searchString = 3;
-  string type = 4;
-  string rarity = 5;
+  optional string searchString = 3;
+  optional string type = 4;
+  optional string rarity = 5;
 }
 
 message PuzzleGrpc {
@@ -40,13 +40,13 @@ message UpdatePuzzleRequestGrpc {
 }
 
 service PuzzleService {
-  rpc Search(PuzzleSearchRequestGrpc) returns (stream PuzzleGrpc);
+  rpc search(PuzzleSearchRequestGrpc) returns (stream PuzzleGrpc);
 
-  rpc GetPuzzle(google.protobuf.Int64Value) returns (PuzzleGrpc);
+  rpc getPuzzle(google.protobuf.Int64Value) returns (PuzzleGrpc);
 
-  rpc Save(PuzzleRequestGrpc) returns (NullableLong);
+  rpc save(PuzzleRequestGrpc) returns (NullableLong);
 
-  rpc Update(UpdatePuzzleRequestGrpc) returns (NullableInt);
+  rpc update(UpdatePuzzleRequestGrpc) returns (NullableInt);
 
-  rpc UpdateById(PuzzleGrpc) returns (NullableLong);
+  rpc updateById(PuzzleGrpc) returns (NullableLong);
 }

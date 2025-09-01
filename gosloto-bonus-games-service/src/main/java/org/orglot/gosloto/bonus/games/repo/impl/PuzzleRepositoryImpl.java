@@ -60,7 +60,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   }
 
   @Override
-  public Flux<Puzzle> getPuzzles(int offset, int limit, String name, String type, String rarity) {
+  public Flux<Puzzle> getPuzzles(int offset, int limit, String searchString, String type, String rarity) {
     var params = new HashMap<String, Object>();
     var query = new StringBuilder("""
                 select
@@ -71,9 +71,9 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
                 where true=true
                 """);
 
-    if (Objects.nonNull(name)) {
-      query.append(" and lower(p.name) like :name");
-      params.put("name", String.format("%%%s%%", name.toLowerCase()));
+    if (Objects.nonNull(searchString)) {
+      query.append(" and p.name ilike :searchString");
+      params.put("searchString", String.format("%%%s%%", searchString));
     }
 
     if (Objects.nonNull(type)) {

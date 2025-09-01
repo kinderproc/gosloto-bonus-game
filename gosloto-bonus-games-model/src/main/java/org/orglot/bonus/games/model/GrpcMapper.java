@@ -425,12 +425,12 @@ public class GrpcMapper {
   public static PuzzleGrpc toPuzzleGrpc(Puzzle p) {
     PuzzleGrpc.Builder b = PuzzleGrpc.newBuilder();
 
-    if (p.getId() != null) b.setId(p.getId());
-    if (p.getUrl() != null) b.setUrl(p.getUrl());
-    if (p.getName() != null) b.setName(p.getName());
-    if (p.getRarity() != null) b.setRarity(p.getRarity());
-    if (p.getPrize() != null) b.setPrize(p.getPrize());
-    if (p.getType() != null) b.setType(p.getType());
+    b.setId(p.getId());
+    b.setUrl(p.getUrl());
+    b.setName(p.getName());
+    b.setRarity(p.getRarity());
+    b.setPrize(p.getPrize());
+    b.setType(p.getType());
 
     if (p.getGameType() != null) {
       b.setGameType(NullableString.newBuilder().setValue(p.getGameType().name()).build());
@@ -470,11 +470,11 @@ public class GrpcMapper {
   public static PuzzleRequestGrpc toPuzzleRequestGrpc(PuzzleRequest r) {
     PuzzleRequestGrpc.Builder b = PuzzleRequestGrpc.newBuilder();
 
-    if (r.getName() != null) b.setName(r.getName());
-    if (r.getType() != null) b.setType(r.getType());
-    if (r.getRarity() != null) b.setRarity(r.getRarity());
-    if (r.getUrl() != null) b.setUrl(r.getUrl());
-    if (r.getPrize() != null) b.setPrize(r.getPrize());
+    b.setName(r.getName());
+    b.setType(r.getType());
+    b.setRarity(r.getRarity());
+    b.setUrl(r.getUrl());
+    b.setPrize(r.getPrize());
 
     if (r.getGameType() != null) {
       b.setGameType(NullableString.newBuilder().setValue(r.getGameType()).build());
@@ -494,10 +494,10 @@ public class GrpcMapper {
 
   public static PuzzleItemGrpc toPuzzleItemGrpc(PuzzleItem it) {
     PuzzleItemGrpc.Builder b = PuzzleItemGrpc.newBuilder();
-    if (it.getId() != null) b.setId(it.getId());
-    if (it.getPosition() != null) b.setPosition(it.getPosition());
-    if (it.getPuzzleId() != null) b.setPuzzleId(it.getPuzzleId());
-    if (it.getUrl() != null) b.setUrl(it.getUrl());
+    b.setId(it.getId());
+    b.setPosition(it.getPosition());
+    b.setPuzzleId(it.getPuzzleId());
+    b.setUrl(it.getUrl());
     return b.build();
   }
 
