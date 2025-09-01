@@ -3,10 +3,10 @@ package org.orglot.bonus.games.model;
 import com.google.protobuf.NullValue;
 import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
-import org.orglot.bonus.games.model.puzzle.PuzzleModel;
 import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
+import org.orglot.bonus.games.model.puzzle.PuzzleModel;
 import org.orglot.bonus.games.model.puzzle.PuzzleRequest;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
@@ -80,7 +80,6 @@ import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardRequestGrpc;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
 import org.orglot.gosloto.reward.grpc.GetAndApplyRewardsRequestGrpc;
-import org.orglot.gosloto.reward.grpc.Puzzle;
 import org.orglot.gosloto.reward.grpc.UserPuzzleWithCollectedCountGrpc;
 
 import java.time.Instant;
@@ -615,7 +614,7 @@ public class GrpcMapper {
         NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 
-  public static PuzzleModel toPuzzleModel(Puzzle grpc) {
+  public static PuzzleModel toPuzzleModel(org.orglot.gosloto.reward.grpc.Puzzle grpc) {
     PuzzleModel.PuzzleModelBuilder builder = PuzzleModel.builder()
         .url(grpc.getUrl())
         .description(grpc.getDescription());
