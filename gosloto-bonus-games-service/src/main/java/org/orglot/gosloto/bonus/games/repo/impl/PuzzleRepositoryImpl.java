@@ -73,7 +73,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
 
     if (Objects.nonNull(searchString)) {
       query.append(" and (p.name ilike :searchString or p.type ilike :searchString)");
-      params.put("searchString", String.format("%%%s%%", searchString.toLowerCase()));
+      params.put("searchString", String.format("%%%s%%", searchString));
     }
 
     if (Objects.nonNull(rarity)) {
