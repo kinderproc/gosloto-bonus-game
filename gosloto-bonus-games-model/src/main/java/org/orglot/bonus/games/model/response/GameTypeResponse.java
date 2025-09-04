@@ -57,4 +57,24 @@ public class GameTypeResponse {
      * Тип игры
      */
     private String gameSpec;
+    /**
+     * Максимальный приз
+     */
+    private Integer prize;
+    /**
+     * Максимальное количество валюты акции
+     */
+    private Integer currency;
+    /**
+     * Количество пазлов
+     */
+    private Integer puzzle;
+    /**
+     * Цвет редкости пазла
+     */
+    private String puzzleColor;
+    /**
+     * Стоимость
+     */
+    private Integer price;
 }

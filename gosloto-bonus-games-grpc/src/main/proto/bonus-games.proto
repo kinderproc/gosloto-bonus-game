@@ -20,6 +20,11 @@ message GameTypeResponseGrpc {
   NullableString title = 9;
   int32 order = 10;
   string gameSpec = 11;
+  NullableInteger prize = 12;
+  NullableInteger currency = 13;
+  NullableInteger puzzle = 14;
+  NullableString puzzleColor = 15;
+  NullableInteger price = 16;
 }
 
 message AvailableBonusGamesResponse {

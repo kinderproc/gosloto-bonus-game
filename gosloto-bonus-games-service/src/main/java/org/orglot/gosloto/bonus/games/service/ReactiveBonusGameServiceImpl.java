@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
+import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
@@ -72,6 +73,21 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                   NullableString.newBuilder().setValue(gameConfig.getRules()).build())
               .setGameSpec(gameConfig.getGameSpec())
               .setOrder(gameConfig.getOrder())
+              .setPrize(Objects.isNull(gameConfig.getPrize()) ?
+                  NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableInteger.newBuilder().setValue(gameConfig.getPrize()).build())
+              .setCurrency(Objects.isNull(gameConfig.getCurrency()) ?
+                  NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableInteger.newBuilder().setValue(gameConfig.getCurrency()).build())
+              .setPuzzle(Objects.isNull(gameConfig.getPuzzle()) ?
+                  NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableInteger.newBuilder().setValue(gameConfig.getPuzzle()).build())
+              .setPuzzleColor(Objects.isNull(gameConfig.getPuzzleColor()) ?
+                  NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableString.newBuilder().setValue(gameConfig.getPuzzleColor()).build())
+              .setPrice(Objects.isNull(gameConfig.getPrice()) ?
+                  NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableInteger.newBuilder().setValue(gameConfig.getPrice()).build())
               .build();
         })
         .doOnError(e -> log.error("Error when get config for bonus game. Error {}", e.getMessage()))
