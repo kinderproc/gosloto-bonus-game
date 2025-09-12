@@ -7,12 +7,16 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.repo.UsersSessionsRepository;
+import org.orglot.gosloto.user.service.client.grpc.UserServiceGrpcClient;
+import org.orglot.gosloto.user.service.model.vip.segment.VipLevel;
+import org.orglot.gosloto.user.service.model.vip.segment.VipSegment;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import javax.validation.constraints.NotNull;
 
@@ -20,6 +24,7 @@ import javax.validation.constraints.NotNull;
 @Service
 @RequiredArgsConstructor
 public class UserSessionService {
+  private final UserServiceGrpcClient userServiceGrpcClient;
   private final UsersSessionsRepository usersSessionsRepository;
 
   public Mono<UserSession> findByUUID(UUID uuid) {
@@ -43,16 +48,21 @@ public class UserSessionService {
         Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
       return Mono.empty();
     }
-    return usersSessionsRepository.createUserSession(UserSession.builder()
-        .uuid(newUUID)
-        .gameType(gameType)
-        .userId(userId)
-        .bet(bet)
-        .sapTransactionId(sapTransactionId)
-        .prize(prize)
-        .os(os)
-        .platform(platform)
-        .build());
+    return userServiceGrpcClient.userOperation().getById(userId).flatMap(
+        user -> usersSessionsRepository.createUserSession(UserSession.builder()
+            .uuid(newUUID)
+            .gameType(gameType)
+            .userId(userId)
+            .bet(bet)
+            .sapTransactionId(sapTransactionId)
+            .prize(prize)
+            .os(os)
+            .platform(platform)
+            .vipLevel(Optional.ofNullable(user.getVipSegment())
+                .map(VipSegment::getCurrentLevel)
+                .map(Enum::name)
+                .orElse(VipLevel.BASE.name()))
+            .build()));
   }
 
   public Mono<Boolean> updateState(@NotNull UUID uuid, @NotNull SessionState sessionState) {

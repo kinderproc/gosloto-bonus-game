@@ -3,9 +3,10 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 public final class UserSessionRepositorySql {
     public static final String CREATE_USER_SESSION = """
             insert into users_sessions
-            (uuid, user_id, game_type, session_state, bet, sap_transaction_id, prize, create_date, update_date, platform, os)
+            (uuid, user_id, game_type, session_state, bet, sap_transaction_id, prize, create_date, update_date, platform, os, vip_level)
             values
-            (:uuid, :user_id, :game_type, :session_state, CAST(:bet AS JSONB), :sap_transaction_id, :prize, now(), now(), :platform, :os)
+            (:uuid, :user_id, :game_type, :session_state, CAST(:bet AS JSONB), :sap_transaction_id, :prize, now(), now(),
+            :platform, :os, :vipLevel)
             """;
 
     public static final String UPDATE_SESSION_STATE = """
