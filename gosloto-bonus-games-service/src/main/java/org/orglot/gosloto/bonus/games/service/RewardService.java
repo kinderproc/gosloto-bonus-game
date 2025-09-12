@@ -169,10 +169,14 @@ public class RewardService {
               );
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
-                   TREE, STRUCTURE, FLOWER, DECOR, INFRASTRUCTURE, ACCOMODATION, RECREATION, FUN -> Flux.just(reward);
+                   TREE, STRUCTURE, FLOWER, DECOR, INFRASTRUCTURE, ACCOMODATION, RECREATION, FUN,
+                   BOOTS, SHORTS, TSHIRT, GAITERS, BALL -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
-              default -> Flux.empty();
+              default -> {
+                  log.warn("not apply prize {}", reward.getType());
+                  yield Flux.empty();
+              }
             });
   }
 

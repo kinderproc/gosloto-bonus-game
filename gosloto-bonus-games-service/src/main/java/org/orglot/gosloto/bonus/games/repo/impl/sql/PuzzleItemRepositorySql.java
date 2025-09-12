@@ -93,4 +93,36 @@ public final class PuzzleItemRepositorySql {
           ON p.rarity_id = pr.id
       """;
 
+  public static final String CREATE_QUERY = """
+      INSERT INTO "bonus-games".puzzle_items(puzzle_id, position, url)
+      VALUES (:puzzleId, :position, :url)
+      returning id
+      """;
+
+  public static final String UPDATE_QUERY = """
+      UPDATE "bonus-games".puzzle_items
+      set url = :url
+      where position = :position and puzzle_id = :puzzleId
+      """;
+
+  public static final String FIND_BY_ID = """
+      SELECT id, position, url, puzzle_id
+      FROM "bonus-games".puzzle_items
+      WHERE puzzle_id = :puzzleId
+      """;
+  public static final String FIND_BY_ITEM_ID = """
+      SELECT id, position, url, puzzle_id
+      FROM "bonus-games".puzzle_items
+      WHERE id=:id
+      """;
+
+  public static final String UPDATE_ITEM_BY_ID = """
+      UPDATE "bonus-games".puzzle_items
+      SET url = :url,
+      position = :position,
+      puzzle_id=:puzzle_id
+      WHERE id = :id
+      returning id
+      """;
+
 }

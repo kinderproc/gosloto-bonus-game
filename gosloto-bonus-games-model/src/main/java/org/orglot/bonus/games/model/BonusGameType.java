@@ -33,6 +33,7 @@ public enum BonusGameType {
     NARDS,
     TREE_OF_LUCK,
     BINGOLUKOMORIE,
+    UNKNOWN,
     SLOTS;
 
     private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();

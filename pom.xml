@@ -5,11 +5,11 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-parent</artifactId>
-    <version>1.0.7.5</version>
+    <version>1.0.7.6</version>
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>STLT-28776-SNAPSHOT</version>
+  <version>1.1.87.0</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
