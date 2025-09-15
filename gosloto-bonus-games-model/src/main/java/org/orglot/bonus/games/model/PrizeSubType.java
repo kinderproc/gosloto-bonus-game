@@ -18,6 +18,7 @@ public enum PrizeSubType {
   FOOTBALLBALLS(PrizeType.CURRENCY),
   GEM(PrizeType.CURRENCY),
   TROPHY(PrizeType.CURRENCY),
+  RUSLOTTO(PrizeType.CURRENCY),
 
   AVATARS(PrizeType.PROFILE_ELEMENTS),
   FRAMES(PrizeType.PROFILE_ELEMENTS),
