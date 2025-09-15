@@ -16,6 +16,7 @@ public enum PrizeSubType {
   SHELL(PrizeType.CURRENCY),
   EPIC_COIN(PrizeType.CURRENCY),
   FOOTBALLBALLS(PrizeType.CURRENCY),
+  GEM(PrizeType.CURRENCY),
 
   AVATARS(PrizeType.PROFILE_ELEMENTS),
   FRAMES(PrizeType.PROFILE_ELEMENTS),
