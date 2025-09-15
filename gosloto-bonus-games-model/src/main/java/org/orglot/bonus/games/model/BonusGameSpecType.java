@@ -28,5 +28,9 @@ public enum BonusGameSpecType {
     /**
      * Тип лотерея
      */
-    LOTTERY
+    LOTTERY,
+    /**
+     * Тип сессионная
+     */
+    SESSION
 }
