@@ -4,11 +4,13 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.repo.ConsumableRepository;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
@@ -33,18 +35,21 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   private final LogRepository logRepository;
   private final RewardService rewardService;
   private final BonusGameSettingsService bonusGameSettingsService;
+  private final ConsumableRepository consumableRepository;
 
   public SessionGameProcessService(UserSessionService userSessionService,
                                    PurchaseService purchaseService,
                                    LogRepository logRepository,
                                    RewardService rewardService,
                                    BonusGameSettingsService bonusGameSettingsService,
-                                   DefaultBuyService defaultBuyService) {
+                                   DefaultBuyService defaultBuyService,
+                                   ConsumableRepository consumableRepository) {
     super(userSessionService, defaultBuyService);
     this.purchaseService = purchaseService;
     this.logRepository = logRepository;
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
+    this.consumableRepository = consumableRepository;
   }
 
   @Override
@@ -101,5 +106,18 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
             .build())
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+  }
+
+  @Override
+  public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
+      return super.play(session, modeNumber)
+          .flatMap(status ->
+              consumableRepository.findConsumables(session.getUserId(), session.getGameType())
+                  .collectList()
+                  .map(consumable -> {
+                      status.setConsumables(consumable);
+                      return status;
+                  })
+          );
   }
 }
