@@ -348,6 +348,11 @@ public class GrpcMapper {
           } else {
             r.setType(NullableString.getDefaultInstance());
           }
+          if (Objects.nonNull(rd.getName())) {
+            r.setName(NullableString.newBuilder().setValue(rd.getName()).build());
+          } else {
+            r.setName(NullableString.getDefaultInstance());
+          }
           return r.build();
         }).collect(Collectors.toList());
 
