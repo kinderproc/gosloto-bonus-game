@@ -1,10 +1,15 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
@@ -21,6 +26,7 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import javax.annotation.PostConstruct;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,21 +41,21 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   private final LogRepository logRepository;
   private final RewardService rewardService;
   private final BonusGameSettingsService bonusGameSettingsService;
-  private final ConsumableRepository consumableRepository;
+  private final ObjectMapper mapper = new ObjectMapper()
+          .registerModule(new JavaTimeModule())
+          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
   public SessionGameProcessService(UserSessionService userSessionService,
                                    PurchaseService purchaseService,
                                    LogRepository logRepository,
                                    RewardService rewardService,
                                    BonusGameSettingsService bonusGameSettingsService,
-                                   DefaultBuyService defaultBuyService,
-                                   ConsumableRepository consumableRepository) {
+                                   DefaultBuyService defaultBuyService) {
     super(userSessionService, defaultBuyService);
     this.purchaseService = purchaseService;
     this.logRepository = logRepository;
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
-    this.consumableRepository = consumableRepository;
   }
 
   @Override
@@ -111,13 +117,25 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   @Override
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
       return super.play(session, modeNumber)
-          .flatMap(status ->
-              consumableRepository.findConsumables(session.getUserId(), session.getGameType())
-                  .collectList()
-                  .map(consumable -> {
-                      status.setConsumables(consumable);
-                      return status;
-                  })
-          );
+          .map(status -> {
+              String bet = session.getBet();
+
+              if (bet == null || bet.isBlank()) {
+                  log.error("Can't parse consumables. Bet field is blank for session {}", session.getUuid());
+                  status.setConsumables(List.of());
+                  return  status;
+              }
+
+              try {
+                  List<Consumable> consumables = mapper.readValue(session.getBet(), new TypeReference<>() {
+                  });
+                  status.setConsumables(consumables);
+              } catch (Exception e) {
+                  status.setConsumables(List.of());
+                  log.error("Error when parsing consumables: {}", e.getMessage(), e);
+              }
+
+              return status;
+          });
   }
 }
