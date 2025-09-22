@@ -55,6 +55,23 @@ message LastSession {
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
   map<int32, int32> scale = 5;
+  repeated ConsumableGrpc consumables = 6;
+}
+
+// Расходный элемент (ресурс)
+message ConsumableGrpc {
+  // Идентификатор
+  NullableLong id = 1;
+  // Описание
+  NullableString name = 2;
+  // Стоимость в бонусных баллах
+  NullableLong price = 3;
+  // Признак доступности
+  bool available = 4;
+  // Количество клеток, заполняемых на шкале прогресса при применении
+  NullableInt weight = 5;
+  // Ссылка на изображение
+  NullableString iconUrl = 6;
 }
 
 message NullableGameConfig {

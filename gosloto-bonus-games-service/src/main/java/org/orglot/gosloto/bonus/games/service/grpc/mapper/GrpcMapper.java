@@ -31,6 +31,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.ConsumableGrpc;
 import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
@@ -93,6 +94,26 @@ public class GrpcMapper {
         }
         if (Objects.nonNull(response.getLastSession())) {
             var lastSession = response.getLastSession();
+            var consumables = lastSession.getConsumables().stream()
+                    .map(c -> ConsumableGrpc.newBuilder()
+                            .setId(Objects.nonNull(c.getId()) ?
+                                    NullableLong.newBuilder().setValue(c.getId()).build() :
+                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                            .setName(StringUtils.isBlank(c.getName()) ?
+                                    NullableString.getDefaultInstance() :
+                                    NullableString.newBuilder().setValue(c.getName()).build())
+                            .setPrice(Objects.nonNull(c.getPrice()) ?
+                                    NullableLong.newBuilder().setValue(c.getPrice()).build() :
+                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                            .setAvailable(true)
+                            .setWeight(Objects.nonNull(c.getWeight()) ?
+                                    NullableInt.newBuilder().setValue(c.getWeight()).build() :
+                                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                            .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
+                                    NullableString.getDefaultInstance() :
+                                    NullableString.newBuilder().setValue(c.getIconUrl()).build())
+                            .build())
+                    .toList();
             bonusGameConfigOrLastSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
                             .setValue(LastSession.newBuilder()
@@ -107,6 +128,7 @@ public class GrpcMapper {
                                     .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
                                             NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
                                             NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                                    .addAllConsumables(consumables)
                                     .build())
                             .build());
         }

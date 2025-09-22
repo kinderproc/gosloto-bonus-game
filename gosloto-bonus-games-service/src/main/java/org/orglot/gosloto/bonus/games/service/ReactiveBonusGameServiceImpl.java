@@ -42,6 +42,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   private final ModeGameConfigService modeGameConfigService;
   private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
   private final BonusGameSettingsService bonusGameSettingsService;
+  private final ConsumableJsonParser consumableJsonParser;
 
   public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
     return Flux.fromIterable(AVAILABLE_GAMES)
@@ -133,6 +134,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
     var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
     var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
+    var consumables = consumableJsonParser.parseOrEmpty(userSession);
     return modeGameConfigService.getGameConfig(game)
         .map(modeTypeGameConfig -> BonusGameConfigOrLastSession.buildWithSessionUUID(
                 userSession.getUuid(),
@@ -140,7 +142,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                 price,
                 scale,
                 userSession.getPrize(),
-                modeTypeGameConfig
+                modeTypeGameConfig,
+                consumables
             )
         );
   }

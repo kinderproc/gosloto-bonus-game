@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
@@ -15,6 +14,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.stream.IntStream;
+
+import static org.orglot.gosloto.bonus.games.mapper.JsonMapper.MAPPER;
 
 @Slf4j
 @UtilityClass
@@ -29,8 +30,6 @@ public class BetDataService {
   public final String MULTIPLIER = "multiplier";
   public final Integer DEFAULT_PRICE = 0;
   public final String COUPONS = "coupons";
-
-  public final ObjectMapper mapper = new ObjectMapper();
 
   /**
    * Формируется json из данных по сессии, необходимых для сохранения в базе и использования их на следующих этапах
@@ -47,7 +46,7 @@ public class BetDataService {
     bet.put(PRICE, price.toString());
     bet.put(INDEX_PRICE, indexPrice.toString());
     try {
-      return mapper.writeValueAsString(bet);
+      return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
       log.error("Error when parse bet to json: mode {}, price {}", mode, price);
       throw new BetParseException();
@@ -80,7 +79,7 @@ public class BetDataService {
     bet.put(MULTIPLIER, multiplier);
     bet.put(COUPONS, coupons);
     try {
-      return mapper.writeValueAsString(bet);
+      return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
       log.error("Error when parse bet to json for Nards: mode {}, price {}", mode, price);
       throw new BetParseException();
@@ -89,7 +88,7 @@ public class BetDataService {
 
   public <T> T fromJsonBetData(String betData, TypeReference<T> typeRef) {
     try {
-      return mapper.readValue(betData, typeRef);
+      return MAPPER.readValue(betData, typeRef);
     } catch (JsonProcessingException e) {
       log.error("Error when parse bet from json: betdata {}", betData);
       throw new BetParseException();
@@ -98,7 +97,7 @@ public class BetDataService {
 
   public <T> T fromJsonBetDataElement(Object betDataElement, TypeReference<T> typeRef) {
     try {
-      return mapper.convertValue(betDataElement, typeRef);
+      return MAPPER.convertValue(betDataElement, typeRef);
     } catch (IllegalArgumentException e) {
       log.error("Error when parse from json: betdata element {}", betDataElement);
       throw new BetParseException();

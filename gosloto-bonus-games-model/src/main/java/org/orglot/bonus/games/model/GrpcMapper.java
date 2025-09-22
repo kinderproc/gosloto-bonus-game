@@ -20,6 +20,7 @@ import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.GameTypeResponse;
@@ -127,6 +128,16 @@ public class GrpcMapper {
             .prizes(response.getLastSession().getValue().getPrizes().hasData() ?
                 toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
             .scale(response.getLastSession().getValue().getScaleMap())
+                .consumables(response.getLastSession().getValue().getConsumablesList().stream()
+                        .map(c -> Consumable.builder()
+                                .id(c.getId().getValue())
+                                .name(c.getName().getValue())
+                                .price(c.getPrice().getValue())
+                                .available(c.getAvailable())
+                                .weight(c.getWeight().getValue())
+                                .iconUrl(c.getIconUrl().getValue())
+                                .build())
+                        .toList())
             .build() : null)
         .build();
   }

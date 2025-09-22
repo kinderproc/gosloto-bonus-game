@@ -44,7 +44,8 @@ public class BonusGameConfigOrLastSession {
                                                                     Integer price,
                                                                     Map<Integer, Integer> scale,
                                                                     List<Integer> prize,
-                                                                    ModeTypeGameConfig gameConfig) {
+                                                                    ModeTypeGameConfig gameConfig,
+                                                                    List<Consumable> consumables) {
         return BonusGameConfigOrLastSession.builder()
                 .lastSession(LastSession.builder()
                         .sessionUUID(sessionUUID)
@@ -52,6 +53,7 @@ public class BonusGameConfigOrLastSession {
                         .price(price)
                         .prizes(prize)
                         .scale(scale)
+                        .consumables(consumables)
                         .build())
                 .sessionUUID(sessionUUID)
                 .gameConfig(gameConfig)
