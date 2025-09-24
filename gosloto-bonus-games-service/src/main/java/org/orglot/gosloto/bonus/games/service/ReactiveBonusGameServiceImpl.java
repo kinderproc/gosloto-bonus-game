@@ -134,7 +134,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
     var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
     var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
-    var consumables = consumableJsonParser.parseOrEmpty(userSession);
+//    var consumablesJson = bet.get(BetDataService.CONSUMABLES).toString();
+    var consumables = consumableJsonParser.parseOrEmpty(userSession.getBet());
     return modeGameConfigService.getGameConfig(game)
         .map(modeTypeGameConfig -> BonusGameConfigOrLastSession.buildWithSessionUUID(
                 userSession.getUuid(),

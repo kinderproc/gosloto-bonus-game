@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.Consumable;
@@ -21,22 +22,19 @@ public class ConsumableJsonParser {
     private static final TypeReference<List<Consumable>> CONSUMABLE_LIST = new TypeReference<>() {
     };
 
-    public List<Consumable> parseOrEmpty(String bet) {
-        if (bet == null || bet.isBlank()) {
-            log.warn("Failed to parse consumables. Bet is empty.");
-            return List.of();
-        }
-
+    public static List<Consumable> parseOrEmpty(String bet) {
+        if (bet == null || bet.isBlank()) return List.of();
         try {
-            return MAPPER.readValue(bet, CONSUMABLE_LIST);
+            JsonNode root = MAPPER.readTree(bet);
+
+            JsonNode arr = root.isArray() ? root : root.path("consumables");
+            if (arr.isMissingNode() || !arr.isArray() || arr.isEmpty()) return List.of();
+
+            return MAPPER.convertValue(arr, CONSUMABLE_LIST);
         } catch (Exception e) {
             log.warn("Failed to parse consumables. bet='{}': {}", bet, e.getMessage(), e);
             return List.of();
         }
-    }
-
-    public List<Consumable> parseOrEmpty(UserSession session) {
-        return parseOrEmpty(session.getBet());
     }
 
     public Mono<List<Consumable>> parseOrEmptyReactive(String bet) {
@@ -45,7 +43,7 @@ public class ConsumableJsonParser {
             return Mono.just(List.of());
         }
 
-        return Mono.fromCallable(() -> MAPPER.readValue(bet, CONSUMABLE_LIST))
+        return Mono.fromCallable(() -> parseOrEmpty(bet))
             .subscribeOn(Schedulers.boundedElastic())
             .onErrorResume(e -> {
                 log.warn("Failed to parse consumables. bet='{}': {}", bet, e.getMessage(), e);
