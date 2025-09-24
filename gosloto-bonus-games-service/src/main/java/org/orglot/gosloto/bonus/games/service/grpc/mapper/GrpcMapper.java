@@ -270,6 +270,27 @@ public class GrpcMapper {
             bonusGameBuyStatusGrpc.putAllScale(bonusGamePlayStatus.getScale());
         }
 
+        if (Objects.nonNull(bonusGamePlayStatus.getConsumables())) {
+            bonusGameBuyStatusGrpc.addAllConsumables(bonusGamePlayStatus.getConsumables().stream()
+                    .map(c -> ConsumableGrpc.newBuilder()
+                            .setId(NullableLong.newBuilder().setValue(c.getId()))
+                            .setName(Objects.nonNull(StringUtils.isBlank(c.getName())) ?
+                                    NullableString.getDefaultInstance() :
+                                    NullableString.newBuilder().setValue(c.getName()).build())
+                            .setPrice(Objects.nonNull(c.getPrice()) ?
+                                    NullableLong.newBuilder().setValue(c.getPrice()).build() :
+                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                            .setAvailable(true)
+                            .setWeight(Objects.nonNull(c.getWeight()) ?
+                                    NullableInt.newBuilder().setValue(c.getWeight()).build() :
+                                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                            .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
+                                    NullableString.getDefaultInstance() :
+                                    NullableString.newBuilder().setValue(c.getIconUrl()).build())
+                            .build())
+                    .toList());
+        }
+
         return bonusGameBuyStatusGrpc.build();
     }
 

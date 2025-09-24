@@ -155,6 +155,7 @@ message BonusGamePlayStatusGrpc {
   NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
   map<int32, int32> scale = 5;
+  repeated ConsumableGrpc consumables = 6;
 }
 
 message BonusGameCompleteRequest {

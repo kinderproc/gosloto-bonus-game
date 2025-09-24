@@ -86,6 +86,9 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
         return reactiveBonusGameServiceImpl.play(UUID.fromString(request.getUuid()), request.getUserId(),
                         request.getMode().hasValue() ? request.getMode().getValue() : null)
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
+                .doOnNext(v -> {
+                    log.info("val: {}", v);
+                })
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "play")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
