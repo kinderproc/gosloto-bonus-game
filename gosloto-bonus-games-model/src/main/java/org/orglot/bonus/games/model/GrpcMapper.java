@@ -229,6 +229,16 @@ public class GrpcMapper {
             UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
         .scale(bonusGamePlayStatusGrpc.getScaleMap())
         .status(PlayStatusResponse.valueOf(bonusGamePlayStatusGrpc.getStatus().name()))
+        .consumables(bonusGamePlayStatusGrpc.getConsumablesList().stream()
+                .map(c -> Consumable.builder()
+                        .id(c.getId().getValue())
+                        .name(c.getName().getValue())
+                        .price(c.getPrice().getValue())
+                        .available(c.getAvailable())
+                        .weight(c.getWeight().getValue())
+                        .iconUrl(c.getIconUrl().getValue())
+                        .build())
+                .toList())
         .build();
   }
 
