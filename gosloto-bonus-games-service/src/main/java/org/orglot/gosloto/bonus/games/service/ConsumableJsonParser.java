@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.response.Consumable;
-import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -19,10 +18,10 @@ import static org.orglot.gosloto.bonus.games.mapper.JsonMapper.MAPPER;
 @RequiredArgsConstructor
 public class ConsumableJsonParser {
 
-    private static final TypeReference<List<Consumable>> CONSUMABLE_LIST = new TypeReference<>() {
+    private final TypeReference<List<Consumable>> CONSUMABLE_LIST = new TypeReference<>() {
     };
 
-    public static List<Consumable> parseOrEmpty(String bet) {
+    public List<Consumable> parseOrEmpty(String bet) {
         if (bet == null || bet.isBlank()) return List.of();
         try {
             JsonNode root = MAPPER.readTree(bet);
