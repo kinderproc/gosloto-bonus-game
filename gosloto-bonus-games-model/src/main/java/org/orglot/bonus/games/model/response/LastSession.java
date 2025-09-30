@@ -38,4 +38,7 @@ public class LastSession {
      */
     private Map<Integer, Integer> scale;
 
+    private LotteryTicketData data;
+
+    private LotteryDrawInfo drawInfo;
 }

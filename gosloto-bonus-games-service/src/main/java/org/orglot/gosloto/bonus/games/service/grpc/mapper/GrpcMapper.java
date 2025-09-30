@@ -17,7 +17,9 @@ import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
 import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
@@ -107,10 +109,47 @@ public class GrpcMapper {
                                     .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
                                             NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
                                             NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                                    .setData(Objects.nonNull(lastSession.getData()) ?
+                                            toTicketDataGrpc(lastSession.getData()) : TicketDataGrpc.getDefaultInstance())
+                                    .setDrawInfo(Objects.nonNull(lastSession.getDrawInfo()) ?
+                                            toDrawInfoGrpc(lastSession.getDrawInfo()) : DrawInfoGrpc.getDefaultInstance())
                                     .build())
                             .build());
         }
         return bonusGameConfigOrLastSessionResponse.build();
+    }
+
+    private static TicketDataGrpc toTicketDataGrpc(LotteryTicketData data) {
+        var builder = TicketDataGrpc.newBuilder()
+            .setMultiplier(data.getMultiplier());
+        if (data.getCombinations() != null) {
+            var combo = data.getCombinations();
+            var comboBuilder = TicketDataCombinationsGrpc.newBuilder();
+
+            if (combo.getNumbers() != null) {
+                comboBuilder.addAllNumbers(combo.getNumbers());
+            }
+            if (combo.getExtraNumbers() != null) {
+                comboBuilder.addAllExtraNumbers(combo.getExtraNumbers());
+            }
+            if (combo.getParity() != null) {
+                comboBuilder.setParity(NullableString.newBuilder().setValue(combo.getParity()).build());
+            }
+            builder.setCombinations(NullableTicketDataCombinationsGrpc.newBuilder()
+                .setCombinations(comboBuilder).build());
+        }
+        return builder.build();
+    }
+
+    private static DrawInfoGrpc toDrawInfoGrpc(LotteryDrawInfo drawInfo) {
+        var builder = DrawInfoGrpc.newBuilder();
+        if (drawInfo.getParity() != null) {
+            builder.setParity(drawInfo.getParity());
+        }
+        if (drawInfo.getPlayed() != null) {
+            builder.addAllPlayed(drawInfo.getPlayed());
+        }
+        return builder.build();
     }
 
     public static IntegerList toIntegerList(List<Integer> integerList) {
@@ -246,6 +285,17 @@ public class GrpcMapper {
 
         if (Objects.nonNull(bonusGamePlayStatus.getScale())) {
             bonusGameBuyStatusGrpc.putAllScale(bonusGamePlayStatus.getScale());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getNumbers())) {
+            bonusGameBuyStatusGrpc.setTicketNumbers(NullableIntegerList.newBuilder()
+                .setData(toIntegerList(bonusGamePlayStatus.getNumbers()))
+                .build());
+        } else {
+            bonusGameBuyStatusGrpc.setTicketNumbers(NullableIntegerList.newBuilder()
+                .setNull(NullValue.NULL_VALUE)
+                .build()
+            );
         }
 
         return bonusGameBuyStatusGrpc.build();

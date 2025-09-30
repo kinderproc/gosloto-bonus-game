@@ -127,8 +127,33 @@ public class GrpcMapper {
             .prizes(response.getLastSession().getValue().getPrizes().hasData() ?
                 toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
             .scale(response.getLastSession().getValue().getScaleMap())
+            .data(response.getLastSession().getValue().hasData() ?
+                toLotteryTicketData(response.getLastSession().getValue().getData()) : null)
+            .drawInfo(response.getLastSession().getValue().hasDrawInfo() ?
+                toLotteryDrawInfo(response.getLastSession().getValue().getDrawInfo()) : null)
             .build() : null)
         .build();
+  }
+
+  private static LotteryTicketData toLotteryTicketData(TicketDataGrpc data) {
+    LotteryTicketData ticketData = new LotteryTicketData();
+    ticketData.setMultiplier(data.getMultiplier());
+    if (data.hasCombinations() && data.getCombinations().hasCombinations()) {
+      var combinations = data.getCombinations().getCombinations();
+      LotteryTicketDataCombination combination = new LotteryTicketDataCombination();
+      combination.setNumbers(combinations.getNumbersList());
+      combination.setExtraNumbers(combinations.getExtraNumbersList());
+      combination.setParity(combinations.getParity().hasValue() ? combinations.getParity().getValue() : null);
+      ticketData.setCombinations(combination);
+    }
+    return ticketData;
+  }
+
+  private static LotteryDrawInfo toLotteryDrawInfo(DrawInfoGrpc drawInfo) {
+    LotteryDrawInfo result = new LotteryDrawInfo();
+    result.setParity(drawInfo.getParity());
+    result.setPlayed(drawInfo.getPlayedList());
+    return result;
   }
 
   public List<Integer> toIntegerList(IntegerList integerList) {

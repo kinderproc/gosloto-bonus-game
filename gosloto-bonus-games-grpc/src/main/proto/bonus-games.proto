@@ -55,6 +55,8 @@ message LastSession {
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
   map<int32, int32> scale = 5;
+  TicketDataGrpc data = 6;
+  DrawInfoGrpc drawInfo = 7;
 }
 
 message NullableGameConfig {
@@ -138,6 +140,7 @@ message BonusGamePlayStatusGrpc {
   NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
   map<int32, int32> scale = 5;
+  NullableIntegerList ticketNumbers = 6;
 }
 
 message BonusGameCompleteRequest {
@@ -192,11 +195,11 @@ message TicketDataCombinationsGrpc {
   repeated int32 extraNumbers = 2;
   NullableString parity = 3;
 }
-
 message DrawInfoGrpc {
   string parity = 1;
   repeated int32 played = 2;
 }
+
 
 message GetUserCollectionRequest {
   int64 userId = 1;
