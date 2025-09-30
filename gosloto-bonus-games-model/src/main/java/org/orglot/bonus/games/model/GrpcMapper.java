@@ -243,6 +243,8 @@ public class GrpcMapper {
             UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
         .scale(bonusGamePlayStatusGrpc.getScaleMap())
         .status(PlayStatusResponse.valueOf(bonusGamePlayStatusGrpc.getStatus().name()))
+        .numbers(bonusGamePlayStatusGrpc.getTicketNumbers().hasData() ?
+            toIntegerList(bonusGamePlayStatusGrpc.getTicketNumbers().getData()) : null)
         .build();
   }
 
