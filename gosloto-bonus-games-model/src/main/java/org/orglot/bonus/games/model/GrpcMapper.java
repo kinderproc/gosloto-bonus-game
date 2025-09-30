@@ -149,6 +149,7 @@ public class GrpcMapper {
     return modes.stream()
         .map(mode -> GameModeResponse.builder()
             .modeNumber(mode.getModeNumber())
+            .priceSegment(mode.getPriceSegment())
             .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
             .description(mode.getDescription().hasValue() ? mode.getDescription().getValue() : null)
             .build())

@@ -20,6 +20,10 @@ public class Mode {
      */
     private Integer number;
     /**
+     * Стоимостной сегмент игры (1 -минимальная стоимость, 2- стоимость второго уровня и т.д.)
+     */
+    private Integer priceSegment;
+    /**
      * Цена
      */
     private Integer price;
