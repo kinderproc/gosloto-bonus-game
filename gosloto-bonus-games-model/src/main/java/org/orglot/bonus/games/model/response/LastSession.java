@@ -38,7 +38,13 @@ public class LastSession {
      */
     private Map<Integer, Integer> scale;
 
+    /**
+     * Данные билета
+     */
     private LotteryTicketData data;
 
+    /**
+     * Информация по розыгрышу
+     */
     private LotteryDrawInfo drawInfo;
 }
