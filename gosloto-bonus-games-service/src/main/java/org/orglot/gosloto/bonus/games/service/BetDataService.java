@@ -30,7 +30,6 @@ public class BetDataService {
   public final String MULTIPLIER = "multiplier";
   public final Integer DEFAULT_PRICE = 0;
   public final String COUPONS = "coupons";
-  public final String CONSUMABLES = "consumables";
 
   /**
    * Формируется json из данных по сессии, необходимых для сохранения в базе и использования их на следующих этапах

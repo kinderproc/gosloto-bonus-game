@@ -15,6 +15,7 @@ import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.LotteryTicket;
@@ -95,24 +96,7 @@ public class GrpcMapper {
         if (Objects.nonNull(response.getLastSession())) {
             var lastSession = response.getLastSession();
             var consumables = lastSession.getConsumables().stream()
-                    .map(c -> ConsumableGrpc.newBuilder()
-                            .setId(Objects.nonNull(c.getId()) ?
-                                    NullableLong.newBuilder().setValue(c.getId()).build() :
-                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                            .setName(StringUtils.isBlank(c.getName()) ?
-                                    NullableString.getDefaultInstance() :
-                                    NullableString.newBuilder().setValue(c.getName()).build())
-                            .setPrice(Objects.nonNull(c.getPrice()) ?
-                                    NullableLong.newBuilder().setValue(c.getPrice()).build() :
-                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                            .setAvailable(true)
-                            .setWeight(Objects.nonNull(c.getWeight()) ?
-                                    NullableInt.newBuilder().setValue(c.getWeight()).build() :
-                                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                            .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
-                                    NullableString.getDefaultInstance() :
-                                    NullableString.newBuilder().setValue(c.getIconUrl()).build())
-                            .build())
+                    .map(GrpcMapper::toConsumableGrpc)
                     .toList();
             bonusGameConfigOrLastSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
@@ -272,26 +256,33 @@ public class GrpcMapper {
 
         if (Objects.nonNull(bonusGamePlayStatus.getConsumables())) {
             bonusGameBuyStatusGrpc.addAllConsumables(bonusGamePlayStatus.getConsumables().stream()
-                    .map(c -> ConsumableGrpc.newBuilder()
-                            .setId(NullableLong.newBuilder().setValue(c.getId()))
-                            .setName(Objects.nonNull(StringUtils.isBlank(c.getName())) ?
-                                    NullableString.getDefaultInstance() :
-                                    NullableString.newBuilder().setValue(c.getName()).build())
-                            .setPrice(Objects.nonNull(c.getPrice()) ?
-                                    NullableLong.newBuilder().setValue(c.getPrice()).build() :
-                                    NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                            .setAvailable(true)
-                            .setWeight(Objects.nonNull(c.getWeight()) ?
-                                    NullableInt.newBuilder().setValue(c.getWeight()).build() :
-                                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                            .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
-                                    NullableString.getDefaultInstance() :
-                                    NullableString.newBuilder().setValue(c.getIconUrl()).build())
-                            .build())
+                    .map(GrpcMapper::toConsumableGrpc)
                     .toList());
         }
 
         return bonusGameBuyStatusGrpc.build();
+    }
+
+    private static ConsumableGrpc toConsumableGrpc(Consumable c) {
+        return ConsumableGrpc.newBuilder()
+                .setId(Objects.nonNull(c.getId()) ?
+                        NullableLong.newBuilder().setValue(c.getId()).build() :
+                        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setName(
+                        StringUtils.isBlank(c.getName()) ?
+                                NullableString.getDefaultInstance() :
+                                NullableString.newBuilder().setValue(c.getName()).build())
+                .setPrice(Objects.nonNull(c.getPrice()) ?
+                        NullableLong.newBuilder().setValue(c.getPrice()).build() :
+                        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setAvailable(true)
+                .setWeight(Objects.nonNull(c.getWeight()) ?
+                        NullableInt.newBuilder().setValue(c.getWeight()).build() :
+                        NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
+                        NullableString.getDefaultInstance() :
+                        NullableString.newBuilder().setValue(c.getIconUrl()).build())
+                .build();
     }
 
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
