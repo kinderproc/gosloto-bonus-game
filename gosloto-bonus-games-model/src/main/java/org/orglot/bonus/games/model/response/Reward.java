@@ -38,4 +38,8 @@ public class Reward {
      * описание
      */
     private String description;
+    /**
+     * Наименование
+     */
+    private String name;
 }

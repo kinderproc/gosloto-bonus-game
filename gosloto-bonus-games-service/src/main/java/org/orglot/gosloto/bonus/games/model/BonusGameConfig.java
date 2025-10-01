@@ -40,6 +40,26 @@ public class BonusGameConfig {
      */
     private int order;
     /**
+     * Максимальный приз
+     */
+    private Integer prize;
+    /**
+     * Максимальное количество валюты акции
+     */
+    private Integer currency;
+    /**
+     * Количество пазлов
+     */
+    private Integer puzzle;
+    /**
+     * Цвет редкости пазла
+     */
+    private String puzzleColor;
+    /**
+     * Стоимость
+     */
+    private Integer price;
+    /**
      * Конфигурации режимов игры
      */
     private final List<Mode> modes = new ArrayList<>();

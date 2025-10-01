@@ -17,6 +17,7 @@ public enum PrizeSubType {
   EPIC_COIN(PrizeType.CURRENCY),
   FOOTBALLBALLS(PrizeType.CURRENCY),
   GEM(PrizeType.CURRENCY),
+  TROPHY(PrizeType.CURRENCY),
 
   AVATARS(PrizeType.PROFILE_ELEMENTS),
   FRAMES(PrizeType.PROFILE_ELEMENTS),

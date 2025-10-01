@@ -22,6 +22,7 @@ message RewardGrpc {
   NullableString prizeSubType = 4;
   NullableString type = 5;
   NullableString description = 6;
+  NullableString name = 7;
 }
 
 message ScalePositionWithPuzzleItemGrpc {
