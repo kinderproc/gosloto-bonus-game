@@ -47,6 +47,7 @@ public class RewardService {
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
   private final UserPuzzleItemService userPuzzleItemService;
   private final PuzzleItemService puzzleItemService;
+  private final DecorationNameResolver decorationNameResolver;
   private final Random random = new Random();
 
   public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
@@ -79,7 +80,7 @@ public class RewardService {
         .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
-            log.warn("Null prizeCalculationConfig for get rewards");
+            log.warn("Null randomsConfig for get rewards");
             return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
@@ -94,16 +95,17 @@ public class RewardService {
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
           return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
         })
-        .flatMap(this::buildReward);
+        .flatMap(this::buildReward)
+        .map(this::enrichRewardData);
   }
 
   /**
-   * Получить сгенерированные награды и применить соответствующим образом пользователю
-   *
-   * @param userSession бонусная сессия пользователя
-   * @param mobile      номер телефона пользователя
-   * @return список наград примененных пользователю
-   */
+  * Получить сгенерированные награды и применить соответствующим образом пользователю
+  *
+  * @param userSession бонусная сессия пользователя
+  * @param mobile      номер телефона пользователя
+  * @return список наград примененных пользователю
+  */
   public Mono<List<Reward>> getAndApplyRewards(UserSession userSession, String mobile) {
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
@@ -352,5 +354,18 @@ public class RewardService {
           reward.setUrl(link);
           return reward;
         }));
+  }
+
+  private Reward enrichRewardData(Reward reward) {
+    if (reward == null || reward.getType() == PrizeType.EMPTY) return reward;
+
+    if (reward.getPrizeSubType() != null) {
+      String name = decorationNameResolver.resolve(reward.getPrizeSubType().name());
+      if (name != null && !name.isEmpty()) {
+        reward.setName(name);
+      }
+    }
+
+    return reward;
   }
 }

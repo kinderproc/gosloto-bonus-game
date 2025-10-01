@@ -466,6 +466,7 @@ public class GrpcMapper {
                     .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
                     .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
                     .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
+                    .name(rewardGrpc.getName().hasValue() ? rewardGrpc.getName().getValue() : null)
                     .build()
             ).toList();
     }
