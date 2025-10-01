@@ -74,9 +74,6 @@ public class UserSession {
 
     @JsonIgnore
     public List<Integer> getPlayedNumbers() {
-        if (bet == null) {
-            return Collections.emptyList();
-        }
         try {
             var betData = BetDataService.fromJsonBetData(bet, BetDataService.BET_DATA_TYPE_REF);
             var coupons = BetDataService.fromJsonBetDataElement(betData.get("coupons"), BET_COUPONS_TYPE_REF);
