@@ -21,6 +21,10 @@ public class GameModeResponse {
      */
     private Integer modeNumber;
     /**
+     * Стоимостной сегмент игры (1 -минимальная стоимость, 2- стоимость второго уровня и т.д.)
+     */
+    private Integer priceSegment;
+    /**
      * Список стоимостей данного режима и соответствующие им шкалы
      */
     private List<PriceAndScaleOfMode> priceAndScale = new ArrayList<>();
