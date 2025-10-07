@@ -34,4 +34,6 @@ public interface UsersSessionsRepository {
 
     Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prizes, @NonNull SessionState sessionState);
 
+    Mono<Boolean> updateBet(UUID uuid, String bet);
+
 }

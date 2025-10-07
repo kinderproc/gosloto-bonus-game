@@ -61,7 +61,7 @@ message LastSession {
 // Расходный элемент (ресурс)
 message ConsumableGrpc {
   // Идентификатор
-  NullableLong id = 1;
+  NullableString id = 1;
   // Описание
   NullableString name = 2;
   // Стоимость в бонусных баллах
@@ -105,6 +105,8 @@ message BonusGameBuyRequest {
   NullableInt price = 5;
   string devicePlatform = 6;
   NullableBonusGameBuyDataRequest gameData = 8;
+  NullableString consumableId = 9;
+  NullableString sessionUUID = 10;
 }
 
 message NullableBonusGameBuyDataRequest {
@@ -129,6 +131,7 @@ message BonusGameBuyStatusGrpc {
   StatusGrpc status = 1;
   NullableString error = 2;
   NullableString sessionUUID = 3;
+  repeated ConsumableGrpc consumables = 4;
 }
 
 enum StatusGrpc {

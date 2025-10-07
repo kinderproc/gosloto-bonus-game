@@ -10,11 +10,11 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BetJsonParser;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
-import org.orglot.gosloto.bonus.games.service.ConsumableJsonParser;
-import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
+import org.orglot.gosloto.bonus.games.service.SessionGameBuyService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
@@ -32,21 +32,21 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   private final LogRepository logRepository;
   private final RewardService rewardService;
   private final BonusGameSettingsService bonusGameSettingsService;
-  private final ConsumableJsonParser consumableJsonParser;
+  private final BetJsonParser betJsonParser;
 
   public SessionGameProcessService(UserSessionService userSessionService,
                                    PurchaseService purchaseService,
                                    LogRepository logRepository,
                                    RewardService rewardService,
                                    BonusGameSettingsService bonusGameSettingsService,
-                                   DefaultBuyService defaultBuyService,
-                                   ConsumableJsonParser consumableJsonParser) {
-    super(userSessionService, defaultBuyService);
+                                   SessionGameBuyService sessionGameBuyService,
+                                   BetJsonParser betJsonParser) {
+    super(userSessionService, sessionGameBuyService);
     this.purchaseService = purchaseService;
     this.logRepository = logRepository;
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
-    this.consumableJsonParser = consumableJsonParser;
+    this.betJsonParser = betJsonParser;
   }
 
   @Override
@@ -107,7 +107,7 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
       return super.play(session, modeNumber)
           .flatMap(status ->
-              consumableJsonParser.parseOrEmptyReactive(session.getBet())
+              betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
                   .map(consumables -> {
                       status.setConsumables(consumables);
                       return status;

@@ -38,4 +38,7 @@ public final class UserSessionRepositorySql {
             update users_sessions set session_state = :session_state, prize = :prize, complete_date = :complete_date where uuid = :uuid
             """;
 
+    public static final String UPDATE_BET = """
+            update users_sessions set bet = :bet, where uuid = :uuid
+            """;
 }

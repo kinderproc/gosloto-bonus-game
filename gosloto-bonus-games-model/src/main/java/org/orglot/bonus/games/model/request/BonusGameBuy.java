@@ -42,11 +42,14 @@ public class BonusGameBuy {
      * Источник
      */
     private String devicePlatform;
-
     /**
      * Данные игры
      */
     @Valid
     @NotNull(groups = LotteryValid.class)
     private BonusGameBuyData gameData;
+    /**
+     * Расходник (ресурс)
+     */
+    private String consumableId;
 }

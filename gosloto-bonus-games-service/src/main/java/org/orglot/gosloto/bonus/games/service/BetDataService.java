@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
@@ -30,6 +31,7 @@ public class BetDataService {
   public final String MULTIPLIER = "multiplier";
   public final Integer DEFAULT_PRICE = 0;
   public final String COUPONS = "coupons";
+  public final String CONSUMABLES = "consumables";
 
   /**
    * Формируется json из данных по сессии, необходимых для сохранения в базе и использования их на следующих этапах
@@ -82,6 +84,29 @@ public class BetDataService {
       return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
       log.error("Error when parse bet to json for Nards: mode {}, price {}", mode, price);
+      throw new BetParseException();
+    }
+  }
+
+  /**
+   * Формируется json из данных по сессии, по бонусным играм с типом session
+   *
+   * @param mode        номер режима
+   * @param price       идентификатор цены
+   * @param indexPrice  порядковый номер стоимости из списка всех стоимостей игры
+   * @param consumables список расходников (ресурсов)
+   * @return string json
+   */
+  public String toSessionJsonBetData(Integer mode, Integer price, Integer indexPrice, List<Consumable> consumables) {
+    Map<String, Object> bet = new HashMap<>();
+    bet.put(MODE, mode.toString());
+    bet.put(PRICE, price.toString());
+    bet.put(INDEX_PRICE, indexPrice.toString());
+    bet.put(CONSUMABLES, consumables);
+    try {
+      return MAPPER.writeValueAsString(bet);
+    } catch (JsonProcessingException e) {
+      log.error("Error when parse bet to json: mode {}, price {}", mode, price);
       throw new BetParseException();
     }
   }

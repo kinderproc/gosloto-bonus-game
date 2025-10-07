@@ -230,8 +230,9 @@ public class GrpcMapper {
   }
 
   private static Consumable toConsumable(ConsumableGrpc c) {
+
     return Consumable.builder()
-            .id(c.hasId() ? c.getId().getValue() : -1)
+            .id(UUID.fromString(c.getId().getValue()))
             .name(c.hasName() ? c.getName().getValue() : "")
             .price(c.hasPrice() ? c.getPrice().getValue() : -1)
             .available(c.getAvailable())

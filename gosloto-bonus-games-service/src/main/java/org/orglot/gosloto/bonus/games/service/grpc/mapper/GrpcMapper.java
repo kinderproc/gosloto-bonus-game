@@ -177,6 +177,7 @@ public class GrpcMapper {
                 .mobile(request.getMobile())
                 .devicePlatform(request.getDevicePlatform())
                 .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
+                .consumableId(request.getConsumableId().hasValue() ? request.getConsumableId().getValue() : null)
                 .build();
     }
 
@@ -265,21 +266,20 @@ public class GrpcMapper {
 
     private static ConsumableGrpc toConsumableGrpc(Consumable c) {
         return ConsumableGrpc.newBuilder()
-                .setId(Objects.nonNull(c.getId()) ?
-                        NullableLong.newBuilder().setValue(c.getId()).build() :
-                        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                .setName(
-                        StringUtils.isBlank(c.getName()) ?
-                                NullableString.getDefaultInstance() :
-                                NullableString.newBuilder().setValue(c.getName()).build())
-                .setPrice(Objects.nonNull(c.getPrice()) ?
+                .setId(c.getId() == null ?
+                        NullableString.getDefaultInstance() :
+                        NullableString.newBuilder().setValue(c.getId().toString()).build())
+                .setName(StringUtils.isBlank(c.getName()) ?
+                        NullableString.getDefaultInstance() :
+                        NullableString.newBuilder().setValue(c.getName()).build())
+                .setPrice(c.getPrice() != -1 ?
                         NullableLong.newBuilder().setValue(c.getPrice()).build() :
                         NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
                 .setAvailable(true)
-                .setWeight(Objects.nonNull(c.getWeight()) ?
+                .setWeight(c.getWeight() != -1 ?
                         NullableInt.newBuilder().setValue(c.getWeight()).build() :
                         NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                .setIconUrl(Objects.nonNull(StringUtils.isBlank(c.getIconUrl())) ?
+                .setIconUrl(StringUtils.isBlank(c.getIconUrl()) ?
                         NullableString.getDefaultInstance() :
                         NullableString.newBuilder().setValue(c.getIconUrl()).build())
                 .build();

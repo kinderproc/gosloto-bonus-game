@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 /**
  * Внутреигровой расходный материал
  */
@@ -16,7 +18,7 @@ public class Consumable {
     /**
      * Идентификатор
      */
-    private long id;
+    private UUID id;
     /**
      * Описание
      */
