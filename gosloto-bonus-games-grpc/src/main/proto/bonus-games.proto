@@ -176,6 +176,7 @@ message GameCompleteResultGrpc {
   StatusGrpc status = 3;
   NullableRewardsGrpc rewards = 4;
   NullableTicketsGrpc tickets = 5;
+  repeated ConsumableGrpc consumables = 6;
 }
 
 message NullableTicketsGrpc {

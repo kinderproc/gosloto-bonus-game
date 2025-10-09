@@ -196,6 +196,9 @@ public class GrpcMapper {
         .status(PurchaseStatus.valueOf(bonusGameBuyStatusGrpc.getStatus().name()))
         .sessionUUID(bonusGameBuyStatusGrpc.getSessionUUID().hasValue() ?
             UUID.fromString(bonusGameBuyStatusGrpc.getSessionUUID().getValue()) : null)
+        .consumables(bonusGameBuyStatusGrpc.getConsumablesList().stream()
+            .map(GrpcMapper::toConsumable)
+            .toList())
         .build();
   }
 
@@ -294,6 +297,9 @@ public class GrpcMapper {
         .rewards(completeResultGrpc.getRewards().hasRewards() ?
             toRewardList(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
         .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))
+        .consumables(completeResultGrpc.getConsumablesList().stream()
+            .map(GrpcMapper::toConsumable)
+            .toList())
         .error(completeResultGrpc.getError().hasValue() ? completeResultGrpc.getError().getValue() : null)
         .tickets(toLotteryTicketList(completeResultGrpc.getTickets()))
         .build();

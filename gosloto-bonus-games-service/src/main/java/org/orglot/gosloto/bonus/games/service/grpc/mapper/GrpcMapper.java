@@ -283,7 +283,7 @@ public class GrpcMapper {
                 .setId(c.getId().toString())
                 .setName(c.getName())
                 .setPrice(c.getPrice())
-                .setAvailable(true)
+                .setAvailable(c.getAvailable())
                 .setWeight(c.getWeight())
                 .setIconUrl(c.getIconUrl())
                 .build();
@@ -317,6 +317,9 @@ public class GrpcMapper {
                     .build());
         }
         gameCompleteResultGrpc.setTickets(toNullableTicketsGrpc(gameCompleteResult.getTickets()));
+        gameCompleteResultGrpc.addAllConsumables(gameCompleteResult.getConsumables().stream()
+            .map(GrpcMapper::toConsumableGrpc)
+            .toList());
         return gameCompleteResultGrpc.build();
     }
 

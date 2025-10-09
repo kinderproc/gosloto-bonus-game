@@ -10,7 +10,7 @@ import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillRe
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
-import org.orglot.gosloto.bonus.games.service.DefaultBuyService;
+import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;

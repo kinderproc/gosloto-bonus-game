@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service;
+package org.orglot.gosloto.bonus.games.service.game.buy;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -7,10 +7,16 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.repo.ConsumablesRepository;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BetJsonParser;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.ConsumablesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.springframework.stereotype.Service;
@@ -29,7 +35,7 @@ import java.util.UUID;
 public class SessionGameBuyService extends DefaultBuyService {
 
     private final BetJsonParser betJsonParser;
-    private final ConsumablesRepository consumablesRepository;
+    private final ConsumablesService consumablesService;
 
     public SessionGameBuyService(UserSessionService userSessionService,
                                  LogRepository logRepository,
@@ -39,11 +45,11 @@ public class SessionGameBuyService extends DefaultBuyService {
                                  BonusGameSettingsService bonusGameSettingsService,
                                  List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
                                  BetJsonParser betJsonParser,
-                                 ConsumablesRepository consumablesRepository) {
+                                 ConsumablesService consumablesService) {
         super(userSessionService, logRepository, purchaseService, rewardService, prizeService, bonusGameSettingsService,
                 bonusGameTypeBonusGameBuyExecuteStrategyList);
         this.betJsonParser = betJsonParser;
-        this.consumablesRepository = consumablesRepository;
+        this.consumablesService = consumablesService;
     }
 
     /**
@@ -148,7 +154,7 @@ public class SessionGameBuyService extends DefaultBuyService {
                 .flatMap(used -> {
                     var idStr = StringUtils.trimToEmpty(gameBuy.getConsumableId());
                     if (StringUtils.isBlank(idStr)) {
-                        return buildFullList(status, gameBuy.getGameType(), used);
+                        return consumablesService.fillAllConsumables(status, gameBuy.getGameType(), used);
                     }
 
                     final UUID consumableId;
@@ -164,17 +170,17 @@ public class SessionGameBuyService extends DefaultBuyService {
                         return Mono.error(new IllegalStateException("Consumable " + consumableId + " already used in session " + sessionUUID));
                     }
 
-                    return consumablesRepository.findById(consumableId)
+                    return consumablesService.findById(consumableId)
                         .switchIfEmpty(Mono.defer(() -> {
                             log.error("Consumable {} not found", consumableId);
                             return Mono.error(new IllegalArgumentException("Consumable " + consumableId + " not found"));
                         }))
                         .flatMap(entity -> {
                             var updatedUsed = new ArrayList<>(used);
-                            updatedUsed.add(toConsumable(entity, false));
+                            updatedUsed.add(consumablesService.toConsumable(entity, false));
 
                             return persistBet(session, updatedUsed)
-                                    .then(buildFullList(status, gameBuy.getGameType(), updatedUsed));
+                                    .then(consumablesService.fillAllConsumables(status, gameBuy.getGameType(), updatedUsed));
                         });
                 })
             )
@@ -182,31 +188,6 @@ public class SessionGameBuyService extends DefaultBuyService {
                 log.error("Error when updating consumables: {}", e.getMessage(), e);
                 return Mono.just(new BonusGameBuyStatus(e.getMessage()));
             });
-    }
-
-    private Mono<BonusGameBuyStatus> buildFullList(BonusGameBuyStatus status, String gameType, List<Consumable> used) {
-        var usedIds = used.stream().map(Consumable::getId).toList();
-
-        return consumablesRepository.findAllByBonusGameType(gameType)
-            .collectList()
-            .map(dictionary -> dictionary.stream()
-                    .map(entity -> toConsumable(entity, !usedIds.contains(entity.getId())))
-                    .toList())
-            .map(fullList -> {
-                status.setConsumables(fullList);
-                return status;
-            });
-    }
-
-    private Consumable toConsumable(ConsumableEntity e, boolean available) {
-        return Consumable.builder()
-            .id(e.getId())
-            .name(e.getName())
-            .price(e.getPrice())
-            .weight(e.getWeight())
-            .iconUrl(e.getIconUrl())
-            .available(available)
-            .build();
     }
 
     private Mono<Void> persistBet(UserSession session, List<Consumable> consumables) {
