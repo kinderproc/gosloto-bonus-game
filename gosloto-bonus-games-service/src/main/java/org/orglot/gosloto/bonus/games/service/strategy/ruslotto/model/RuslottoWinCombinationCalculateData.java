@@ -6,9 +6,9 @@ import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.springframework.util.CollectionUtils;
 
+import java.util.List;
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Positive;
-import java.util.List;
 
 @Data
 @Accessors(chain = true)

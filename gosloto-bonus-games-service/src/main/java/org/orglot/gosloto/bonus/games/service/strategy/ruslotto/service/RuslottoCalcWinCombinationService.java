@@ -18,12 +18,14 @@ import java.util.Optional;
 @Component
 @Validated
 @RequiredArgsConstructor
-public class RuslottoCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<RuslottoWinCombinationCalculateData, RuslottoWinCalculateResult> {
+public class RuslottoCalcWinCombinationService implements
+    LotteryGameCalculateWinCombinationService<RuslottoWinCombinationCalculateData, RuslottoWinCalculateResult> {
 
   private final RuslottoCalculateWinCombinationProcessor combinationProcessor;
 
   /**
-   * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа, исходя из этого понимаем получит ли пользователь награду
+   * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа,
+   * исходя из этого понимаем получит ли пользователь награду
    * в процессоре определяется выигрышная комбинация, а полученная награда умножается на входной множитель
    */
   @Override
