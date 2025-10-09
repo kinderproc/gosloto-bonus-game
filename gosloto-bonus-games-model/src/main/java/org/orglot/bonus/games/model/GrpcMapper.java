@@ -232,12 +232,12 @@ public class GrpcMapper {
   private static Consumable toConsumable(ConsumableGrpc c) {
 
     return Consumable.builder()
-            .id(UUID.fromString(c.getId().getValue()))
-            .name(c.hasName() ? c.getName().getValue() : "")
-            .price(c.hasPrice() ? c.getPrice().getValue() : -1)
+            .id(UUID.fromString(c.getId()))
+            .name(c.getName())
+            .price(c.getPrice())
             .available(c.getAvailable())
-            .weight(c.hasWeight() ? c.getWeight().getValue() : -1)
-            .iconUrl(c.hasIconUrl() ? c.getIconUrl().getValue() : "")
+            .weight(c.getWeight())
+            .iconUrl(c.getIconUrl())
             .build();
   }
 

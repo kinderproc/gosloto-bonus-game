@@ -26,15 +26,15 @@ public class Consumable {
     /**
      * Стоимость в бонусных баллах
      */
-    private long price;
+    private Long price;
     /**
      * Доступность
      */
-    private boolean available;
+    private Boolean available;
     /**
      * Количество клеток, заполняемых на шкале прогресса при применении
      */
-    private int weight;
+    private Integer weight;
     /**
      * Ссылка на изображение
      */

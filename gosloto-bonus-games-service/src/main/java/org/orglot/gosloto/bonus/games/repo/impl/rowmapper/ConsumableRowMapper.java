@@ -17,7 +17,6 @@ public class ConsumableRowMapper {
         .bonusGameType(row.get("bonus_game_type", String.class))
         .name(row.get("name", String.class))
         .price(row.get("price", Long.class))
-        .available(row.get("available", Boolean.class))
         .weight(row.get("weight", Integer.class))
         .iconUrl(row.get("icon_url", String.class))
         .build();

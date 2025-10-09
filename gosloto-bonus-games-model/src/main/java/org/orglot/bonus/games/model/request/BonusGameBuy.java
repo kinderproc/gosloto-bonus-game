@@ -52,4 +52,8 @@ public class BonusGameBuy {
      * Расходник (ресурс)
      */
     private String consumableId;
+    /**
+     * Идентификатор сессии
+     */
+    private String sessionId;
 }

@@ -178,6 +178,7 @@ public class GrpcMapper {
                 .devicePlatform(request.getDevicePlatform())
                 .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
                 .consumableId(request.getConsumableId().hasValue() ? request.getConsumableId().getValue() : null)
+                .sessionId(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
                 .build();
     }
 
@@ -219,6 +220,19 @@ public class GrpcMapper {
             bonusGameBuyStatusGrpc.setError(NullableString.newBuilder()
                     .setValue(bonusGameBuyStatus.getError())
                     .build());
+        }
+
+        if (Objects.nonNull(bonusGameBuyStatus.getConsumables())) {
+            bonusGameBuyStatusGrpc.addAllConsumables(bonusGameBuyStatus.getConsumables().stream()
+                    .map(c -> ConsumableGrpc.newBuilder()
+                            .setId(c.getId().toString())
+                            .setName(c.getName())
+                            .setPrice(c.getPrice())
+                            .setWeight(c.getWeight())
+                            .setIconUrl(c.getIconUrl())
+                            .setAvailable(c.getAvailable())
+                            .build())
+                    .toList());
         }
         return bonusGameBuyStatusGrpc.build();
     }
@@ -266,22 +280,12 @@ public class GrpcMapper {
 
     private static ConsumableGrpc toConsumableGrpc(Consumable c) {
         return ConsumableGrpc.newBuilder()
-                .setId(c.getId() == null ?
-                        NullableString.getDefaultInstance() :
-                        NullableString.newBuilder().setValue(c.getId().toString()).build())
-                .setName(StringUtils.isBlank(c.getName()) ?
-                        NullableString.getDefaultInstance() :
-                        NullableString.newBuilder().setValue(c.getName()).build())
-                .setPrice(c.getPrice() != -1 ?
-                        NullableLong.newBuilder().setValue(c.getPrice()).build() :
-                        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setId(c.getId().toString())
+                .setName(c.getName())
+                .setPrice(c.getPrice())
                 .setAvailable(true)
-                .setWeight(c.getWeight() != -1 ?
-                        NullableInt.newBuilder().setValue(c.getWeight()).build() :
-                        NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                .setIconUrl(StringUtils.isBlank(c.getIconUrl()) ?
-                        NullableString.getDefaultInstance() :
-                        NullableString.newBuilder().setValue(c.getIconUrl()).build())
+                .setWeight(c.getWeight())
+                .setIconUrl(c.getIconUrl())
                 .build();
     }
 

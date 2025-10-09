@@ -7,6 +7,7 @@ import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.ConsumableRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.ConsumablesRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
@@ -23,5 +24,13 @@ public class ConsumablesRepositoryImpl implements ConsumablesRepository {
                 .bind("id", id)
                 .map(ConsumableRowMapper.MAPPING_FUNCTION)
                 .one();
+    }
+
+    @Override
+    public Flux<ConsumableEntity> findAllByBonusGameType(String bonusGameType) {
+        return databaseClient.sql(ConsumablesRepositorySql.FIND_ALL_BY_BONUS_GAME_TYPE)
+                .bind("bonusGameType", bonusGameType)
+                .map(ConsumableRowMapper.MAPPING_FUNCTION)
+                .all();
     }
 }

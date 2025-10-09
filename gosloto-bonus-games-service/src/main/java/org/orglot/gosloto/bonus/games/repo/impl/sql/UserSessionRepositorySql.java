@@ -39,6 +39,6 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String UPDATE_BET = """
-            update users_sessions set bet = :bet, where uuid = :uuid
+            update users_sessions set bet = :bet::jsonb where uuid = :uuid
             """;
 }
