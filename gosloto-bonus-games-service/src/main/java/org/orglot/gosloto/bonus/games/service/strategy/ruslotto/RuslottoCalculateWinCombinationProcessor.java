@@ -25,6 +25,9 @@ public class RuslottoCalculateWinCombinationProcessor {
   /** Максимальное допустимое значение числа в комбинации русского бочонка */
   private static final int MAX_NUMBER = 90;
 
+  /** Максимальное количество чисел для генерации выигрышной комбинации */
+  private static final int MAX_NUMBER_COUNT = 89;
+
   public List<Integer> calculate(List<Integer> combination, RuslottoTypes type) {
     if (combination.size() != GAME_DIGIT_COUNT) {
       throw new IllegalArgumentException("Combination must contain exactly 30 numbers.");
@@ -35,19 +38,41 @@ public class RuslottoCalculateWinCombinationProcessor {
     if (type == RuslottoTypes.WITHOUT_WIN) {
       return Collections.emptyList();
     }
-    var maxNumberCount = type.getNumberInCombination();
+    var positionWinningCombination = type.getNumberInCombination();
     List<Integer> availableNumbers = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER)
         .boxed()
         .collect(Collectors.toCollection(ArrayList::new));
-    availableNumbers.removeAll(combination);
-    int needToAdd = maxNumberCount - combination.size();
+    List<Integer> winCombinationWithUserNums = new ArrayList<>(positionWinningCombination);
+    List<Integer> userNums = new ArrayList<>(combination);
+    Collections.shuffle(userNums, RANDOM);
+    winCombinationWithUserNums.addAll(userNums);
+    availableNumbers.removeAll(userNums);
+    var needToFill = positionWinningCombination - userNums.size();
+    if (needToFill > 0) {
+      Collections.shuffle(availableNumbers, RANDOM);
+      winCombinationWithUserNums.addAll(availableNumbers.subList(0, needToFill));
+      availableNumbers.subList(0, needToFill).clear();
+    }
+    // позиция в массиве выигрышной комбинации на которую надо установить одно из чисел пользователя
+    // для того что бы указать что пользователь выиграл именно на этом ходу
+    var userNumPos = positionWinningCombination - 1;
+    if (!userNums.contains(winCombinationWithUserNums.get(userNumPos))) {
+      int singleIndexUserNumber = -1;
+      for (int i = 0; i < winCombinationWithUserNums.size(); i++) {
+        if (userNums.contains(winCombinationWithUserNums.get(i))) {
+          singleIndexUserNumber = i;
+          break;
+        }
+      }
+      Collections.swap(winCombinationWithUserNums, userNumPos, singleIndexUserNumber);
+    }
+    var remainingNumbersSize = MAX_NUMBER_COUNT - positionWinningCombination;
     Collections.shuffle(availableNumbers, RANDOM);
-    var generatedNumbers = new ArrayList<>(availableNumbers.subList(0, needToAdd));
-    List<Integer> resultList = new ArrayList<>(maxNumberCount);
-    resultList.addAll(combination);
-    resultList.addAll(generatedNumbers);
-    Collections.shuffle(resultList, RANDOM);
-    return resultList;
+    List<Integer> remainingNumbers = remainingNumbersSize > 0 ? new ArrayList<>(availableNumbers.subList(0, remainingNumbersSize)) : Collections.emptyList();
+    List<Integer> result = new ArrayList<>(MAX_NUMBER_COUNT);
+    result.addAll(winCombinationWithUserNums);
+    result.addAll(remainingNumbers);
+    return result;
   }
 
 }
