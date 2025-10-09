@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.service.strategy.ruslotto;
 
 import org.orglot.gosloto.bonus.games.service.strategy.ruslotto.enums.RuslottoTypes;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,6 +10,7 @@ import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+@Component
 public class RuslottoCalculateWinCombinationProcessor {
 
   /** Класс для генерации случайных чисел в итоговой комбинации */
