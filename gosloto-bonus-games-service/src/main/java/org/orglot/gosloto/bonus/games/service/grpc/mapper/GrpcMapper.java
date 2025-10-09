@@ -151,6 +151,7 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponseGrpc.newBuilder()
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
+                        .setPriceSegment(mode.getPriceSegment() != null ? mode.getPriceSegment() : 0)
                         .setDescription(StringUtils.isBlank(mode.getDescription()) ?
                                 NullableString.getDefaultInstance() :
                                 NullableString.newBuilder().setValue(mode.getDescription()).build())
@@ -507,6 +508,7 @@ public class GrpcMapper {
                     .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
                     .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
                     .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
+                    .name(rewardGrpc.getName().hasValue() ? rewardGrpc.getName().getValue() : null)
                     .build()
             ).toList();
     }

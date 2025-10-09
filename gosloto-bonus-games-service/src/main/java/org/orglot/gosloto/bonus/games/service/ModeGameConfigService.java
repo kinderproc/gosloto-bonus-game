@@ -30,12 +30,13 @@ public class ModeGameConfigService {
     return Mono.just(bonusGameSettingsService.getModes(game))
         .flatMapMany(Flux::fromIterable)
         .filter(Mode::isVisible)
-        .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getNumber(), mode.getDescription()))
+        .map(mode -> buildGameModeResponse(mode.getPrice(), game, mode.getNumber(), mode.getDescription(), mode.getPriceSegment()))
         .collectList()
         .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
   }
 
-  private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description) {
+  private GameModeResponse buildGameModeResponse(Integer price, BonusGameType game, Integer mode, String description,
+                                                 Integer priceSegment) {
     var scale = List.of(PriceAndScaleOfMode.builder()
         .price(price)
         .scale(bonusGameSettingsService.getScale(game.name(), price))
@@ -43,6 +44,7 @@ public class ModeGameConfigService {
     return GameModeResponse.builder()
         .description(description)
         .modeNumber(mode)
+        .priceSegment(priceSegment)
         .priceAndScale(scale)
         .build();
   }

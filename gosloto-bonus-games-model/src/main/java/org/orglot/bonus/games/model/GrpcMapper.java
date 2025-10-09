@@ -154,6 +154,7 @@ public class GrpcMapper {
     return modes.stream()
         .map(mode -> GameModeResponse.builder()
             .modeNumber(mode.getModeNumber())
+            .priceSegment(mode.getPriceSegment())
             .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
             .description(mode.getDescription().hasValue() ? mode.getDescription().getValue() : null)
             .build())
@@ -373,6 +374,11 @@ public class GrpcMapper {
             r.setType(NullableString.newBuilder().setValue(rd.getType().name()).build());
           } else {
             r.setType(NullableString.getDefaultInstance());
+          }
+          if (Objects.nonNull(rd.getName())) {
+            r.setName(NullableString.newBuilder().setValue(rd.getName()).build());
+          } else {
+            r.setName(NullableString.getDefaultInstance());
           }
           return r.build();
         }).collect(Collectors.toList());
