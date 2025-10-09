@@ -68,7 +68,8 @@ public class RuslottoCalculateWinCombinationProcessor {
     }
     var remainingNumbersSize = MAX_NUMBER_COUNT - positionWinningCombination;
     Collections.shuffle(availableNumbers, RANDOM);
-    List<Integer> remainingNumbers = remainingNumbersSize > 0 ? new ArrayList<>(availableNumbers.subList(0, remainingNumbersSize)) : Collections.emptyList();
+    List<Integer> remainingNumbers = remainingNumbersSize > 0 ?
+        new ArrayList<>(availableNumbers.subList(0, remainingNumbersSize)) : Collections.emptyList();
     List<Integer> result = new ArrayList<>(MAX_NUMBER_COUNT);
     result.addAll(winCombinationWithUserNums);
     result.addAll(remainingNumbers);
