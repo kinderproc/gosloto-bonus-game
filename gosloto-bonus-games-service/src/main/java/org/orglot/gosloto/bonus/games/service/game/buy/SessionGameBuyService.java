@@ -118,8 +118,10 @@ public class SessionGameBuyService extends DefaultBuyService {
                 try {
                     UUID uuid = UUID.fromString(sid);
                     return userSessionService.findByUUID(uuid)
-                        .flatMap(session -> List.of(SessionState.START, SessionState.IN_PROGRESS).contains(session.getSessionState()) ? Mono.just(session) :
-                            Mono.error(new IllegalStateException("Session '" + sid + "' has wrong state '" + session.getSessionState().name() + "'")))
+                        .flatMap(session -> List.of(SessionState.START, SessionState.IN_PROGRESS)
+                                .contains(session.getSessionState()) ? Mono.just(session) :
+                            Mono.error(new IllegalStateException("Session '" + sid + "' has wrong state '" +
+                                    session.getSessionState().name() + "'")))
                         .switchIfEmpty(Mono.defer(() -> {
                             log.error("Session '{}' not found, fallback to search by user/gameType", sid);
                             return Mono.error(new IllegalArgumentException("Session '" + sid + "' not found"));
@@ -167,7 +169,8 @@ public class SessionGameBuyService extends DefaultBuyService {
 
                     if (used.stream().anyMatch(c -> consumableId.equals(c.getId()))) {
                         log.warn("Consumable {} already used in session {}", consumableId, sessionUUID);
-                        return Mono.error(new IllegalStateException("Consumable " + consumableId + " already used in session " + sessionUUID));
+                        return Mono.error(new IllegalStateException("Consumable " + consumableId +
+                                " already used in session " + sessionUUID));
                     }
 
                     return consumablesService.findById(consumableId)
