@@ -13,6 +13,10 @@ import java.util.List;
 
 import static org.orglot.gosloto.bonus.games.mapper.JsonMapper.MAPPER;
 
+/**
+ * Парсер json-а с состоянием сессии, для бонусных игр с gameSpec = session.
+ * Данный тип игр в поле user_sessions.bet хранит информацию о деталях сессии и купленных расходниках (ресурсах).
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -21,6 +25,12 @@ public class BetJsonParser {
     private final TypeReference<List<Consumable>> CONSUMABLE_LIST = new TypeReference<>() {
     };
 
+    /**
+     * Вовзвращает список расподников
+     *
+     * @param bet строка с json-ом из user_sessions.bet
+     * @return список расходников
+     */
     public List<Consumable> parseConsumablesOrEmpty(String bet) {
         if (bet == null || bet.isBlank()) return List.of();
         try {
@@ -36,6 +46,12 @@ public class BetJsonParser {
         }
     }
 
+    /**
+     * Вовзвращает список расподников (реактивная версия)
+     *
+     * @param bet строка с json-ом из user_sessions.bet
+     * @return список расходников
+     */
     public Mono<List<Consumable>> parseConsumablesOrEmptyReactive(String bet) {
         if (bet == null || bet.isBlank()) {
             log.warn("Failed to parse consumables. Bet is empty.");
@@ -50,6 +66,13 @@ public class BetJsonParser {
             });
     }
 
+    /**
+     * Вовзвращает значение числового поля
+     *
+     * @param bet строка с json-ом из user_sessions.bet
+     * @param key имя поля
+     * @return значение
+     */
     public Integer parseIntegerOrEmpty(String bet, String key) {
         if (bet == null || bet.isBlank()) return 0;
 

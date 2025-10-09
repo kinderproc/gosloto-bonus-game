@@ -24,6 +24,10 @@ import reactor.core.publisher.Mono;
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
+/**
+ * Сервис для сессионных игр.
+ * Данный тип игр сохраняет состояние сессии внутри json в поле user_sessions.bet (consumables - список испоьзованных ресурсов)
+ */
 @Slf4j
 @Service
 public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
@@ -49,11 +53,27 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
     this.betJsonParser = betJsonParser;
   }
 
+  /**
+   * Проверяет, поддерживает-ли сервис данный тип игры
+   *
+   * @param game - тип игры
+   * @return поддерживается да/нет
+   */
   @Override
   public boolean supportedGame(BonusGameType game) {
     return BonusGameSpecType.SESSION.equals(bonusGameSettingsService.getSpecType(game));
   }
 
+  /**
+   * Завершение бонусной игры
+   *
+   * @param userSession ДТО сессии
+   * @param isWin
+   * @param score
+   * @param avscore
+   * @param mobile      телефон пользователя
+   * @return ДТО с результатом завершения игры
+   */
   @Override
   public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
                                                     String mobile) {
@@ -103,6 +123,13 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
       }
   }
 
+  /**
+   * Запуск игры
+   *
+   * @param session    ДТО сессии
+   * @param modeNumber режим игры
+   * @return ДТО с результатом игры
+   */
   @Override
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
       return super.play(session, modeNumber)
