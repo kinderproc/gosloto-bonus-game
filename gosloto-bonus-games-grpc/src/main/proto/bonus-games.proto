@@ -106,7 +106,7 @@ message BonusGameBuyRequest {
   NullableInt price = 5;
   string devicePlatform = 6;
   NullableBonusGameBuyDataRequest gameData = 8;
-  NullableString consumableId = 9;
+  NullableString consumableUUID = 9;
   NullableString sessionUUID = 10;
 }
 

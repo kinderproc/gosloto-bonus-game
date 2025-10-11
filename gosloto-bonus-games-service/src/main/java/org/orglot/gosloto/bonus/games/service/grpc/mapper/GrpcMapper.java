@@ -178,8 +178,8 @@ public class GrpcMapper {
                 .mobile(request.getMobile())
                 .devicePlatform(request.getDevicePlatform())
                 .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
-                .consumableId(request.getConsumableId().hasValue() ? request.getConsumableId().getValue() : null)
-                .sessionId(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
+                .consumableUUID(request.getConsumableUUID().hasValue() ? request.getConsumableUUID().getValue() : null)
+                .sessionUUID(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
                 .build();
     }
 

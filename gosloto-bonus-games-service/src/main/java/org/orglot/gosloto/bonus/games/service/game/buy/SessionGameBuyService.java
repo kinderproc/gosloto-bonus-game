@@ -71,9 +71,9 @@ public class SessionGameBuyService extends DefaultBuyService {
             Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
 
             return sessionMono.flatMap(oldSession -> {
-                if (StringUtils.isNotBlank(gameBuy.getConsumableId())) {
+                if (StringUtils.isNotBlank(gameBuy.getConsumableUUID())) {
                     // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
-                    var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableId();
+                    var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
                     return consumePoints(gameBuy, price, txId)
                             .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
                 }
@@ -113,7 +113,7 @@ public class SessionGameBuyService extends DefaultBuyService {
      */
     private Mono<UserSession> retrieveSessionMono(BonusGameBuy gameBuy) {
         return Mono.defer(() -> {
-            var sid = StringUtils.trimToNull(gameBuy.getSessionId());
+            var sid = StringUtils.trimToNull(gameBuy.getSessionUUID());
             if (sid != null) {
                 try {
                     UUID uuid = UUID.fromString(sid);
@@ -127,8 +127,8 @@ public class SessionGameBuyService extends DefaultBuyService {
                             return Mono.error(new IllegalArgumentException("Session '" + sid + "' not found"));
                         }));
                 } catch (IllegalArgumentException ex) {
-                    log.warn("Bad sessionId '{}'", sid);
-                    return Mono.error(new IllegalArgumentException("Bad sessionId '" + sid + "'"));
+                    log.warn("Bad sessionUUID '{}'", sid);
+                    return Mono.error(new IllegalArgumentException("Bad sessionUUID '" + sid + "'"));
                 }
             }
 
@@ -154,29 +154,29 @@ public class SessionGameBuyService extends DefaultBuyService {
             .switchIfEmpty(Mono.defer(() -> Mono.error(new IllegalArgumentException("Session '" + sessionUUID + "' not found"))))
             .flatMap(session -> betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
                 .flatMap(used -> {
-                    var idStr = StringUtils.trimToEmpty(gameBuy.getConsumableId());
+                    var idStr = StringUtils.trimToEmpty(gameBuy.getConsumableUUID());
                     if (StringUtils.isBlank(idStr)) {
                         return consumablesService.fillAllConsumables(status, gameBuy.getGameType(), used);
                     }
 
-                    final UUID consumableId;
+                    final UUID consumableUUID;
                     try {
-                        consumableId = UUID.fromString(idStr);
+                        consumableUUID = UUID.fromString(idStr);
                     } catch (Exception e) {
-                        log.error("Invalid consumableId: {}", idStr, e);
-                        return Mono.error(new IllegalArgumentException("Invalid consumableId: " + idStr));
+                        log.error("Invalid consumableUUID: {}", idStr, e);
+                        return Mono.error(new IllegalArgumentException("Invalid consumableUUID: " + idStr));
                     }
 
-                    if (used.stream().anyMatch(c -> consumableId.equals(c.getId()))) {
-                        log.warn("Consumable {} already used in session {}", consumableId, sessionUUID);
-                        return Mono.error(new IllegalStateException("Consumable " + consumableId +
+                    if (used.stream().anyMatch(c -> consumableUUID.equals(c.getId()))) {
+                        log.warn("Consumable {} already used in session {}", consumableUUID, sessionUUID);
+                        return Mono.error(new IllegalStateException("Consumable " + consumableUUID +
                                 " already used in session " + sessionUUID));
                     }
 
-                    return consumablesService.findById(consumableId)
+                    return consumablesService.findById(consumableUUID)
                         .switchIfEmpty(Mono.defer(() -> {
-                            log.error("Consumable {} not found", consumableId);
-                            return Mono.error(new IllegalArgumentException("Consumable " + consumableId + " not found"));
+                            log.error("Consumable {} not found", consumableUUID);
+                            return Mono.error(new IllegalArgumentException("Consumable " + consumableUUID + " not found"));
                         }))
                         .flatMap(entity -> {
                             var updatedUsed = new ArrayList<>(used);

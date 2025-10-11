@@ -49,11 +49,11 @@ public class BonusGameBuy {
     @NotNull(groups = LotteryValid.class)
     private BonusGameBuyData gameData;
     /**
-     * Расходник (ресурс)
+     * Идентификатор расходника (ресурса)
      */
-    private String consumableId;
+    private String consumableUUID;
     /**
      * Идентификатор сессии
      */
-    private String sessionId;
+    private String sessionUUID;
 }

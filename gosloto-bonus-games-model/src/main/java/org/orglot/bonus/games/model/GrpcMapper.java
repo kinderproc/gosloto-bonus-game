@@ -176,10 +176,18 @@ public class GrpcMapper {
         .setGameType(gameBuy.getGameType())
         .setMobile(gameBuy.getMobile())
         .setUserId(gameBuy.getUserId())
-        .setMode(Objects.nonNull(gameBuy.getMode()) ? NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
+        .setMode(Objects.nonNull(gameBuy.getMode()) ?
+            NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
-            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+        .setPrice(Objects.nonNull(gameBuy.getPrice()) ?
+            NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
+            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .setConsumableUUID(Objects.nonNull(gameBuy.getConsumableUUID()) ?
+            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.getDefaultInstance())
+        .setSessionUUID(Objects.nonNull(gameBuy.getSessionUUID()) ?
+            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.getDefaultInstance());
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
     }
