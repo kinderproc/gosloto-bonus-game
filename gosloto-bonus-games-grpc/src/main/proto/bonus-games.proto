@@ -25,6 +25,8 @@ message GameTypeResponseGrpc {
   NullableInteger puzzle = 14;
   NullableString puzzleColor = 15;
   NullableInteger price = 16;
+  NullableString gameText = 17;
+  NullableString gameReplayText = 18;
 }
 
 message AvailableBonusGamesResponse {

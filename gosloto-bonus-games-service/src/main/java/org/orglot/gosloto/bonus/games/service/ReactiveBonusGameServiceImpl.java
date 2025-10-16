@@ -90,6 +90,12 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .setPrice(Objects.isNull(gameConfig.getPrice()) ?
                   NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                   NullableInteger.newBuilder().setValue(gameConfig.getPrice()).build())
+              .setGameText(Objects.isNull(gameConfig.getGameText()) ?
+                  NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableString.newBuilder().setValue(gameConfig.getGameText()).build())
+              .setGameReplayText(Objects.isNull(gameConfig.getGameReplayText()) ?
+                  NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build() :
+                  NullableString.newBuilder().setValue(gameConfig.getGameReplayText()).build())
               .build();
         })
         .doOnError(e -> log.error("Error when get config for bonus game. Error {}", e.getMessage()))
