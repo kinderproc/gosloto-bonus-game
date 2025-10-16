@@ -1,4 +1,4 @@
-package org.orglot.gosloto.bonus.games.service;
+package org.orglot.gosloto.bonus.games.service.game.buy;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -12,6 +12,12 @@ import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.Co
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.mapper.BonusGameBuyExecuteDataMapper;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -32,12 +38,12 @@ import javax.validation.constraints.NotNull;
 @Service
 public class DefaultBuyService {
 
-  private final UserSessionService userSessionService;
+  protected final BonusGameSettingsService bonusGameSettingsService;
+  protected final UserSessionService userSessionService;
   private final LogRepository logRepository;
   private final PurchaseService purchaseService;
   private final RewardService rewardService;
   private final PrizeService prizeService;
-  private final BonusGameSettingsService bonusGameSettingsService;
   private final Map<BonusGameType, BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyMap;
   private final UserPuzzleCollectionService puzzleCollectionService;
 
@@ -67,8 +73,10 @@ public class DefaultBuyService {
           if (StringUtils.isNotBlank(validate)) {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
-          return userSessionService.findByUserIdAndGameTypeAndSessionState(gameBuy.getUserId(),
-                  BonusGameType.valueOf(gameBuy.getGameType()), List.of(SessionState.START, SessionState.IN_PROGRESS))
+          return userSessionService.findByUserIdAndGameTypeAndSessionState(
+                  gameBuy.getUserId(),
+                  BonusGameType.valueOf(gameBuy.getGameType()),
+                  List.of(SessionState.START, SessionState.IN_PROGRESS))
               .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
               .switchIfEmpty(Mono.defer(() -> {
                 if (needConsume) {
@@ -89,20 +97,20 @@ public class DefaultBuyService {
         .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
   }
 
-  private Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
+  protected Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
                                                                     @NotNull Integer price,
                                                                     UUID newUUID) {
-    return consumePoints(gameBuy, price, newUUID)
+    return consumePoints(gameBuy, price, newUUID.toString())
         .flatMap(consumePointsResponse -> createNewSession(consumePointsResponse, gameBuy, price, newUUID))
         .defaultIfEmpty(BonusGameBuyStatus.error(null))
         .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
   }
 
-  private Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Integer price, UUID newUUID) {
+  protected Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Integer price, String newUUID) {
     return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID);
   }
 
-  private Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
+  protected Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
                                                     BonusGameBuy gameBuy,
                                                     Integer price,
                                                     UUID newUUID) {
@@ -171,7 +179,7 @@ public class DefaultBuyService {
     }
   }
 
-  private String validateGameBuy(BonusGameBuy gameBuy) {
+  protected String validateGameBuy(BonusGameBuy gameBuy) {
     if (Objects.isNull(gameBuy.getGameType())) {
       return "game type required";
     }

@@ -36,11 +36,14 @@ public class GameCompleteResult {
      * Дополнительная награда
      */
     private List<Reward> rewards;
-
     /**
      * Данные по билетам при типе lottery
      */
     private List<LotteryTicket> tickets;
+    /**
+     * Расходники (ресурсы)
+     */
+    private List<Consumable> consumables;
 
     public GameCompleteResult(String error) {
         this.error = error;

@@ -55,6 +55,23 @@ message LastSession {
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
   map<int32, int32> scale = 5;
+  repeated ConsumableGrpc consumables = 6;
+}
+
+// Расходный элемент (ресурс)
+message ConsumableGrpc {
+  // Идентификатор
+  string id = 1;
+  // Описание
+  string name = 2;
+  // Стоимость в бонусных баллах
+  int64 price = 3;
+  // Признак доступности
+  bool available = 4;
+  // Количество клеток, заполняемых на шкале прогресса при применении
+  int32 weight = 5;
+  // Ссылка на изображение
+  string iconUrl = 6;
 }
 
 message NullableGameConfig {
@@ -90,7 +107,9 @@ message BonusGameBuyRequest {
   NullableInt price = 5;
   string devicePlatform = 6;
   NullableBonusGameBuyDataRequest gameData = 8;
-  NullableLong pizzleItemId = 9;
+  NullableString consumableUUID = 9;
+  NullableString sessionUUID = 10;
+  NullableLong pizzleItemId = 11;
 }
 
 message NullableBonusGameBuyDataRequest {
@@ -115,6 +134,7 @@ message BonusGameBuyStatusGrpc {
   StatusGrpc status = 1;
   NullableString error = 2;
   NullableString sessionUUID = 3;
+  repeated ConsumableGrpc consumables = 4;
 }
 
 enum StatusGrpc {
@@ -141,6 +161,7 @@ message BonusGamePlayStatusGrpc {
   NullableIntegerList prizes = 3;
   NullableString sessionUUID = 4;
   map<int32, int32> scale = 5;
+  repeated ConsumableGrpc consumables = 6;
 }
 
 message BonusGameCompleteRequest {
@@ -158,6 +179,7 @@ message GameCompleteResultGrpc {
   StatusGrpc status = 3;
   NullableRewardsGrpc rewards = 4;
   NullableTicketsGrpc tickets = 5;
+  repeated ConsumableGrpc consumables = 6;
 }
 
 message NullableTicketsGrpc {

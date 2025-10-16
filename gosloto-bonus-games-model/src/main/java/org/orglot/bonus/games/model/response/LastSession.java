@@ -37,5 +37,9 @@ public class LastSession {
      * Шкала для игры, соответствующая цене (из конфига)
      */
     private Map<Integer, Integer> scale;
+    /**
+     * Список расходников (ресурсов)
+     */
+    private List<Consumable> consumables;
 
 }

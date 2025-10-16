@@ -129,4 +129,15 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .defaultIfEmpty(Boolean.FALSE);
   }
 
+  @Override
+  public Mono<Boolean> updateBet(UUID uuid, @NonNull String bet) {
+    return databaseClient.sql(UserSessionRepositorySql.UPDATE_BET)
+            .bind("uuid", uuid)
+            .bind("bet", bet)
+            .fetch()
+            .rowsUpdated()
+            .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
+            .defaultIfEmpty(Boolean.FALSE);
+  }
+
 }

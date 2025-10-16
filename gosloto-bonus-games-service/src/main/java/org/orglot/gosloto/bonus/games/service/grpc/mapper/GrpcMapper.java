@@ -15,6 +15,7 @@ import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.LotteryTicket;
@@ -31,6 +32,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.ConsumableGrpc;
 import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameConfig;
@@ -93,6 +95,9 @@ public class GrpcMapper {
         }
         if (Objects.nonNull(response.getLastSession())) {
             var lastSession = response.getLastSession();
+            var consumables = lastSession.getConsumables().stream()
+                    .map(GrpcMapper::toConsumableGrpc)
+                    .toList();
             bonusGameConfigOrLastSessionResponse
                     .setLastSession(NullableLastSession.newBuilder()
                             .setValue(LastSession.newBuilder()
@@ -107,6 +112,7 @@ public class GrpcMapper {
                                     .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
                                             NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
                                             NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                                    .addAllConsumables(consumables)
                                     .build())
                             .build());
         }
@@ -174,6 +180,8 @@ public class GrpcMapper {
                 .mobile(request.getMobile())
                 .devicePlatform(request.getDevicePlatform())
                 .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
+                .consumableUUID(request.getConsumableUUID().hasValue() ? request.getConsumableUUID().getValue() : null)
+                .sessionUUID(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
                 .puzzleItemId(request.getPizzleItemId().hasValue() ? request.getPizzleItemId().getValue() : null)
                 .build();
     }
@@ -217,6 +225,19 @@ public class GrpcMapper {
                     .setValue(bonusGameBuyStatus.getError())
                     .build());
         }
+
+        if (Objects.nonNull(bonusGameBuyStatus.getConsumables())) {
+            bonusGameBuyStatusGrpc.addAllConsumables(bonusGameBuyStatus.getConsumables().stream()
+                    .map(c -> ConsumableGrpc.newBuilder()
+                            .setId(c.getId().toString())
+                            .setName(c.getName())
+                            .setPrice(c.getPrice())
+                            .setWeight(c.getWeight())
+                            .setIconUrl(c.getIconUrl())
+                            .setAvailable(c.getAvailable())
+                            .build())
+                    .toList());
+        }
         return bonusGameBuyStatusGrpc.build();
     }
 
@@ -252,7 +273,24 @@ public class GrpcMapper {
             bonusGameBuyStatusGrpc.putAllScale(bonusGamePlayStatus.getScale());
         }
 
+        if (Objects.nonNull(bonusGamePlayStatus.getConsumables())) {
+            bonusGameBuyStatusGrpc.addAllConsumables(bonusGamePlayStatus.getConsumables().stream()
+                    .map(GrpcMapper::toConsumableGrpc)
+                    .toList());
+        }
+
         return bonusGameBuyStatusGrpc.build();
+    }
+
+    private static ConsumableGrpc toConsumableGrpc(Consumable c) {
+        return ConsumableGrpc.newBuilder()
+                .setId(c.getId().toString())
+                .setName(c.getName())
+                .setPrice(c.getPrice())
+                .setAvailable(c.getAvailable())
+                .setWeight(c.getWeight())
+                .setIconUrl(c.getIconUrl())
+                .build();
     }
 
     public static GameCompleteResultGrpc toGameCompleteResultGrpc(GameCompleteResult gameCompleteResult) {
@@ -283,6 +321,9 @@ public class GrpcMapper {
                     .build());
         }
         gameCompleteResultGrpc.setTickets(toNullableTicketsGrpc(gameCompleteResult.getTickets()));
+        gameCompleteResultGrpc.addAllConsumables(gameCompleteResult.getConsumables().stream()
+            .map(GrpcMapper::toConsumableGrpc)
+            .toList());
         return gameCompleteResultGrpc.build();
     }
 

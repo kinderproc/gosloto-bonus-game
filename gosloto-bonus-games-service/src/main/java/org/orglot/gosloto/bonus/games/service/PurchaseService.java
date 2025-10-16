@@ -37,7 +37,7 @@ public class PurchaseService {
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final AppProperties appProperties;
 
-  public Mono<ConsumePointsResponse> consumePoints(String mobile, BonusGameType game, Integer price, UUID uuid) {
+  public Mono<ConsumePointsResponse> consumePoints(String mobile, BonusGameType game, Integer price, String uuid) {
     var now = new Date();
     var consumeRequest = new ConsumePointsRequest();
     consumeRequest.setAccountId(mobile);
@@ -46,7 +46,7 @@ public class PurchaseService {
         .productCode(appProperties.getProductCode())
         .price(Long.valueOf(price) * COEFFICIENT)
         .build()));
-    consumeRequest.setExternalTransactionId(uuid.toString() + CONSUME_POSTFIX);
+    consumeRequest.setExternalTransactionId(uuid + CONSUME_POSTFIX);
     consumeRequest.setDescription(game.name());
     consumeRequest.setAction(ConsumeAction.PAY);
     return bonusServiceClient.consumePointsOperations().consumePoints(consumeRequest)

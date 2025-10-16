@@ -52,4 +52,12 @@ public class BonusGameBuy {
     @Valid
     @NotNull(groups = LotteryValid.class)
     private BonusGameBuyData gameData;
+    /**
+     * Идентификатор расходника (ресурса)
+     */
+    private String consumableUUID;
+    /**
+     * Идентификатор сессии
+     */
+    private String sessionUUID;
 }

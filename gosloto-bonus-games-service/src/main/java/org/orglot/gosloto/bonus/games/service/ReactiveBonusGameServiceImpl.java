@@ -42,6 +42,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   private final ModeGameConfigService modeGameConfigService;
   private final List<BonusGameProcessHandler> bonusGameProcessHandlers;
   private final BonusGameSettingsService bonusGameSettingsService;
+  private final BetJsonParser betJsonParser;
+  private final ConsumablesService consumablesService;
 
   public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
     return Flux.fromIterable(AVAILABLE_GAMES)
@@ -126,22 +128,32 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         .then(buildWithGameConfig(game.name(), userId));
   }
 
-  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession,
-                                                                                  BonusGameType game) {
+  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(
+    UserSession userSession,
+    BonusGameType game
+  ) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
     var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
     var scale = bonusGameSettingsService.getScale(userSession.getGameType(), price);
-    return modeGameConfigService.getGameConfig(game, null)
-        .map(modeTypeGameConfig -> BonusGameConfigOrLastSession.buildWithSessionUUID(
-                userSession.getUuid(),
-                mode,
-                price,
-                scale,
-                userSession.getPrize(),
-                modeTypeGameConfig
-            )
-        );
+    var used = betJsonParser.parseConsumablesOrEmpty(userSession.getBet());
+
+    return Mono.zip(
+      modeGameConfigService.getGameConfig(game, null),
+      consumablesService.getAllConsumables(game.name(), used)
+    ).map(tuple -> {
+        var modeTypeGameConfig = tuple.getT1();
+        var allConsumables = tuple.getT2();
+
+        return BonusGameConfigOrLastSession.buildWithSessionUUID(
+            userSession.getUuid(),
+            mode,
+            price,
+            scale,
+            userSession.getPrize(),
+            modeTypeGameConfig,
+            allConsumables);
+    });
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -216,7 +228,14 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .filter(h -> h.supportedGame(game))
               .findFirst()
               .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-          return handler.completeBonusGame(userSession, isWin, score, avscore, mobile);
+          return handler.completeBonusGame(userSession, isWin, score, avscore, mobile)
+              .flatMap(complete ->
+                  consumablesService.getAllConsumables(userSession.getGameType(), userSession.getBet())
+                  .map(all -> {
+                      complete.setConsumables(all);
+                      return complete;
+                  })
+              );
         })
         .defaultIfEmpty(GameCompleteResult.error("session not found"))
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));

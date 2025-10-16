@@ -74,4 +74,8 @@ public class UserSessionService {
   public Mono<Boolean> endUserSession(UUID uuid) {
     return usersSessionsRepository.updateSessionStateAndCompleteDate(uuid, SessionState.COMPLETED);
   }
+
+  public Mono<Boolean> updateBet(UUID uuid, String bet) {
+    return usersSessionsRepository.updateBet(uuid, bet);
+  }
 }

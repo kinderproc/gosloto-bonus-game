@@ -20,6 +20,7 @@ import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
+import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
 import org.orglot.bonus.games.model.response.GameTypeResponse;
@@ -46,6 +47,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.ConsumableGrpc;
 import org.orglot.gosloto.bonus.games.grpc.DrawInfoGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GameModeResponseGrpc;
@@ -127,6 +129,9 @@ public class GrpcMapper {
             .prizes(response.getLastSession().getValue().getPrizes().hasData() ?
                 toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
             .scale(response.getLastSession().getValue().getScaleMap())
+                .consumables(response.getLastSession().getValue().getConsumablesList().stream()
+                        .map(GrpcMapper::toConsumable)
+                        .toList())
             .build() : null)
         .build();
   }
@@ -172,10 +177,18 @@ public class GrpcMapper {
         .setGameType(gameBuy.getGameType())
         .setMobile(gameBuy.getMobile())
         .setUserId(gameBuy.getUserId())
-        .setMode(Objects.nonNull(gameBuy.getMode()) ? NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
+        .setMode(Objects.nonNull(gameBuy.getMode()) ?
+            NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
+        .setPrice(Objects.nonNull(gameBuy.getPrice()) ?
+            NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .setConsumableUUID(Objects.nonNull(gameBuy.getConsumableUUID()) ?
+            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.getDefaultInstance())
+        .setSessionUUID(Objects.nonNull(gameBuy.getSessionUUID()) ?
+            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.getDefaultInstance())
         .setPizzleItemId(Objects.nonNull(gameBuy.getPuzzleItemId()) ?
             NullableLong.newBuilder().setValue(gameBuy.getPuzzleItemId()).build() :
             NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build());
@@ -196,6 +209,9 @@ public class GrpcMapper {
         .status(PurchaseStatus.valueOf(bonusGameBuyStatusGrpc.getStatus().name()))
         .sessionUUID(bonusGameBuyStatusGrpc.getSessionUUID().hasValue() ?
             UUID.fromString(bonusGameBuyStatusGrpc.getSessionUUID().getValue()) : null)
+        .consumables(bonusGameBuyStatusGrpc.getConsumablesList().stream()
+            .map(GrpcMapper::toConsumable)
+            .toList())
         .build();
   }
 
@@ -223,7 +239,22 @@ public class GrpcMapper {
             UUID.fromString(bonusGamePlayStatusGrpc.getSessionUUID().getValue()) : null)
         .scale(bonusGamePlayStatusGrpc.getScaleMap())
         .status(PlayStatusResponse.valueOf(bonusGamePlayStatusGrpc.getStatus().name()))
+        .consumables(bonusGamePlayStatusGrpc.getConsumablesList().stream()
+                .map(GrpcMapper::toConsumable)
+                .toList())
         .build();
+  }
+
+  private static Consumable toConsumable(ConsumableGrpc c) {
+
+    return Consumable.builder()
+            .id(UUID.fromString(c.getId()))
+            .name(c.getName())
+            .price(c.getPrice())
+            .available(c.getAvailable())
+            .weight(c.getWeight())
+            .iconUrl(c.getIconUrl())
+            .build();
   }
 
   public static List<BonusGameCollection> toBonusGameCollectionList(GetUserCollectionResponse response) {
@@ -279,6 +310,9 @@ public class GrpcMapper {
         .rewards(completeResultGrpc.getRewards().hasRewards() ?
             toRewardList(completeResultGrpc.getRewards().getRewards().getRewardList()) : null)
         .status(PlayStatusResponse.valueOf(completeResultGrpc.getStatus().name()))
+        .consumables(completeResultGrpc.getConsumablesList().stream()
+            .map(GrpcMapper::toConsumable)
+            .toList())
         .error(completeResultGrpc.getError().hasValue() ? completeResultGrpc.getError().getValue() : null)
         .tickets(toLotteryTicketList(completeResultGrpc.getTickets()))
         .build();

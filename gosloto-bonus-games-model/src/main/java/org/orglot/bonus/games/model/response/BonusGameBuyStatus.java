@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,6 +28,10 @@ public class BonusGameBuyStatus {
      * Идентификатор сессии
      */
     private UUID sessionUUID;
+    /**
+     * Расходники (ресурсы)
+     */
+    private List<Consumable> consumables;
 
     public BonusGameBuyStatus(String error) {
         this.status = PurchaseStatus.ERROR;
@@ -40,6 +45,12 @@ public class BonusGameBuyStatus {
     public BonusGameBuyStatus(PurchaseStatus status, UUID sessionUUID) {
         this.status = status;
         this.sessionUUID = sessionUUID;
+    }
+
+    public BonusGameBuyStatus(PurchaseStatus status, UUID sessionUUID, List<Consumable> consumables) {
+        this.status = status;
+        this.sessionUUID = sessionUUID;
+        this.consumables = consumables;
     }
 
     public static BonusGameBuyStatus empty() {

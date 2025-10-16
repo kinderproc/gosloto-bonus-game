@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.repo.impl.rowmapper;
 
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
-import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 
@@ -14,7 +13,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
-@Slf4j
 public class UserSessionRowMapper {
 
     public static final BiFunction<Row, RowMetadata, UserSession> MAPPING_FUNCTION = (row, rowMetaData) -> UserSession.builder()

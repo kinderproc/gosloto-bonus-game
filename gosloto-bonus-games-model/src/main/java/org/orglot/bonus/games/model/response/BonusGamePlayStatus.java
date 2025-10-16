@@ -37,6 +37,10 @@ public class BonusGamePlayStatus {
      * Выигрышные позиции
      */
     private Map<Integer, Integer> scale;
+    /**
+     * Расходники (ресурсы)
+     */
+    private List<Consumable> consumables;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;
