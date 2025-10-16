@@ -28,11 +28,13 @@ public class PuzzleCacheConfig {
     public RedisProperties puzzleRedisProperties(@Autowired Environment env) {
         var host = env.getProperty("gosloto.redis.host", "10.229.7.42");
         var port = env.getProperty("gosloto.redis.port", Integer.class, 6379);
+        var db = env.getProperty("gosloto.redis.db", Integer.class, 7);
         var commandTimeout = env.getProperty("gosloto.redis.commandTimeout", Duration.class, Duration.ofMillis(100));
 
         var redisProperties = new RedisProperties();
         redisProperties.setHost(host);
         redisProperties.setPort(port);
+        redisProperties.setDatabase(db);
         redisProperties.setCommandTimeout(commandTimeout);
         return redisProperties;
     }
