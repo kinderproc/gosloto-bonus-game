@@ -74,6 +74,7 @@ message GameModeResponseGrpc {
   int32 priceSegment = 2;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 3;
   NullableString description = 4;
+  RewardGrpc puzzleReward = 5;
 }
 
 message PriceAndScaleOfModeGrpc {
@@ -89,6 +90,7 @@ message BonusGameBuyRequest {
   NullableInt price = 5;
   string devicePlatform = 6;
   NullableBonusGameBuyDataRequest gameData = 8;
+  NullableLong pizzleItemId = 9;
 }
 
 message NullableBonusGameBuyDataRequest {

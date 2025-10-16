@@ -22,7 +22,7 @@ import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
-import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,12 +38,12 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@SpringBootTest(classes = {PuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class,
+@SpringBootTest(classes = {UserPuzzleCollectionService.class, ReactiveBonusGameServiceImpl.class,
     UserSessionService.class, PurchaseService.class, PrizeService.class, ModeGameConfigService.class, BonusGameSettingsService.class,
     RefreshBeanConfiguration.RandomConfigsBean.class, PromoWalletGrpcClient.class})
 public class BonusGameConfigOrLastSessionCollectionServiceTest {
     @Autowired
-    PuzzleCollectionService puzzleCollectionService;
+    UserPuzzleCollectionService puzzleCollectionService;
     @Autowired
     ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     @Autowired

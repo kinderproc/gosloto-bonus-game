@@ -34,11 +34,15 @@ public class Mode {
     /**
      * Идентификатор конфига для расчета приза
      */
-    private List<Integer> randomPrizeIds;
+    private List<Long> randomPrizeIds;
     /**
      * Идентификаторы конфиг для расчета наград (сколько идентификаторов - столько расчетов)
      */
-    private List<Integer> randomRewardIds;
+    private List<Long> randomRewardIds;
+    /**
+     * Идентификатор конфига для расчета награды в виде пазла
+     */
+    private Long puzzleRewardId;
     /**
      * Русскоязычное описание режима
      */

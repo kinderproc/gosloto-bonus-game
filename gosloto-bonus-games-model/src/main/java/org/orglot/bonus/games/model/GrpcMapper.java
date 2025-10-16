@@ -149,6 +149,7 @@ public class GrpcMapper {
     return modes.stream()
         .map(mode -> GameModeResponse.builder()
             .modeNumber(mode.getModeNumber())
+            .puzzleReward(toReward(mode.getPuzzleReward()))
             .priceSegment(mode.getPriceSegment())
             .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
             .description(mode.getDescription().hasValue() ? mode.getDescription().getValue() : null)
@@ -174,7 +175,10 @@ public class GrpcMapper {
         .setMode(Objects.nonNull(gameBuy.getMode()) ? NullableInt.newBuilder().setValue(gameBuy.getMode()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
         .setPrice(Objects.nonNull(gameBuy.getPrice()) ? NullableInt.newBuilder().setValue(gameBuy.getPrice()).build() :
-            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .setPizzleItemId(Objects.nonNull(gameBuy.getPuzzleItemId()) ?
+            NullableLong.newBuilder().setValue(gameBuy.getPuzzleItemId()).build() :
+            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build());
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
     }
@@ -401,6 +405,9 @@ public class GrpcMapper {
   }
 
   public Reward toReward(RewardGrpc rg) {
+    if (Objects.equals(rg, RewardGrpc.getDefaultInstance())) {
+      return null;
+    }
     return Reward.builder()
         .id(rg.getId().hasValue() ? rg.getId().getValue() : null)
         .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)

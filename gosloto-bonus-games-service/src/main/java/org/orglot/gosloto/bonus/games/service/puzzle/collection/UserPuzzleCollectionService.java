@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class PuzzleCollectionService {
+public class UserPuzzleCollectionService {
   private static final String REFILL_DESCRIPTION = "collection_assemble";
   private final PurchaseService purchaseService;
   private final TransactionalOperator transactionalOperator;
@@ -34,6 +34,22 @@ public class PuzzleCollectionService {
   private final PuzzleItemService puzzleItemService;
   private final UserPuzzleService userPuzzleService;
   private final UserPuzzleItemService userPuzzleItemService;
+
+  public Mono<Boolean> givePuzzleItemToUser(Long puzzleItemId, Long userId) {
+    if (puzzleItemId == null || userId == null) {
+      return Mono.error(new IllegalArgumentException(String.format("PuzzleItem or userId null, %s %s: ", puzzleItemId, userId)));
+    }
+    return puzzleItemService.getItemByPuzzleItemId(puzzleItemId)
+        .switchIfEmpty(Mono.error(new IllegalArgumentException("PuzzleItem not found: " + puzzleItemId)))
+        .flatMap(puzzleItem ->
+            givePuzzleItemToUserWithPuzzleId(puzzleItemId, puzzleItem.getPuzzleId(), userId)
+        );
+  }
+
+  public Mono<Boolean> givePuzzleItemToUserWithPuzzleId(Long puzzleItemId, Long puzzleId, Long userId) {
+    return userPuzzleItemService.saveUserPuzzleItem(userId, puzzleId, puzzleItemId)
+        .flatMap(result -> checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, puzzleId));
+  }
 
   public Mono<List<BonusGameCollection>> getUserCollection(Long userId, String rarityType) {
     return puzzleItemService.findAllEnrichUser(userId, rarityType)
@@ -80,7 +96,9 @@ public class PuzzleCollectionService {
   public Mono<Integer> collectAndRefillBonusTransactional(Long userId, Long puzzleId, String mobile) {
     return transactionalOperator.execute(tx -> collectAndRefillBonus(userId, puzzleId, mobile))
         .single()
-        .doOnError(error -> log.error("Error when collectAndRefillBonus: userId {}, puzzleId {}, error {}", userId, puzzleId, error));
+        .doOnError(error ->
+            log.error("Error when collectAndRefillBonus: userId {}, puzzleId {}, error {}", userId, puzzleId, error)
+        );
   }
 
   public Mono<Boolean> checkCollectedPuzzleItemsAndCreateUserPuzzleCollectedIfNeeded(Long userId, Long puzzleId) {

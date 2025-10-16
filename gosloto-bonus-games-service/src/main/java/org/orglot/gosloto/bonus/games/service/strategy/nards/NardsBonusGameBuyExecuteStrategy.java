@@ -22,7 +22,6 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -39,7 +38,7 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
-    List<Integer> rewardsIds = data.getRewardsIds();
+    var rewardsIds = data.getRewardsIds();
     log.info("Start execute calulate NARDS game data for rewards: {}", rewardsIds);
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> Flux.fromIterable(rewardsIds)
@@ -51,8 +50,6 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
                 )
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for NARDS")))
                 .mapNotNull(Reward::getId)
-                .filter(id -> Integer.MAX_VALUE >= id)
-                .map(Long::intValue)
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward id must not be null or long for NARDS")))
                 .flatMap(rewardService::getRandomRewardByRandomId)
                 .zipWith(Mono.just(firstReward.getPrizeSubType()))

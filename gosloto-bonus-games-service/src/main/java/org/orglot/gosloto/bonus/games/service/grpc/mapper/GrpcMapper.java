@@ -121,13 +121,14 @@ public class GrpcMapper {
         ).build();
     }
 
-    public static List<Integer> toIntegerList(NullableIntegerList integerList) {
+    public static List<Long> toLongList(NullableIntegerList integerList) {
         if (!integerList.hasData()) {
             return Collections.emptyList();
         }
         return integerList.getData().getDataList().stream()
             .map(nullableInteger -> nullableInteger.hasValue() ? nullableInteger.getValue() : null)
             .filter(Objects::nonNull)
+            .map(Integer::longValue)
             .collect(Collectors.toList());
     }
 
@@ -145,6 +146,7 @@ public class GrpcMapper {
                 .map(mode -> GameModeResponseGrpc.newBuilder()
                         .addAllPriceAndScale(toPriceAndScaleOfModeGrpcList(mode.getPriceAndScale()))
                         .setModeNumber(mode.getModeNumber())
+                        .setPuzzleReward(toRewardGrpc(mode.getPuzzleReward()))
                         .setPriceSegment(mode.getPriceSegment() != null ? mode.getPriceSegment() : 0)
                         .setDescription(StringUtils.isBlank(mode.getDescription()) ?
                                 NullableString.getDefaultInstance() :
@@ -172,6 +174,7 @@ public class GrpcMapper {
                 .mobile(request.getMobile())
                 .devicePlatform(request.getDevicePlatform())
                 .gameData(gameData.hasValue() ? toBonusGameBuyData(gameData.getValue()) : null)
+                .puzzleItemId(request.getPizzleItemId().hasValue() ? request.getPizzleItemId().getValue() : null)
                 .build();
     }
 
@@ -419,6 +422,9 @@ public class GrpcMapper {
     }
 
     public static RewardGrpc toRewardGrpc(Reward reward) {
+      if (Objects.isNull(reward)) {
+        return RewardGrpc.getDefaultInstance();
+      }
         var r = RewardGrpc.newBuilder();
         if (Objects.nonNull(reward.getId())) {
             r.setId(NullableLong.newBuilder().setValue(reward.getId()).build());

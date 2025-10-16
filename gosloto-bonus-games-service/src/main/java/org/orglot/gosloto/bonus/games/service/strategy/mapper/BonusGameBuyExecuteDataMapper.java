@@ -28,7 +28,7 @@ public interface BonusGameBuyExecuteDataMapper {
                                                     String sapTransactionId,
                                                     String platform,
                                                     String os,
-                                                    List<Integer> rewardsIds,
+                                                    List<Long> rewardsIds,
                                                     Integer price);
 
   @Mapping(target = "modePrice", source = "price")
