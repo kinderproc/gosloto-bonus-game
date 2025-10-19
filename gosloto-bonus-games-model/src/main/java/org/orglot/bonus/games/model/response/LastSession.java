@@ -41,10 +41,10 @@ public class LastSession {
     /**
      * Данные билета
      */
-    private LotteryTicketData data;
+    private List<LotteryTicketData> data;
 
     /**
      * Информация по розыгрышу
      */
-    private LotteryDrawInfo drawInfo;
+    private List<LotteryDrawInfo> drawInfo;
 }

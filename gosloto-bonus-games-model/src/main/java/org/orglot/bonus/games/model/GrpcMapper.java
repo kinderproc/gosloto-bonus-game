@@ -127,10 +127,12 @@ public class GrpcMapper {
             .prizes(response.getLastSession().getValue().getPrizes().hasData() ?
                 toIntegerList(response.getLastSession().getValue().getPrizes().getData()) : null)
             .scale(response.getLastSession().getValue().getScaleMap())
-            .data(response.getLastSession().getValue().hasData() ?
-                toLotteryTicketData(response.getLastSession().getValue().getData()) : null)
-            .drawInfo(response.getLastSession().getValue().hasDrawInfo() ?
-                toLotteryDrawInfo(response.getLastSession().getValue().getDrawInfo()) : null)
+            .data(response.getLastSession().getValue().getDataList().stream()
+                .map(GrpcMapper::toLotteryTicketData)
+                .collect(Collectors.toList()))
+            .drawInfo(response.getLastSession().getValue().getDrawInfoList().stream()
+                .map(GrpcMapper::toLotteryDrawInfo)
+                .collect(Collectors.toList()))
             .build() : null)
         .build();
   }

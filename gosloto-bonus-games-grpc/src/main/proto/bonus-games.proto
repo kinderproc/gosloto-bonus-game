@@ -55,8 +55,8 @@ message LastSession {
   NullableInt price = 3;
   NullableIntegerList prizes = 4;
   map<int32, int32> scale = 5;
-  TicketDataGrpc data = 6;
-  DrawInfoGrpc drawInfo = 7;
+  repeated TicketDataGrpc data = 6;
+  repeated DrawInfoGrpc drawInfo = 7;
 }
 
 message NullableGameConfig {

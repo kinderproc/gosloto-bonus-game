@@ -23,12 +23,14 @@ import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -147,18 +149,13 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .scale(scale)
               .prizes(userSession.getPrize())
               .build();
+          enrichLastSessionWithTicketData(userSession, lastSession);
           return BonusGameConfigOrLastSession.builder()
               .sessionUUID(userSession.getUuid())
               .lastSession(lastSession)
               .gameConfig(modeTypeGameConfig)
               .build();
-        })
-        .flatMap(result -> enrichLastSessionWithTicketData(userSession, result.getLastSession())
-            .map(enrichedLastSession -> {
-              result.setLastSession(enrichedLastSession);
-              return result;
-            })
-        );
+        });
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -258,23 +255,31 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         .isBefore(LocalDateTime.now());
   }
 
-  private Mono<LastSession> enrichLastSessionWithTicketData(UserSession userSession, LastSession lastSession) {
+  private void enrichLastSessionWithTicketData(UserSession userSession, LastSession lastSession) {
     if (userSession.getBet() == null || userSession.getBet().isEmpty()) {
-      return Mono.just(lastSession);
+      return;
     }
-    return Mono.fromCallable(() -> {
+    try {
       var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-      var multiplier = (Integer) bet.get("multiplier");
+      Integer multiplier = (Integer) bet.get("multiplier");
       var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
-      if (coupons != null) {
-        var firstCoupon = coupons.get(0);
-        LotteryTicketData ticketData = LotteryMapper.MAPPER.toLotteryTicketData(firstCoupon, multiplier);
-        lastSession.setData(ticketData);
-        LotteryDrawInfo drawInfo = LotteryMapper.MAPPER.toLotteryDrawInfo(firstCoupon.getDrawInfo());
-        lastSession.setDrawInfo(drawInfo);
+      if (coupons != null && !coupons.isEmpty()) {
+        List<LotteryTicketData> dataList = new ArrayList<>();
+        List<LotteryDrawInfo> drawInfoList = new ArrayList<>();
+        for (BetCoupon coupon : coupons) {
+          LotteryTicketData ticketData = LotteryMapper.MAPPER.toLotteryTicketData(coupon, multiplier);
+          dataList.add(ticketData);
+          if (coupon.getDrawInfo() != null) {
+            LotteryDrawInfo drawInfo = LotteryMapper.MAPPER.toLotteryDrawInfo(coupon.getDrawInfo());
+            drawInfoList.add(drawInfo);
+          }
+        }
+        lastSession.setData(dataList);
+        lastSession.setDrawInfo(drawInfoList);
       }
-      return lastSession;
-    });
+    } catch (Exception e) {
+      log.debug("Could not enrich LastSession with ticket data: {}", e.getMessage());
+    }
   }
 
 }

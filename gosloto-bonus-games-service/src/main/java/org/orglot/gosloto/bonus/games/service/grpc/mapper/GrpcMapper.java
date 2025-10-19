@@ -95,26 +95,31 @@ public class GrpcMapper {
         }
         if (Objects.nonNull(response.getLastSession())) {
             var lastSession = response.getLastSession();
-            bonusGameConfigOrLastSessionResponse
-                    .setLastSession(NullableLastSession.newBuilder()
-                            .setValue(LastSession.newBuilder()
-                                    .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
-                                    .setSessionUUID(lastSession.getSessionUUID().toString())
-                                    .setModeNumber(Objects.nonNull(lastSession.getModeNumber()) ?
-                                            NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build() :
-                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrice(Objects.nonNull(lastSession.getPrice()) ?
-                                            NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
-                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
-                                            NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
-                                            NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setData(Objects.nonNull(lastSession.getData()) ?
-                                            toTicketDataGrpc(lastSession.getData()) : TicketDataGrpc.getDefaultInstance())
-                                    .setDrawInfo(Objects.nonNull(lastSession.getDrawInfo()) ?
-                                            toDrawInfoGrpc(lastSession.getDrawInfo()) : DrawInfoGrpc.getDefaultInstance())
-                                    .build())
-                            .build());
+            var lastSessionGrpc = LastSession.newBuilder()
+                .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
+                .setSessionUUID(lastSession.getSessionUUID().toString())
+                .setModeNumber(Objects.nonNull(lastSession.getModeNumber()) ?
+                    NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build() :
+                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setPrice(Objects.nonNull(lastSession.getPrice()) ?
+                    NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
+                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
+                    NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
+                    NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build());
+            if (lastSession.getData() != null) {
+                for (LotteryTicketData data : lastSession.getData()) {
+                    lastSessionGrpc.addData(toTicketDataGrpc(data));
+                }
+            }
+            if (lastSession.getDrawInfo() != null) {
+                for (LotteryDrawInfo drawInfo : lastSession.getDrawInfo()) {
+                    lastSessionGrpc.addDrawInfo(toDrawInfoGrpc(drawInfo));
+                }
+            }
+            bonusGameConfigOrLastSessionResponse.setLastSession(
+                NullableLastSession.newBuilder().setValue(lastSessionGrpc.build()).build()
+            );
         }
         return bonusGameConfigOrLastSessionResponse.build();
     }
