@@ -1,0 +1,73 @@
+package org.orglot.gosloto.bonus.games.service.strategy.ruslotto.enums;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+@Getter
+public enum RuslottoTypes {
+
+  MOVE_30(30),
+  MOVE_31(31),
+  MOVE_32(32),
+  MOVE_33(33),
+  MOVE_34(34),
+  MOVE_35(35),
+  MOVE_36(36),
+  MOVE_37(37),
+  MOVE_38(38),
+  MOVE_39(39),
+  MOVE_40(40),
+  MOVE_41(41),
+  MOVE_42(42),
+  MOVE_43(43),
+  MOVE_44(44),
+  MOVE_45(45),
+  MOVE_46(46),
+  MOVE_47(47),
+  MOVE_48(48),
+  MOVE_49(49),
+  MOVE_50(50),
+  MOVE_51(51),
+  MOVE_52(52),
+  MOVE_53(53),
+  MOVE_54(54),
+  MOVE_55(55),
+  MOVE_56(56),
+  MOVE_57(57),
+  MOVE_58(58),
+  MOVE_59(59),
+  MOVE_60(60),
+  MOVE_61(61),
+  MOVE_62(62),
+  MOVE_63(63),
+  MOVE_64(64),
+  MOVE_65(65),
+  MOVE_66(66),
+  MOVE_67(67),
+  MOVE_68(68),
+  MOVE_69(69),
+  MOVE_70(70),
+  MOVE_71(71),
+  MOVE_72(72),
+  MOVE_73(73),
+  MOVE_74(74),
+  MOVE_75(75),
+  MOVE_76(76),
+  MOVE_77(77),
+  MOVE_78(78),
+  MOVE_79(79),
+  MOVE_80(80),
+  MOVE_81(81),
+  MOVE_82(82),
+  MOVE_83(83),
+  MOVE_84(84),
+  MOVE_85(85),
+  MOVE_86(86),
+  MOVE_87(87),
+  MOVE_88(88),
+  MOVE_89(89),
+  WITHOUT_WIN(0);
+
+  private final int numberInCombination;
+}
