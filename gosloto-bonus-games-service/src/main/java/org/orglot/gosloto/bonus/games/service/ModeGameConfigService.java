@@ -34,7 +34,7 @@ public class ModeGameConfigService {
     return Mono.just(bonusGameSettingsService.getModes(game))
         .flatMapMany(Flux::fromIterable)
         .filter(Mode::isVisible)
-        .flatMap(mode -> Objects.isNull(userId) ? buildGameModeResponse(mode, game) :
+        .flatMap(mode -> Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardId()) ? buildGameModeResponse(mode, game) :
             buildGameModeResponseWithRandomPuzzleItems(mode, game, userId))
         .collectList()
         .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
