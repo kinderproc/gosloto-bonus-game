@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import static org.orglot.gosloto.bonus.games.service.game.process.impl.LotteryGameProcessService.BET_COUPONS_TYPE_REF;
 
