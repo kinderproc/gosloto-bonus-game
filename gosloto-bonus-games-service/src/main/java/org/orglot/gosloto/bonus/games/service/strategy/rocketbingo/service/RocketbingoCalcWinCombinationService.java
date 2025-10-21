@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +44,35 @@ public class RocketbingoCalcWinCombinationService implements LotteryGameCalculat
         .setPrize(totalPrize);
 
     return Mono.just(result);
+  }
+
+  /**
+   * Метод для генерации одной выигрышной комбинации для нескольких бонусных лотерейных билетов
+   */
+  @Override
+  public Mono<List<RocketbingoWinCalculateResult>> calculateCombined(List<RocketbingoWinCombinationCalculateData> dataList) {
+    List<List<Integer>> playerCombinations = dataList.stream()
+        .map(RocketbingoWinCombinationCalculateData::getPlayed)
+        .toList();
+    List<RocketbingoTypes> types = dataList.stream()
+        .map(data -> RocketbingoTypes.valueOf(data.getPrizeSubType().name()))
+        .toList();
+    List<Integer> calculateCombined = combinationProcessor.calculateCombined(playerCombinations, types);
+    List<RocketbingoWinCalculateResult> results = new ArrayList<>();
+    for (RocketbingoWinCombinationCalculateData data : dataList) {
+      var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
+      boolean isWin = type != RocketbingoTypes.WITHOUT;
+      int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
+      int totalPrize = Optional.ofNullable(data.getMultiplier())
+          .map(m -> combPrize * m)
+          .orElse(combPrize);
+      var result = new RocketbingoWinCalculateResult()
+          .setWinCombination(calculateCombined)
+          .setPrize(totalPrize);
+      results.add(result);
+    }
+
+    return Mono.just(results);
   }
 
   @Override
