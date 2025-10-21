@@ -24,21 +24,21 @@ public class UserPuzzleItemService {
   private final PuzzleItemService puzzleItemService;
   private final Random random = new SecureRandom();
 
-  public Mono<Integer> saveUserPuzzleItem(Long userId, Long puzzleId, Long puzzleItemId) {
+  public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
     return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
         .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId, puzzleId).then(Mono.just(result)))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle item %s %s %s", userId, puzzleId, puzzleItemId))));
   }
 
-  protected Mono<Integer> deleteUserPuzzleItems(Long userId, Long puzzleId) {
+  protected Mono<Integer> deleteUserPuzzleItems(long userId, long puzzleId) {
     return usersPuzzleItemRepository.deleteAllByPuzzleIdAndUserId(puzzleId, userId)
         .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId, puzzleId).then(Mono.just(result)))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when deleteUserPuzzleItems %s, %s", puzzleId, userId))));
   }
 
-  protected Mono<Boolean> isCollectedUserPuzzle(Long userId, Long puzzleId) {
+  protected Mono<Boolean> isCollectedUserPuzzle(long userId, long puzzleId) {
     return Mono.zip(
         getUserPuzzleItemsCount(userId, puzzleId),
         puzzleItemService.getCountByPuzzleId(puzzleId))
@@ -49,7 +49,7 @@ public class UserPuzzleItemService {
             Mono.error(new RuntimeException(String.format("Error when check collected user puzzle (empty) %s %s", userId, puzzleId))));
   }
 
-  private Mono<Integer> getUserPuzzleItemsCount(Long userId, Long puzzleId) {
+  private Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
     return userPuzzleItemCacheService.getUserPuzzleItemsCount(userId, puzzleId)
         .switchIfEmpty(loadFromDbAndCache(userId, puzzleId))
         .onErrorResume(e -> {
@@ -59,7 +59,7 @@ public class UserPuzzleItemService {
         .switchIfEmpty(Mono.just(0));
   }
 
-  private Mono<Integer> loadFromDbAndCache(Long userId, Long puzzleId) {
+  private Mono<Integer> loadFromDbAndCache(long userId, long puzzleId) {
     return usersPuzzleItemRepository.getUserPuzzleItems(userId, puzzleId)
         .map(UserPuzzleItem::getPuzzleItemId)
         .collectList()
@@ -84,7 +84,7 @@ public class UserPuzzleItemService {
    * @param rarity   редкость пазла (строка)
    * @return элемент пазла или empty
    */
-  public Mono<PuzzleItem> getRandomNotUsed(Long userId, Long rarity) {
+  public Mono<PuzzleItem> getRandomNotUsed(long userId, Long rarity) {
     return puzzleItemService.getAllPuzzleItemsFromCache()
         .filter(item -> Objects.isNull(rarity) || rarity.equals(item.getRarityId()))
         .collectList()
@@ -122,7 +122,7 @@ public class UserPuzzleItemService {
   /**
    * Получает список ID пазлов пользователя с fallback загрузкой из БД
    */
-  private Mono<List<Long>> getUserPuzzleItems(Long userId) {
+  private Mono<List<Long>> getUserPuzzleItems(long userId) {
     return userPuzzleItemCacheService.getUserPuzzleItemIds(userId)
         .collectList()
         .flatMap(cachedItems -> {
@@ -141,7 +141,7 @@ public class UserPuzzleItemService {
   /**
    * Загружает все пользовательские элементы пазлов из БД и кэширует их по puzzleId
    */
-  private Mono<List<Long>> loadAllUserPuzzleItemsFromDbAndCache(Long userId) {
+  private Mono<List<Long>> loadAllUserPuzzleItemsFromDbAndCache(long userId) {
     return usersPuzzleItemRepository.getAllUserPuzzleItems(userId)
         .groupBy(UserPuzzleItem::getPuzzleId)
         .flatMap(group -> 

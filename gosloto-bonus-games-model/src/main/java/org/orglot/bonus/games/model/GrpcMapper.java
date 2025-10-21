@@ -539,7 +539,7 @@ public class GrpcMapper {
     return b.build();
   }
 
-  public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(Long puzzleId, PuzzleRequest r) {
+  public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(long puzzleId, PuzzleRequest r) {
     return UpdatePuzzleRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId)
         .setPayload(toPuzzleRequestGrpc(r))
@@ -564,7 +564,7 @@ public class GrpcMapper {
         .build();
   }
 
-  public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+  public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(long puzzleId, List<PuzzleItemRequest> items) {
     SavePuzzleItemsRequestGrpc.Builder b = SavePuzzleItemsRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId);
 
@@ -578,7 +578,7 @@ public class GrpcMapper {
     return b.build();
   }
 
-  public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+  public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(long puzzleId, List<PuzzleItemRequest> items) {
     UpdatePuzzleItemsRequestGrpc.Builder b = UpdatePuzzleItemsRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId);
 

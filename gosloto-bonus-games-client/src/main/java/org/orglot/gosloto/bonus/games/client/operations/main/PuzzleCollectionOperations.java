@@ -39,5 +39,5 @@ public interface PuzzleCollectionOperations {
    * @param count количество пазлов
    * @return начисленный набор пазлов
    */
-  Flux<PuzzleModel> randomPuzzles(long userId, Long puzzleId, int count);
+  Flux<PuzzleModel> randomPuzzles(long userId, long puzzleId, int count);
 }

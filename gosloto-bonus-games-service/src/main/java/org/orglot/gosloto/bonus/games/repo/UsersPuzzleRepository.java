@@ -12,9 +12,9 @@ public interface UsersPuzzleRepository {
 
   Mono<Integer> saveOrUpdateCollectedTrue(@NonNull UserPuzzle userPuzzle);
 
-  Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId);
+  Mono<UserPuzzle> findByUserIdAndPuzzleId(long userId, long puzzleId);
 
-  Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId);
+  Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(long userId, long puzzleId);
 
-  Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(Long userId);
+  Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(long userId);
 }

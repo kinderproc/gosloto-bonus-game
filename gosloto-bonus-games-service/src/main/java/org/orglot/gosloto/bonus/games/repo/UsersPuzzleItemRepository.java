@@ -6,11 +6,11 @@ import reactor.core.publisher.Mono;
 
 public interface UsersPuzzleItemRepository {
 
-  Mono<Integer> save(Long puzzleItemId, Long puzzleId, Long userId);
+  Mono<Integer> save(long puzzleItemId, long puzzleId, long userId);
 
-  Mono<Integer> deleteAllByPuzzleIdAndUserId(Long puzzleId, Long userId);
+  Mono<Integer> deleteAllByPuzzleIdAndUserId(long puzzleId, long userId);
 
-  Flux<UserPuzzleItem> getUserPuzzleItems(Long userId, Long puzzleId);
+  Flux<UserPuzzleItem> getUserPuzzleItems(long userId, long puzzleId);
 
-  Flux<UserPuzzleItem> getAllUserPuzzleItems(Long userId);
+  Flux<UserPuzzleItem> getAllUserPuzzleItems(long userId);
 }

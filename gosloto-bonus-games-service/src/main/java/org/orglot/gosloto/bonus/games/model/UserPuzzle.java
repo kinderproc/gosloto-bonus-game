@@ -40,7 +40,7 @@ public class UserPuzzle {
    */
   private Instant exchangeDate;
 
-  public static UserPuzzle buildCollectedUserPuzzle(Long userId, Long puzzleId) {
+  public static UserPuzzle buildCollectedUserPuzzle(long userId, long puzzleId) {
     return UserPuzzle.builder()
         .userId(userId)
         .puzzleId(puzzleId)
@@ -49,7 +49,7 @@ public class UserPuzzle {
         .build();
   }
 
-  public static UserPuzzle buildUserPuzzle(Long userId, Long puzzleId, boolean isCollected, int collectedCount, Instant exchangeDate) {
+  public static UserPuzzle buildUserPuzzle(long userId, long puzzleId, boolean isCollected, int collectedCount, Instant exchangeDate) {
     return UserPuzzle.builder()
         .userId(userId)
         .puzzleId(puzzleId)

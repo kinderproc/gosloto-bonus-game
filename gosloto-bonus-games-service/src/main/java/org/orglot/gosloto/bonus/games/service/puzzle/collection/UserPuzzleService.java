@@ -17,14 +17,14 @@ import java.time.Instant;
 public class UserPuzzleService {
   private final UsersPuzzleRepository usersPuzzleRepository;
 
-  protected Flux<UserPuzzleWithCollectedCount> findCollectedPuzzlesAtLeastOnceByUserId(Long userId) {
+  protected Flux<UserPuzzleWithCollectedCount> findCollectedPuzzlesAtLeastOnceByUserId(long userId) {
     return usersPuzzleRepository.findCollectedAtLeastOnceByUserId(userId)
         .onErrorResume(e ->
             Mono.error(new RuntimeException(
                 String.format("Error when findCollectedPuzzlesAtLeastOnceByUserId %s %s", userId, e.getMessage()))));
   }
 
-  protected Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+  protected Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(long userId, long puzzleId) {
     return usersPuzzleRepository.updateCollectedStatusFalseAndIncrementCollectedCount(userId, puzzleId)
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when update collected user puzzle %s %s", userId, puzzleId))))
@@ -33,19 +33,19 @@ public class UserPuzzleService {
         ));
   }
 
-  protected Mono<Integer> saveOrUpdateUserPuzzleCollectedStatusTrue(Long userId, Long puzzleId) {
+  protected Mono<Integer> saveOrUpdateUserPuzzleCollectedStatusTrue(long userId, long puzzleId) {
     return usersPuzzleRepository.saveOrUpdateCollectedTrue(UserPuzzle.buildCollectedUserPuzzle(userId, puzzleId))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save collected user puzzle %s %s", userId, puzzleId))));
   }
 
-  protected Mono<Integer> saveUserPuzzle(Long userId, Long puzzleId, Instant exchangeDate) {
+  protected Mono<Integer> saveUserPuzzle(long userId, long puzzleId, Instant exchangeDate) {
     return usersPuzzleRepository.save(UserPuzzle.buildUserPuzzle(userId, puzzleId, Boolean.FALSE, 1, exchangeDate))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle %s %s", userId, puzzleId))));
   }
 
-  protected Mono<UserPuzzle> findUserPuzzle(Long userId, Long puzzleId) {
+  protected Mono<UserPuzzle> findUserPuzzle(long userId, long puzzleId) {
     return usersPuzzleRepository.findByUserIdAndPuzzleId(userId, puzzleId)
         .onErrorResume(e ->
             Mono.error(new RuntimeException(

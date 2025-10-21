@@ -31,13 +31,13 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
   @Override
   public Mono<Void> saveUserPuzzleItemIds(List<Long> puzzleItemIds, long userId, long puzzleId) {
-    String key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
-    
     if (puzzleItemIds.isEmpty()) {
       return Mono.empty();
     }
 
-    String[] values = puzzleItemIds.stream()
+    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+
+    var values = puzzleItemIds.stream()
         .map(String::valueOf)
         .toArray(String[]::new);
 
@@ -51,7 +51,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
   @Override
   public Flux<Long> getUserPuzzleItemIds(long userId) {
-    String keyPattern = String.format(ALL_USER_PUZZLE_ITEMS_KEY_PATTERN, userId);
+    var keyPattern = String.format(ALL_USER_PUZZLE_ITEMS_KEY_PATTERN, userId);
 
     return reactiveRedisTemplate.keys(keyPattern)
         .flatMap(key -> reactiveRedisTemplate.opsForSet().members(key))
@@ -62,7 +62,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
   @Override
   public Mono<Void> deleteUserPuzzleItems(long userId, long puzzleId) {
-    String key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
 
     return reactiveRedisTemplate.delete(key)
         .doOnNext(deleted -> log.debug("Deleted {} user puzzle items from Redis: userId={}, puzzleId={}", deleted, userId, puzzleId))
@@ -73,7 +73,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
   @Override
   public Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
-    String key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
 
     return reactiveRedisTemplate.opsForSet().size(key)
         .map(Long::intValue)

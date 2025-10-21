@@ -23,7 +23,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   private final DatabaseClient databaseClient;
 
   @Override
-  public Mono<Integer> findById(Long id) {
+  public Mono<Integer> findById(long id) {
     return databaseClient.sql(PuzzleRepositorySql.FIND_BY_ID)
         .bind("id", id)
         .map((row, rowMetaData) -> row.get("prize", Integer.class))
@@ -37,7 +37,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
    * @return пазл
    */
   @Override
-  public Mono<Puzzle> getPuzzle(Long puzzleId) {
+  public Mono<Puzzle> getPuzzle(long puzzleId) {
     return databaseClient.sql(PuzzleRepositorySql.FIND_BY_ID_QUERY)
         .bind("puzzleId", puzzleId)
         .map((row, rowMetaData) -> toPuzzle(row))
@@ -45,7 +45,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   }
 
   @Override
-  public Mono<Integer> update(Long id, String name, String url, String gameType, String rarity, String type, Integer prize) {
+  public Mono<Integer> update(long id, String name, String url, String gameType, String rarity, String type, Integer prize) {
     DatabaseClient.GenericExecuteSpec spec = databaseClient.sql(PuzzleRepositorySql.UPDATE_QUERY)
         .bind("name", name)
         .bind("url", url)

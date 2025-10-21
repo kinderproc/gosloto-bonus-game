@@ -54,7 +54,7 @@ public class RewardService {
         .flatMap(this::getRandomRewardByRandomId);
   }
 
-  public Flux<Reward> getRandomRewardsByRandomIdForNards(Long randomId) {
+  public Flux<Reward> getRandomRewardsByRandomIdForNards(long randomId) {
     return Mono.just(randomId)
         .flatMapMany(id -> Mono.justOrEmpty(prizeCalculationProperties.getRandoms())
             .mapNotNull(BonusGameRandoms::getRandoms)
@@ -74,7 +74,7 @@ public class RewardService {
         .flatMap(this::buildReward);
   }
 
-  public Mono<Reward> getRandomRewardByRandomId(Long randomId) {
+  public Mono<Reward> getRandomRewardByRandomId(long randomId) {
     return Mono.just(randomId)
         .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
@@ -182,7 +182,7 @@ public class RewardService {
   }
 
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
-  public Flux<Reward> applyPuzzleItemReward(Reward reward, Long userId) {
+  public Flux<Reward> applyPuzzleItemReward(Reward reward, long userId) {
     return determineARandomUserPuzzleItem(reward, userId)
         .flatMap(puzzleItem ->
             puzzleCollectionService.givePuzzleItemToUserWithPuzzleId(puzzleItem.getPuzzleId(), puzzleItem.getId(), userId)
@@ -225,7 +225,7 @@ public class RewardService {
         .flux();
   }
 
-  private Flux<Reward> applyCurrencyReward(Reward reward, Long userId, String description) {
+  private Flux<Reward> applyCurrencyReward(Reward reward, long userId, String description) {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
             reward.getValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
@@ -282,7 +282,7 @@ public class RewardService {
         .onErrorResume(ex -> Mono.empty());
   }
 
-  private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, Long userId, UUID sessionUUID) {
+  private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, long userId, UUID sessionUUID) {
     return purchaseService.refillAttempt(userId, reward.getValue(), sessionUUID)
         .map(result -> reward)
         .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));

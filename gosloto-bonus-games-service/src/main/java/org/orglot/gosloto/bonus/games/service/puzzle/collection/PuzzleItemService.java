@@ -56,7 +56,7 @@ public class PuzzleItemService {
         .subscribe();
   }
 
-  protected Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(Long userId, String rarityType) {
+  protected Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(long userId, String rarityType) {
     return puzzleItemRepository.findAllEnrichUser(userId, rarityType)
         .collectList()
         .onErrorResume(e -> {
@@ -71,7 +71,7 @@ public class PuzzleItemService {
    * @param puzzleId    идентификатор пазла
    * @param puzzleItems фрагменты для пазла
    */
-  public Mono<Void> save(Long puzzleId, List<PuzzleItemRequest> puzzleItems) {
+  public Mono<Void> save(long puzzleId, List<PuzzleItemRequest> puzzleItems) {
     return Flux.fromIterable(puzzleItems)
         .flatMap(puzzleItem ->
             puzzleItemRepository.create(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl()))
@@ -92,7 +92,7 @@ public class PuzzleItemService {
    * @param puzzleId идентификатор пазла
    * @return фрагменты пазла
    */
-  public Flux<PuzzleItem> getItems(Long puzzleId) {
+  public Flux<PuzzleItem> getItems(long puzzleId) {
     return puzzleItemRepository.getItems(puzzleId);
   }
 
@@ -103,7 +103,7 @@ public class PuzzleItemService {
    * @param puzzleItems список фрагментов
    * @return количество обновленных записей
    */
-  public Mono<Long> update(Long puzzleId, List<PuzzleItemRequest> puzzleItems) {
+  public Mono<Long> update(long puzzleId, List<PuzzleItemRequest> puzzleItems) {
     return Flux.fromIterable(puzzleItems)
         .flatMap(puzzleItem ->
             puzzleItemRepository.update(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl())
@@ -131,12 +131,12 @@ public class PuzzleItemService {
    * @param id the id of the puzzle item
    * @return a Mono of PuzzleItem
    */
-  public Mono<PuzzleItem> getById(Long id) {
+  public Mono<PuzzleItem> getById(long id) {
     return puzzleItemRepository.getById(id);
   }
 
   public Mono<Integer> getCountByPuzzleId(long puzzleId) {
-    String countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
+    var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
 
     return Mono.fromCallable(() -> puzzleItemsCountCache.get(countKey))
         .switchIfEmpty(loadAndCacheCount(puzzleId));
@@ -173,16 +173,16 @@ public class PuzzleItemService {
         .count()
         .map(Long::intValue)
         .doOnNext(count -> {
-          String countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
+          var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
           puzzleItemsCountCache.put(countKey, count, DURATION);
         });
   }
 
-  private Mono<List<PuzzleItem>> loadAndCacheItems(Long puzzleId) {
+  private Mono<List<PuzzleItem>> loadAndCacheItems(long puzzleId) {
     return puzzleItemRepository.getItems(puzzleId)
         .collectList()
         .doOnNext(items -> {
-          String itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
+          var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
           puzzleItemsCache.put(itemsKey, items, DURATION);
           log.debug("Cached {} items for puzzleId: {}", items.size(), puzzleId);
         });
@@ -232,11 +232,11 @@ public class PuzzleItemService {
     try {
       int totalCached = 0;
       for (Map.Entry<Long, List<PuzzleItem>> entry : groupedItems.entrySet()) {
-        Long puzzleId = entry.getKey();
-        List<PuzzleItem> items = new ArrayList<>(entry.getValue());
+        var puzzleId = entry.getKey();
+        var items = new ArrayList<>(entry.getValue());
 
-        String itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
-        String countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
+        var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
+        var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
 
         puzzleItemsCache.put(itemsKey, items, DURATION);
         puzzleItemsCountCache.put(countKey, items.size(), DURATION);
@@ -249,10 +249,10 @@ public class PuzzleItemService {
     }
   }
 
-  private void invalidateCacheForPuzzle(Long puzzleId) {
+  private void invalidateCacheForPuzzle(long puzzleId) {
     try {
-      String itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
-      String countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
+      var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
+      var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
 
       puzzleItemsCache.remove(itemsKey);
       puzzleItemsCountCache.remove(countKey);

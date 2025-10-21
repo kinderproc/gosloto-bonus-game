@@ -108,7 +108,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
   }
 
   @Override
-  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
+  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, long userId) {
     return databaseClient.sql(UserSessionRepositorySql.FIND_BY_ID_AND_USER_ID)
         .bind("uuid", uuid)
         .bind("user_id", userId)

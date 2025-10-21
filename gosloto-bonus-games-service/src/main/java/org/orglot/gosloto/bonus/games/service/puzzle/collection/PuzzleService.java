@@ -16,7 +16,7 @@ public class PuzzleService {
 
   private final PuzzleRepository puzzleRepository;
 
-  protected Mono<Integer> findPuzzleById(Long puzzleId) {
+  protected Mono<Integer> findPuzzleById(long puzzleId) {
     return puzzleRepository.findById(puzzleId)
         .switchIfEmpty(Mono.error(new RuntimeException(String.format("Error when find puzzle (empty) %s", puzzleId))))
         .onErrorResume(e ->
@@ -38,7 +38,7 @@ public class PuzzleService {
    * @param puzzleId идентификатор пазла
    * @return пазл
    */
-  public Mono<Puzzle> getPuzzle(Long puzzleId) {
+  public Mono<Puzzle> getPuzzle(long puzzleId) {
     return puzzleRepository.getPuzzle(puzzleId);
   }
 
@@ -60,7 +60,7 @@ public class PuzzleService {
    * @param puzzleRequest the puzzle request
    * @return a Mono of Integer
    */
-  public Mono<Integer> update(Long puzzleId, PuzzleRequest puzzleRequest) {
+  public Mono<Integer> update(long puzzleId, PuzzleRequest puzzleRequest) {
     return puzzleRepository.update(puzzleId, puzzleRequest.getName(), puzzleRequest.getUrl(),
         puzzleRequest.getGameType(), puzzleRequest.getRarity(), puzzleRequest.getType(),
         puzzleRequest.getPrize());

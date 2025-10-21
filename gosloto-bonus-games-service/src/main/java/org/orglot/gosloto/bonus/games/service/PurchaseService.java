@@ -93,7 +93,7 @@ public class PurchaseService {
     return month;
   }
 
-  public Mono<Boolean> refillAttempt(Long userId, int difference, UUID sessionUUID) {
+  public Mono<Boolean> refillAttempt(long userId, int difference, UUID sessionUUID) {
     var expiryDate = Instant.now().plus(appProperties.getAttemptExpirationDateInDays(), ChronoUnit.DAYS);
     return promoWalletGrpcClient.getPromotionOperation().refill(userId, appProperties.getWalletTypeForAttempt(),
             difference, sessionUUID.toString(), expiryDate)
@@ -103,7 +103,7 @@ public class PurchaseService {
         .defaultIfEmpty(false);
   }
 
-  public Mono<Boolean> consumeAttempt(Long userId, int difference) {
+  public Mono<Boolean> consumeAttempt(long userId, int difference) {
     return promoWalletGrpcClient.getPromotionOperation().getWalletBalance(userId, appProperties.getWalletTypeForAttempt())
         .flatMap(response -> {
           if (response.getBalance() >= difference) {

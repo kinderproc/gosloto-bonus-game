@@ -18,7 +18,7 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   private final DatabaseClient databaseClient;
 
   @Override
-  public Mono<Integer> save(Long puzzleItemId, Long puzzleId, Long userId) {
+  public Mono<Integer> save(long puzzleItemId, long puzzleId, long userId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.SAVE)
         .bind("puzzle_item_id", puzzleItemId)
         .bind("puzzle_id", puzzleId)
@@ -28,7 +28,7 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   }
 
   @Override
-  public Mono<Integer> deleteAllByPuzzleIdAndUserId(Long puzzleId, Long userId) {
+  public Mono<Integer> deleteAllByPuzzleIdAndUserId(long puzzleId, long userId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.DELETE)
         .bind("puzzle_id", puzzleId)
         .bind("user_id", userId)
@@ -37,7 +37,7 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   }
 
   @Override
-  public Flux<UserPuzzleItem> getUserPuzzleItems(Long userId, Long puzzleId) {
+  public Flux<UserPuzzleItem> getUserPuzzleItems(long userId, long puzzleId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.GET_USER_PUZZLE_ITEMS)
         .bind("puzzle_id", puzzleId)
         .bind("user_id", userId)
@@ -50,7 +50,7 @@ public class UsersPuzzleItemRepositoryImpl implements UsersPuzzleItemRepository 
   }
 
   @Override
-  public Flux<UserPuzzleItem> getAllUserPuzzleItems(Long userId) {
+  public Flux<UserPuzzleItem> getAllUserPuzzleItems(long userId) {
     return databaseClient.sql(UsersPuzzleItemRepositorySql.GET_ALL_USER_PUZZLE_ITEMS)
         .bind("user_id", userId)
         .map((row, rowMetaData) -> UserPuzzleItem.builder()
