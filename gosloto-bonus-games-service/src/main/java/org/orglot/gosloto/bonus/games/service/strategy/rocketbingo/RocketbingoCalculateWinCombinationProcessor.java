@@ -49,12 +49,11 @@ public class RocketbingoCalculateWinCombinationProcessor {
   }
 
   /**
-   * Генерирует ОДНУ выигрышную комбинацию для НЕСКОЛЬКИХ купонов.
-   * Учитывает все типы выигрышей всех купонов одновременно.
+   * Генерирует одну выигрышную комбинацию для нескольких купонов/комбинаций
    *
-   * @param playerCombinations список комбинаций игроков
-   * @param types список типов выигрышей для каждого купона
-   * @return единая выигрышная комбинация для всех купонов
+   * @param playerCombinations Список комбинаций
+   * @param types Тип выигрыша выпавший из админки
+   * @return Выигрышная комбинация
    */
   public List<Integer> calculateCombined(List<List<Integer>> playerCombinations, List<RocketbingoTypes> types) {
     if (playerCombinations.size() != types.size()) {
@@ -96,7 +95,7 @@ public class RocketbingoCalculateWinCombinationProcessor {
   }
 
   /**
-   * Генерирует выигрышную комбинацию на основе объединенных требований всех купонов
+   * Генерирует выигрышную комбинацию на для всех купонов
    */
   private List<Integer> generateCombinedWinCombination(Set<Integer> requiredNumbers, int maxOrder) {
     List<Integer> winCombination = new ArrayList<>(Collections.nCopies(MAX_NUMBER_COUNT, null));
