@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.strategy.nards.service;
 
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.NotImplementedException;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationService;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.NardsCalculateWinCombinationProcessor;
@@ -61,11 +60,6 @@ public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCo
             .setParity(parity)
             .setPrize(prize)
         );
-  }
-
-  @Override
-  public Mono<List<NardsWinCalculateResult>> calculateCombined(List<NardsWinCalculateData> data) {
-    throw new NotImplementedException("not implemented for nards");
   }
 
   private ParityType calculateParity(List<Integer> winCombination) {

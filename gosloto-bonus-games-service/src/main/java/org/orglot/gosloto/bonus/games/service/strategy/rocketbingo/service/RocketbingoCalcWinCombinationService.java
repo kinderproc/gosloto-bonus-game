@@ -48,7 +48,6 @@ public class RocketbingoCalcWinCombinationService implements LotteryGameCalculat
   /**
    * Метод для генерации одной выигрышной комбинации для нескольких бонусных лотерейных билетов
    */
-  @Override
   public Mono<List<RocketbingoWinCalculateResult>> calculateCombined(List<RocketbingoWinCombinationCalculateData> dataList) {
     List<List<Integer>> playerCombinations = dataList.stream()
         .map(RocketbingoWinCombinationCalculateData::getPlayed)

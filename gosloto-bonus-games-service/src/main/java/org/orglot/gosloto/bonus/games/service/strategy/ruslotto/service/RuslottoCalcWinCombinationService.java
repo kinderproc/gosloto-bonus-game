@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.strategy.ruslotto.service;
 
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.NotImplementedException;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationService;
@@ -43,11 +42,6 @@ public class RuslottoCalcWinCombinationService implements
         .setWinCombination(winComb)
         .setPrize(totalPrize);
     return Mono.just(result);
-  }
-
-  @Override
-  public Mono<List<RuslottoWinCalculateResult>> calculateCombined(List<RuslottoWinCombinationCalculateData> data) {
-    throw new NotImplementedException("not implemented for ruslotto");
   }
 
   @Override
