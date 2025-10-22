@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.service;
 import lombok.RequiredArgsConstructor;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.games.service.strategy.LotteryCombinedWinCombinationService;
 import org.orglot.gosloto.bonus.games.service.strategy.LotteryGameCalculateWinCombinationService;
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.RocketbingoCalculateWinCombinationProcessor;
 import org.orglot.gosloto.bonus.games.service.strategy.rocketbingo.enums.RocketbingoTypes;
@@ -20,7 +21,9 @@ import java.util.Optional;
 @Validated
 @RequiredArgsConstructor
 @SuppressWarnings("LineLength")
-public class RocketbingoCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<RocketbingoWinCombinationCalculateData, RocketbingoWinCalculateResult> {
+public class RocketbingoCalcWinCombinationService implements
+    LotteryGameCalculateWinCombinationService<RocketbingoWinCombinationCalculateData, RocketbingoWinCalculateResult>,
+    LotteryCombinedWinCombinationService<RocketbingoWinCombinationCalculateData, RocketbingoWinCalculateResult> {
 
   private final RocketbingoCalculateWinCombinationProcessor combinationProcessor;
 
@@ -48,6 +51,7 @@ public class RocketbingoCalcWinCombinationService implements LotteryGameCalculat
   /**
    * Метод для генерации одной выигрышной комбинации для нескольких бонусных лотерейных билетов
    */
+  @Override
   public Mono<List<RocketbingoWinCalculateResult>> calculateCombined(List<RocketbingoWinCombinationCalculateData> dataList) {
     List<List<Integer>> playerCombinations = dataList.stream()
         .map(RocketbingoWinCombinationCalculateData::getPlayed)
