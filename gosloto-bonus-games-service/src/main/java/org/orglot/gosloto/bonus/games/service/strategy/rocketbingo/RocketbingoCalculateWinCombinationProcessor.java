@@ -89,7 +89,7 @@ public class RocketbingoCalculateWinCombinationProcessor {
     }
     int actualMaxOrder = Math.max(maxTypeOrder, requiredNumbers.size());
     if (actualMaxOrder > MAX_NUMBER_COUNT) {
-      throw new IllegalStateException("Required numbers count exceeds maximum combination size: " +
+      throw new IllegalStateException("Required numbers count exceed maximum combination size: " +
           actualMaxOrder + " > " + MAX_NUMBER_COUNT);
     }
     return generateCombinedWinCombination(requiredNumbers, actualMaxOrder);
