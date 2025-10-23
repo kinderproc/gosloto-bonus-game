@@ -95,7 +95,7 @@ public class RocketbingoCalculateWinCombinationProcessor {
   }
 
   /**
-   * Генерирует выигрышную комбинацию на для всех купонов
+   * Генерирует выигрышную комбинацию для всех купонов
    */
   private List<Integer> generateCombinedWinCombination(Set<Integer> requiredNumbers, int maxOrder) {
     List<Integer> winCombination = new ArrayList<>(Collections.nCopies(MAX_NUMBER_COUNT, null));
@@ -128,7 +128,7 @@ public class RocketbingoCalculateWinCombinationProcessor {
   private List<Integer> generateLoseCombinationForAll(List<List<Integer>> playerCombinations) {
     return Stream.generate(this::randomCombination)
         .filter(randomCombination -> playerCombinations.stream()
-            .allMatch(playerComb -> !isWinCombination(randomCombination, playerComb)))
+            .noneMatch(playerComb -> isWinCombination(randomCombination, playerComb)))
         .findFirst()
         .orElseThrow();
   }
