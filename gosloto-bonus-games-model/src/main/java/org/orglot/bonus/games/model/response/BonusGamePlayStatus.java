@@ -41,6 +41,10 @@ public class BonusGamePlayStatus {
      * Расходники (ресурсы)
      */
     private List<Consumable> consumables;
+    /**
+     * Выигрышные числа
+     */
+    private List<Integer> numbers;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;

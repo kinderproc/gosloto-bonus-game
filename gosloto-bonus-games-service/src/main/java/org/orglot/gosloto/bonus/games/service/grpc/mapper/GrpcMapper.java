@@ -18,7 +18,9 @@ import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.GameModeResponse;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
 import org.orglot.bonus.games.model.response.LotteryTicket;
+import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
@@ -98,25 +100,67 @@ public class GrpcMapper {
             var consumables = lastSession.getConsumables().stream()
                     .map(GrpcMapper::toConsumableGrpc)
                     .toList();
-            bonusGameConfigOrLastSessionResponse
-                    .setLastSession(NullableLastSession.newBuilder()
-                            .setValue(LastSession.newBuilder()
-                                    .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
-                                    .setSessionUUID(lastSession.getSessionUUID().toString())
-                                    .setModeNumber(Objects.nonNull(lastSession.getModeNumber()) ?
-                                            NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build() :
-                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrice(Objects.nonNull(lastSession.getPrice()) ?
-                                            NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
-                                            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
-                                            NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
-                                            NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
-                                    .addAllConsumables(consumables)
-                                    .build())
-                            .build());
+            var lastSessionGrpc = LastSession.newBuilder()
+                .putAllScale(Objects.nonNull(lastSession.getScale()) ? lastSession.getScale() : Map.of())
+                .setSessionUUID(lastSession.getSessionUUID().toString())
+                .setModeNumber(Objects.nonNull(lastSession.getModeNumber()) ?
+                    NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build() :
+                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setPrice(Objects.nonNull(lastSession.getPrice()) ?
+                    NullableInt.newBuilder().setValue(lastSession.getPrice()).build() :
+                    NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .setPrizes(Objects.nonNull(lastSession.getPrizes()) ?
+                    NullableIntegerList.newBuilder().setData(toIntegerList(lastSession.getPrizes())).build() :
+                    NullableIntegerList.newBuilder().setNull(NullValue.NULL_VALUE).build())
+                .addAllConsumables(consumables);
+            if (lastSession.getData() != null) {
+                for (LotteryTicketData data : lastSession.getData()) {
+                    lastSessionGrpc.addData(toTicketDataGrpc(data));
+                }
+            }
+            if (lastSession.getDrawInfo() != null) {
+                for (LotteryDrawInfo drawInfo : lastSession.getDrawInfo()) {
+                    lastSessionGrpc.addDrawInfo(toDrawInfoGrpc(drawInfo));
+                }
+            }
+            bonusGameConfigOrLastSessionResponse.setLastSession(
+                NullableLastSession.newBuilder().setValue(lastSessionGrpc.build()).build()
+            );
         }
         return bonusGameConfigOrLastSessionResponse.build();
+    }
+
+    private static TicketDataGrpc toTicketDataGrpc(LotteryTicketData data) {
+        var builder = TicketDataGrpc.newBuilder()
+            .setMultiplier(data.getMultiplier());
+        if (data.getCombinations() != null) {
+            var combo = data.getCombinations();
+            var comboBuilder = TicketDataCombinationsGrpc.newBuilder();
+
+            if (combo.getNumbers() != null) {
+                comboBuilder.addAllNumbers(combo.getNumbers());
+            }
+            if (combo.getExtraNumbers() != null) {
+                comboBuilder.addAllExtraNumbers(combo.getExtraNumbers());
+            }
+            if (combo.getParity() != null) {
+                comboBuilder.setParity(NullableString.newBuilder().setValue(combo.getParity()).build());
+            }
+            builder.setCombinations(NullableTicketDataCombinationsGrpc.newBuilder()
+                .setCombinations(comboBuilder).build());
+        }
+        return builder.build();
+    }
+
+    private static DrawInfoGrpc toDrawInfoGrpc(LotteryDrawInfo drawInfo) {
+        var builder = DrawInfoGrpc.newBuilder();
+        if (drawInfo.getParity() != null) {
+            builder.setParity(drawInfo.getParity());
+        }
+        if (drawInfo.getPlayed() != null) {
+            builder.addAllPlayed(drawInfo.getPlayed());
+        }
+        return builder.build();
     }
 
     public static IntegerList toIntegerList(List<Integer> integerList) {
@@ -274,6 +318,17 @@ public class GrpcMapper {
             bonusGameBuyStatusGrpc.addAllConsumables(bonusGamePlayStatus.getConsumables().stream()
                     .map(GrpcMapper::toConsumableGrpc)
                     .toList());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getNumbers())) {
+            bonusGameBuyStatusGrpc.setTicketNumbers(NullableIntegerList.newBuilder()
+                .setData(toIntegerList(bonusGamePlayStatus.getNumbers()))
+                .build());
+        } else {
+            bonusGameBuyStatusGrpc.setTicketNumbers(NullableIntegerList.newBuilder()
+                .setNull(NullValue.NULL_VALUE)
+                .build()
+            );
         }
 
         return bonusGameBuyStatusGrpc.build();

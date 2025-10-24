@@ -132,8 +132,35 @@ public class GrpcMapper {
                 .consumables(response.getLastSession().getValue().getConsumablesList().stream()
                         .map(GrpcMapper::toConsumable)
                         .toList())
+            .data(response.getLastSession().getValue().getDataList().stream()
+                .map(GrpcMapper::toLotteryTicketData)
+                .collect(Collectors.toList()))
+            .drawInfo(response.getLastSession().getValue().getDrawInfoList().stream()
+                .map(GrpcMapper::toLotteryDrawInfo)
+                .collect(Collectors.toList()))
             .build() : null)
         .build();
+  }
+
+  private static LotteryTicketData toLotteryTicketData(TicketDataGrpc data) {
+    LotteryTicketData ticketData = new LotteryTicketData();
+    ticketData.setMultiplier(data.getMultiplier());
+    if (data.hasCombinations() && data.getCombinations().hasCombinations()) {
+      var combinations = data.getCombinations().getCombinations();
+      LotteryTicketDataCombination combination = new LotteryTicketDataCombination();
+      combination.setNumbers(combinations.getNumbersList());
+      combination.setExtraNumbers(combinations.getExtraNumbersList());
+      combination.setParity(combinations.getParity().hasValue() ? combinations.getParity().getValue() : null);
+      ticketData.setCombinations(combination);
+    }
+    return ticketData;
+  }
+
+  private static LotteryDrawInfo toLotteryDrawInfo(DrawInfoGrpc drawInfo) {
+    LotteryDrawInfo result = new LotteryDrawInfo();
+    result.setParity(drawInfo.getParity());
+    result.setPlayed(drawInfo.getPlayedList());
+    return result;
   }
 
   public List<Integer> toIntegerList(IntegerList integerList) {
@@ -238,6 +265,8 @@ public class GrpcMapper {
         .consumables(bonusGamePlayStatusGrpc.getConsumablesList().stream()
                 .map(GrpcMapper::toConsumable)
                 .toList())
+        .numbers(bonusGamePlayStatusGrpc.getTicketNumbers().hasData() ?
+            toIntegerList(bonusGamePlayStatusGrpc.getTicketNumbers().getData()) : null)
         .build();
   }
 

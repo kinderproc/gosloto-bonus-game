@@ -1,13 +1,21 @@
 package org.orglot.gosloto.bonus.games.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
+import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+
+import static org.orglot.gosloto.bonus.games.service.game.process.impl.LotteryGameProcessService.BET_COUPONS_TYPE_REF;
 
 /**
  * Сессия игры пользователя
@@ -16,6 +24,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Slf4j
 public class UserSession {
     private UUID uuid;
     /**
@@ -62,4 +71,22 @@ public class UserSession {
      * операционная система
      */
     private String os;
+
+    @JsonIgnore
+    public List<Integer> getPlayedNumbers() {
+        try {
+            var betData = BetDataService.fromJsonBetData(bet, BetDataService.BET_DATA_TYPE_REF);
+            var coupons = BetDataService.fromJsonBetDataElement(betData.get("coupons"), BET_COUPONS_TYPE_REF);
+            if (coupons != null && !coupons.isEmpty()) {
+                var firstCoupon = coupons.get(0);
+                if (firstCoupon.getDrawInfo() != null) {
+                    LotteryDrawInfo drawInfo = LotteryMapper.MAPPER.toLotteryDrawInfo(firstCoupon.getDrawInfo());
+                    return drawInfo.getPlayed() != null ? drawInfo.getPlayed() : Collections.emptyList();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Cant parse bet data for getPlayedNumbers(): {}", e.getMessage());
+        }
+        return Collections.emptyList();
+    }
 }

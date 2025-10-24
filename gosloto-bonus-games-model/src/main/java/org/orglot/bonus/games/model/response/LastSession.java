@@ -42,4 +42,13 @@ public class LastSession {
      */
     private List<Consumable> consumables;
 
+    /**
+     * Данные билета
+     */
+    private List<LotteryTicketData> data;
+
+    /**
+     * Информация по розыгрышу
+     */
+    private List<LotteryDrawInfo> drawInfo;
 }
