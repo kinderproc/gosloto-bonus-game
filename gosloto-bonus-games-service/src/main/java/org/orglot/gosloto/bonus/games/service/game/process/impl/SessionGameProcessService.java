@@ -76,7 +76,7 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
       return Mono.just(BonusGameBuyStatus.error("Session UUID required to buy consumable"));
     }
     return super.buyGame(gameBuy);
-  };
+  }
 
   /**
    * Завершение бонусной игры
