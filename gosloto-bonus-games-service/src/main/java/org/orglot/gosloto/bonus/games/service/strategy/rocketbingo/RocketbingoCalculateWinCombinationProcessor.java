@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -88,8 +89,11 @@ public class RocketbingoCalculateWinCombinationProcessor {
     }
     int actualMaxOrder = Math.max(maxTypeOrder, requiredNumbers.size());
     if (actualMaxOrder > MAX_NUMBER_COUNT) {
-      throw new IllegalStateException("Required numbers count exceed maximum combination size: " +
-          actualMaxOrder + " > " + MAX_NUMBER_COUNT);
+      List<Integer> tmp = new ArrayList<>(requiredNumbers);
+      Collections.shuffle(tmp, RANDOM);
+      tmp = tmp.subList(0, MAX_NUMBER_COUNT);
+      requiredNumbers = new LinkedHashSet<>(tmp);
+      actualMaxOrder = MAX_NUMBER_COUNT;
     }
     return generateCombinedWinCombination(requiredNumbers, actualMaxOrder);
   }
