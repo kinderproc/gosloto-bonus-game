@@ -18,10 +18,10 @@ public enum RocketbingoTypes {
   MEDIUM_T2(getMedium(), 15),
   MEDIUM_T3(getMedium(), 28),
   MEDIUM_T4(getMedium(), 35),
-  FRAME_T2(getFrame(), 16),
-  FRAME_T3(getFrame(), 28),
+  FRAME_T2(getFrame(), 35),
+  FRAME_T3(getFrame(), 35),
   FRAME_T4(getFrame(), 35),
-  FRAME_M28(getFrame(), 28),
+  FRAME_M28(getFrame(), 35),
   WITHOUT(Collections.emptyList(), 0);
 
   private final List<List<Integer>> winningNumbers;

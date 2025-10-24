@@ -145,6 +145,9 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     int multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
+    if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE")) {
+      return baseCouponPrice;
+    }
     return coupons
         .stream()
         .mapToInt(coupon -> calculatePrice(coupon, baseCouponPrice))
