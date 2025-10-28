@@ -186,7 +186,7 @@ public class GrpcMapper {
             NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
             NullableString.getDefaultInstance())
         .setSessionUUID(Objects.nonNull(gameBuy.getSessionUUID()) ?
-            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.newBuilder().setValue(gameBuy.getSessionUUID()).build() :
             NullableString.getDefaultInstance());
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
