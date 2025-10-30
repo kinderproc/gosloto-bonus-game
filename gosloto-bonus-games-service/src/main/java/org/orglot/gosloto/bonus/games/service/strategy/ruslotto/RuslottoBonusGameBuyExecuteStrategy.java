@@ -93,7 +93,7 @@ public class RuslottoBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteS
           var betData = BetDataService.toLotteryJsonBetData(
               gameBuy.getMode(),
               data.getPrice(),
-              data.getPrice(),
+              gameBuy.getModePrice(),
               bonusGameSettingsService.getPriceIndex(
                   BonusGameType.valueOf(gameBuy.getGameType()),
                   data.getPrice()
