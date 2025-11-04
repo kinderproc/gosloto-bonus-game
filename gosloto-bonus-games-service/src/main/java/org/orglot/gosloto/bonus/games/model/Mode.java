@@ -42,7 +42,7 @@ public class Mode {
     /**
      * Идентификатор конфига для расчета награды в виде пазла
      */
-    private Long puzzleRewardId;
+    private Long puzzleRewardRandomId;
     /**
      * Русскоязычное описание режима
      */

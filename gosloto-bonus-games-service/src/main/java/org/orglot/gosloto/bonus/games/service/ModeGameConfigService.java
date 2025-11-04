@@ -34,7 +34,7 @@ public class ModeGameConfigService {
     return Mono.just(bonusGameSettingsService.getModes(game))
         .flatMapMany(Flux::fromIterable)
         .filter(Mode::isVisible)
-        .flatMap(mode -> Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardId()) ?
+        .flatMap(mode -> Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardRandomId()) ?
             buildGameModeResponse(mode, game) :
             buildGameModeResponseWithRandomPuzzleItems(mode, game, userId)
         )
@@ -43,7 +43,7 @@ public class ModeGameConfigService {
   }
 
   private Mono<GameModeResponse> buildGameModeResponseWithRandomPuzzleItems(Mode mode, BonusGameType game, long userId) {
-    return rewardService.getRandomRewardByRandomId(mode.getPuzzleRewardId())
+    return rewardService.getRandomRewardByRandomId(mode.getPuzzleRewardRandomId())
         .flatMap(reward -> rewardService.determineARandomUserPuzzleItem(reward, userId)
             .next()
             .map(puzzleItem -> rewardService.fillRewardByPuzzleItemInfo(reward, puzzleItem))
@@ -65,7 +65,7 @@ public class ModeGameConfigService {
     return GameModeResponse.builder()
         .description(mode.getDescription())
         .modeNumber(mode.getNumber())
-        .priceSegment(mode.getPrice())
+        .priceSegment(mode.getPriceSegment())
         .puzzleReward(
             Objects.nonNull(reward) && PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED.equals(reward.getType()) && Objects.nonNull(reward.getUrl()) ?
                 reward : null
