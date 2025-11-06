@@ -4,6 +4,8 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -66,6 +68,14 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
   @Override
   public boolean supportedGame(BonusGameType game) {
     return BonusGameSpecType.SESSION.equals(bonusGameSettingsService.getSpecType(game));
+  }
+
+  @Override
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (gameBuy.getConsumableUUID() != null && gameBuy.getSessionUUID() == null) {
+      return Mono.just(BonusGameBuyStatus.error("Session UUID required to buy consumable"));
+    }
+    return super.buyGame(gameBuy);
   }
 
   /**

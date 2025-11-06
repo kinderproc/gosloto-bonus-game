@@ -11,26 +11,33 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.LastSession;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
+import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
+import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
+import static org.orglot.gosloto.bonus.games.service.game.process.impl.LotteryGameProcessService.BET_COUPONS_TYPE_REF;
 
 @Slf4j
 @Service
@@ -145,7 +152,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         var modeTypeGameConfig = tuple.getT1();
         var allConsumables = tuple.getT2();
 
-        return BonusGameConfigOrLastSession.buildWithSessionUUID(
+        var result = BonusGameConfigOrLastSession.buildWithSessionUUID(
             userSession.getUuid(),
             mode,
             price,
@@ -153,6 +160,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
             userSession.getPrize(),
             modeTypeGameConfig,
             allConsumables);
+        enrichLastSessionWithTicketData(userSession, result.getLastSession());
+        return result;
     });
   }
 
@@ -258,6 +267,33 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     return LocalDateTime.from(userSession.getCreateDate().atZone(ZoneId.systemDefault()))
         .plusDays(30)
         .isBefore(LocalDateTime.now());
+  }
+
+  private void enrichLastSessionWithTicketData(UserSession userSession, LastSession lastSession) {
+    if (userSession.getBet() == null || userSession.getBet().isEmpty()) {
+      return;
+    }
+    try {
+      var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+      Integer multiplier = (Integer) bet.get("multiplier");
+      var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
+      if (coupons != null && !coupons.isEmpty()) {
+        List<LotteryTicketData> dataList = new ArrayList<>();
+        List<LotteryDrawInfo> drawInfoList = new ArrayList<>();
+        for (BetCoupon coupon : coupons) {
+          LotteryTicketData ticketData = LotteryMapper.MAPPER.toLotteryTicketData(coupon, multiplier);
+          dataList.add(ticketData);
+          if (coupon.getDrawInfo() != null) {
+            LotteryDrawInfo drawInfo = LotteryMapper.MAPPER.toLotteryDrawInfo(coupon.getDrawInfo());
+            drawInfoList.add(drawInfo);
+          }
+        }
+        lastSession.setData(dataList);
+        lastSession.setDrawInfo(drawInfoList);
+      }
+    } catch (Exception e) {
+      log.debug("Could not enrich LastSession with ticket data: {}", e.getMessage());
+    }
   }
 
 }
