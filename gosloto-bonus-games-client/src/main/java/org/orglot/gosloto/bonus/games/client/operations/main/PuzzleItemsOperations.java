@@ -16,7 +16,7 @@ public interface PuzzleItemsOperations {
    * @param items    список элементов для сохранения
    * @return пустой результат при успешном выполнении
    */
-  Mono<Void> savePuzzleItems(Long puzzleId, List<PuzzleItemRequest> items);
+  Mono<Void> savePuzzleItems(long puzzleId, List<PuzzleItemRequest> items);
 
   /**
    * Создать новый элемент пазла.
@@ -41,7 +41,7 @@ public interface PuzzleItemsOperations {
    * @param items    список новых элементов
    * @return идентификатор пазла после обновления
    */
-  Mono<Long> updatePuzzleItems(Long puzzleId, List<PuzzleItemRequest> items);
+  Mono<Long> updatePuzzleItems(long puzzleId, List<PuzzleItemRequest> items);
 
   /**
    * Обновить элемент пазла по его идентификатору.

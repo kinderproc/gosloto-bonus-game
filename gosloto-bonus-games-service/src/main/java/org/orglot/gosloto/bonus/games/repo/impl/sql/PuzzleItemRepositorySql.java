@@ -43,18 +43,18 @@ public final class PuzzleItemRepositorySql {
       FROM
           "bonus-games".puzzle_items pi
       LEFT JOIN
-          users_puzzle_items upi
+          "bonus-games".users_puzzle_items upi
           ON pi.id = upi.puzzle_item_id
           AND upi.user_id = :user_id
       LEFT JOIN
-          users_puzzle up
+          "bonus-games".users_puzzle up
           ON up.puzzle_id = pi.puzzle_id
           AND up.user_id = :user_id
       INNER JOIN
-          puzzle p
+          "bonus-games".puzzle p
           ON p.id = pi.puzzle_id
       INNER JOIN
-          puzzle_rarities pr
+          "bonus-games".puzzle_rarities pr
           ON p.rarity_id = pr.id
       WHERE
           pr."type" = :rarity_type
@@ -78,18 +78,18 @@ public final class PuzzleItemRepositorySql {
       FROM
           "bonus-games".puzzle_items pi
       LEFT JOIN
-          users_puzzle_items upi
+          "bonus-games".users_puzzle_items upi
           ON pi.id = upi.puzzle_item_id
           AND upi.user_id = :user_id
       LEFT JOIN
-          users_puzzle up
+          "bonus-games".users_puzzle up
           ON up.puzzle_id = pi.puzzle_id
           AND up.user_id = :user_id
       INNER JOIN
-          puzzle p
+          "bonus-games".puzzle p
           ON p.id = pi.puzzle_id
       INNER JOIN
-          puzzle_rarities pr
+          "bonus-games".puzzle_rarities pr
           ON p.rarity_id = pr.id
       """;
 
@@ -110,6 +110,19 @@ public final class PuzzleItemRepositorySql {
       FROM "bonus-games".puzzle_items
       WHERE puzzle_id = :puzzleId
       """;
+
+  public static final String FIND_ALL = """
+      SELECT pi.id, pi.position, pi.url, pi.puzzle_id, p.name, pr."type" AS puzzle_rarity, p.rarity_id
+      FROM "bonus-games".puzzle_items pi
+      INNER JOIN
+          "bonus-games".puzzle p
+          ON p.id = pi.puzzle_id
+      INNER JOIN
+          "bonus-games".puzzle_rarities pr
+          ON p.rarity_id = pr.id
+      ORDER BY pi.id
+      """;
+
   public static final String FIND_BY_ITEM_ID = """
       SELECT id, position, url, puzzle_id
       FROM "bonus-games".puzzle_items

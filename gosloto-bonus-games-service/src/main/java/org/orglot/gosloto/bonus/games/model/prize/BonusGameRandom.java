@@ -18,7 +18,7 @@ public class BonusGameRandom {
     /**
      * Идентификатор списка интервалов
      */
-    private int id;
+    private long id;
     /**
      * Наименование
      */

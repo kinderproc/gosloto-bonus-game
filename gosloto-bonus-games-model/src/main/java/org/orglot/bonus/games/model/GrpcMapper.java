@@ -134,8 +134,35 @@ public class GrpcMapper {
                 .consumables(response.getLastSession().getValue().getConsumablesList().stream()
                         .map(GrpcMapper::toConsumable)
                         .toList())
+            .data(response.getLastSession().getValue().getDataList().stream()
+                .map(GrpcMapper::toLotteryTicketData)
+                .collect(Collectors.toList()))
+            .drawInfo(response.getLastSession().getValue().getDrawInfoList().stream()
+                .map(GrpcMapper::toLotteryDrawInfo)
+                .collect(Collectors.toList()))
             .build() : null)
         .build();
+  }
+
+  private static LotteryTicketData toLotteryTicketData(TicketDataGrpc data) {
+    LotteryTicketData ticketData = new LotteryTicketData();
+    ticketData.setMultiplier(data.getMultiplier());
+    if (data.hasCombinations() && data.getCombinations().hasCombinations()) {
+      var combinations = data.getCombinations().getCombinations();
+      LotteryTicketDataCombination combination = new LotteryTicketDataCombination();
+      combination.setNumbers(combinations.getNumbersList());
+      combination.setExtraNumbers(combinations.getExtraNumbersList());
+      combination.setParity(combinations.getParity().hasValue() ? combinations.getParity().getValue() : null);
+      ticketData.setCombinations(combination);
+    }
+    return ticketData;
+  }
+
+  private static LotteryDrawInfo toLotteryDrawInfo(DrawInfoGrpc drawInfo) {
+    LotteryDrawInfo result = new LotteryDrawInfo();
+    result.setParity(drawInfo.getParity());
+    result.setPlayed(drawInfo.getPlayedList());
+    return result;
   }
 
   public List<Integer> toIntegerList(IntegerList integerList) {
@@ -156,6 +183,7 @@ public class GrpcMapper {
     return modes.stream()
         .map(mode -> GameModeResponse.builder()
             .modeNumber(mode.getModeNumber())
+            .puzzleReward(toReward(mode.getPuzzleReward()))
             .priceSegment(mode.getPriceSegment())
             .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
             .description(mode.getDescription().hasValue() ? mode.getDescription().getValue() : null)
@@ -189,7 +217,10 @@ public class GrpcMapper {
             NullableString.getDefaultInstance())
         .setSessionUUID(Objects.nonNull(gameBuy.getSessionUUID()) ?
             NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
-            NullableString.getDefaultInstance());
+            NullableString.getDefaultInstance())
+        .setPizzleItemId(Objects.nonNull(gameBuy.getPuzzleItemId()) ?
+            NullableLong.newBuilder().setValue(gameBuy.getPuzzleItemId()).build() :
+            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build());
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
     }
@@ -240,6 +271,8 @@ public class GrpcMapper {
         .consumables(bonusGamePlayStatusGrpc.getConsumablesList().stream()
                 .map(GrpcMapper::toConsumable)
                 .toList())
+        .numbers(bonusGamePlayStatusGrpc.getTicketNumbers().hasData() ?
+            toIntegerList(bonusGamePlayStatusGrpc.getTicketNumbers().getData()) : null)
         .build();
   }
 
@@ -437,6 +470,9 @@ public class GrpcMapper {
   }
 
   public Reward toReward(RewardGrpc rg) {
+    if (Objects.equals(rg, RewardGrpc.getDefaultInstance())) {
+      return null;
+    }
     return Reward.builder()
         .id(rg.getId().hasValue() ? rg.getId().getValue() : null)
         .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)
@@ -534,7 +570,7 @@ public class GrpcMapper {
     return b.build();
   }
 
-  public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(Long puzzleId, PuzzleRequest r) {
+  public static UpdatePuzzleRequestGrpc toUpdatePuzzleRequestGrpc(long puzzleId, PuzzleRequest r) {
     return UpdatePuzzleRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId)
         .setPayload(toPuzzleRequestGrpc(r))
@@ -559,7 +595,7 @@ public class GrpcMapper {
         .build();
   }
 
-  public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+  public static SavePuzzleItemsRequestGrpc toSavePuzzleItemsRequestGrpc(long puzzleId, List<PuzzleItemRequest> items) {
     SavePuzzleItemsRequestGrpc.Builder b = SavePuzzleItemsRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId);
 
@@ -573,7 +609,7 @@ public class GrpcMapper {
     return b.build();
   }
 
-  public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(Long puzzleId, List<PuzzleItemRequest> items) {
+  public static UpdatePuzzleItemsRequestGrpc toUpdatePuzzleItemsRequestGrpc(long puzzleId, List<PuzzleItemRequest> items) {
     UpdatePuzzleItemsRequestGrpc.Builder b = UpdatePuzzleItemsRequestGrpc.newBuilder()
         .setPuzzleId(puzzleId);
 

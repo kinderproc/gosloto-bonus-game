@@ -14,7 +14,7 @@ public class BonusGameBuyExecuteData {
   private String sapTransactionId;
   private String platform;
   private String os;
-  private List<Integer> rewardsIds;
+  private List<Long> rewardsIds;
   private int multiplier;
   private Integer price;
   private List<BonusGameBuyCouponDto> coupons;

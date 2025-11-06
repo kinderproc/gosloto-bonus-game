@@ -11,6 +11,7 @@ import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyCouponDto;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyExecuteData;
 import org.orglot.gosloto.bonus.games.service.strategy.model.DrawInfo;
 import org.orglot.gosloto.bonus.games.service.strategy.model.StructuredData;
@@ -21,8 +22,10 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 import reactor.util.function.Tuples;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -44,7 +47,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
-    List<Integer> rewardsIds = data.getRewardsIds();
+    var rewardsIds = data.getRewardsIds();
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
             .take(1)
@@ -57,40 +60,57 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for ROCKETBINGO")))
                 .map(Reward::getId)
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
-                .flatMap(realId -> {
-                  return rewardService.getRandomRewardByRandomId(realId.intValue())
-                      .map(realReward -> Tuples.of(firstReward, realReward));
-                })
+                .flatMap(realId -> rewardService.getRandomRewardByRandomId(realId)
+                      .map(realReward -> Tuples.of(firstReward, realReward))
+                )
             )
             .single()
-            .flatMap(tuple -> {
-              Reward firstReward = tuple.getT1();
-              Reward realReward = tuple.getT2();
+            .map(tuple -> {
+              var firstReward = tuple.getT1();
+              var realReward = tuple.getT2();
               var calcData = new RocketbingoWinCombinationCalculateData()
                   .setMultiplier(data.getMultiplier())
                   .setReward(realReward)
                   .setPrizeSubType(firstReward.getPrizeSubType())
                   .setPlayed(couponDto.getCombination());
-              return rocketbingoCalcWinCombinationService
-                  .calculate(calcData)
-                  .map(winResult -> Tuples.of(couponDto, winResult));
+              return Tuples.of(couponDto, calcData);
             })
         )
         .collectList()
-        .flatMap(list -> {
-          List<BetCoupon> betCoupons = list.stream().map(tuple -> {
-            var coupon = tuple.getT1();
-            var winResult = tuple.getT2();
+        .flatMap(couponList -> {
+          var coupons = couponList.stream()
+              .map(Tuple2::getT1)
+              .toList();
+          List<RocketbingoWinCombinationCalculateData> calculateData = couponList.stream()
+              .map(Tuple2::getT2)
+              .toList();
+          return rocketbingoCalcWinCombinationService
+              .calculateCombined(calculateData)
+              .map(winResults -> Tuples.of(coupons, winResults));
+        })
+        .flatMap(couponsAndWinResults -> {
+          List<BonusGameBuyCouponDto> coupons = couponsAndWinResults.getT1();
+          var winResults = couponsAndWinResults.getT2();
+          List<Integer> winCombination = winResults.get(0).getWinCombination();
+          List<BetCoupon> betCoupons = new ArrayList<>();
+          for (int i = 0; i < coupons.size(); i++) {
+            var coupon = coupons.get(i);
+            var winResult = winResults.get(i);
             var drawInfo = new DrawInfo().setStructured(
-                new StructuredData().setPlayed(winResult.getWinCombination())
+                new StructuredData().setPlayed(winCombination)
             );
-            return new BetCoupon()
+            betCoupons.add(new BetCoupon()
                 .setCombination(coupon.getCombination())
                 .setExtraCombination(Collections.emptyList())
                 .setParity(null)
                 .setPrize(winResult.getPrize())
-                .setDrawInfo(drawInfo);
-          }).toList();
+                .setDrawInfo(drawInfo));
+          }
+          int totalPrize = betCoupons.stream()
+              .map(BetCoupon::getPrize)
+              .filter(Objects::nonNull)
+              .mapToInt(Integer::intValue)
+              .sum();
           var gameBuy = data.getBonusGameBuy();
           String betData = BetDataService.toLotteryJsonBetData(
               gameBuy.getMode(),
@@ -103,10 +123,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
               data.getMultiplier(),
               betCoupons
           );
-          List<Integer> prizeList = betCoupons.stream()
-              .map(BetCoupon::getPrize)
-              .map(p -> Objects.requireNonNullElse(p, 0))
-              .toList();
+          List<Integer> prizeList = List.of(totalPrize);
           return userSessionService
               .createUserSession(
                   data.getNewUUID(),
@@ -122,7 +139,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                   new NewBonusGameSessionMessage(
                       gameBuy.getGameType(),
                       data.getPrice(),
-                      prizeList.stream().mapToInt(Integer::intValue).sum(),
+                      totalPrize,
                       NewBonusGameSessionMessage.SessionState.CREATE
                   )
               ));

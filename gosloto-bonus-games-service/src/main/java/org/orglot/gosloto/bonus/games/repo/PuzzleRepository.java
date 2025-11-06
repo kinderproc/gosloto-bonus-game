@@ -8,7 +8,7 @@ import reactor.core.publisher.Mono;
 @Repository
 public interface PuzzleRepository {
 
-    Mono<Integer> findById(Long id);
+    Mono<Integer> findById(long id);
 
     /**
      * Получить пазл по идентификатору.
@@ -16,7 +16,7 @@ public interface PuzzleRepository {
      * @param puzzleId идентификатор пазла
      * @return объект {@link Puzzle}, либо ошибка, если пазл не найден
      */
-    Mono<Puzzle> getPuzzle(Long puzzleId);
+    Mono<Puzzle> getPuzzle(long puzzleId);
 
     /**
      * Получить список пазлов с фильтрацией и пагинацией.
@@ -62,6 +62,6 @@ public interface PuzzleRepository {
      * @param prize    новая награда
      * @return количество обновлённых записей
      */
-    Mono<Integer> update(Long id, String name, String url, String gameType, String rarity, String type, Integer prize);
+    Mono<Integer> update(long id, String name, String url, String gameType, String rarity, String type, Integer prize);
     
 }

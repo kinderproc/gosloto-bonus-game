@@ -41,7 +41,7 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
-  public Mono<UserPuzzle> findByUserIdAndPuzzleId(Long userId, Long puzzleId) {
+  public Mono<UserPuzzle> findByUserIdAndPuzzleId(long userId, long puzzleId) {
     return databaseClient.sql(UsersPuzzleRepositorySql.SELECT_BY_PUZZLE_AND_USER)
         .bind("puzzle_id", puzzleId)
         .bind("user_id", userId)
@@ -50,7 +50,7 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
-  public Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(Long userId, Long puzzleId) {
+  public Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(long userId, long puzzleId) {
     return databaseClient.sql(UsersPuzzleRepositorySql.UPDATE_COLLECTED_STATUS_FALSE_AND_INCREMENT_COLLECTED_COUNT)
         .bind("puzzle_id", puzzleId)
         .bind("user_id", userId)
@@ -59,7 +59,7 @@ public class UsersPuzzleRepositoryImpl implements UsersPuzzleRepository {
   }
 
   @Override
-  public Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(Long userId) {
+  public Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(long userId) {
     return databaseClient.sql(UsersPuzzleRepositorySql.SELECT_USER_PUZZLES_COLLECTED_AT_LEAST_ONCE)
         .bind("user_id", userId)
         .map(UserPuzzleRowMapper.MAPPING_FUNCTION_WITH_COLLECTED_COUNT)

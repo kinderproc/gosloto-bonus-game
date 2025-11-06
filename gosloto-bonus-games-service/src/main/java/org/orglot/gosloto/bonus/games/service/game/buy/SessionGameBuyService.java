@@ -17,6 +17,7 @@ import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.springframework.stereotype.Service;
@@ -45,9 +46,10 @@ public class SessionGameBuyService extends DefaultBuyService {
                                  BonusGameSettingsService bonusGameSettingsService,
                                  List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
                                  BetJsonParser betJsonParser,
-                                 ConsumablesService consumablesService) {
+                                 ConsumablesService consumablesService,
+                                 UserPuzzleCollectionService userPuzzleCollectionService) {
         super(userSessionService, logRepository, purchaseService, rewardService, prizeService, bonusGameSettingsService,
-                bonusGameTypeBonusGameBuyExecuteStrategyList);
+                bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService);
         this.betJsonParser = betJsonParser;
         this.consumablesService = consumablesService;
     }

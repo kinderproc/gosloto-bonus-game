@@ -26,7 +26,7 @@ public class UserSessionService {
     return usersSessionsRepository.findByUUID(uuid);
   }
 
-  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
+  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, long userId) {
     return usersSessionsRepository.findByUUIDAndUserId(uuid, userId);
   }
 

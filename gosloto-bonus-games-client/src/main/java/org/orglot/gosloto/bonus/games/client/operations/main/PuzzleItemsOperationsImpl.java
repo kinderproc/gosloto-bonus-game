@@ -27,7 +27,7 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
   }
 
   @Override
-  public Mono<Void> savePuzzleItems(Long puzzleId, List<PuzzleItemRequest> items) {
+  public Mono<Void> savePuzzleItems(long puzzleId, List<PuzzleItemRequest> items) {
     SavePuzzleItemsRequestGrpc req = GrpcMapper.toSavePuzzleItemsRequestGrpc(puzzleId, items);
     return puzzleItemService.save(req)
         .then()
@@ -53,7 +53,7 @@ public class PuzzleItemsOperationsImpl implements PuzzleItemsOperations {
   }
 
   @Override
-  public Mono<Long> updatePuzzleItems(Long puzzleId, List<PuzzleItemRequest> items) {
+  public Mono<Long> updatePuzzleItems(long puzzleId, List<PuzzleItemRequest> items) {
     UpdatePuzzleItemsRequestGrpc req = GrpcMapper.toUpdatePuzzleItemsRequestGrpc(puzzleId, items);
     return puzzleItemService.update(req)
         .map(res -> res.hasValue() ? res.getValue() : null)

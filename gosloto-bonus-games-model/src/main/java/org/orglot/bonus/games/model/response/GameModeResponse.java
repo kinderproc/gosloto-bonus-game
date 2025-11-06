@@ -29,6 +29,10 @@ public class GameModeResponse {
      */
     private List<PriceAndScaleOfMode> priceAndScale = new ArrayList<>();
     /**
+     * Фрагмент пазла
+     */
+    private Reward puzzleReward;
+    /**
      * Русскоязычное описание режима
      */
     private String description;

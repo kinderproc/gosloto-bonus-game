@@ -58,6 +58,8 @@ message LastSession {
   NullableIntegerList prizes = 4;
   map<int32, int32> scale = 5;
   repeated ConsumableGrpc consumables = 6;
+  repeated TicketDataGrpc data = 7;
+  repeated DrawInfoGrpc drawInfo = 8;
 }
 
 // Расходный элемент (ресурс)
@@ -93,6 +95,7 @@ message GameModeResponseGrpc {
   int32 priceSegment = 2;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 3;
   NullableString description = 4;
+  RewardGrpc puzzleReward = 5;
 }
 
 message PriceAndScaleOfModeGrpc {
@@ -110,6 +113,7 @@ message BonusGameBuyRequest {
   NullableBonusGameBuyDataRequest gameData = 8;
   NullableString consumableUUID = 9;
   NullableString sessionUUID = 10;
+  NullableLong pizzleItemId = 11;
 }
 
 message NullableBonusGameBuyDataRequest {
@@ -162,6 +166,7 @@ message BonusGamePlayStatusGrpc {
   NullableString sessionUUID = 4;
   map<int32, int32> scale = 5;
   repeated ConsumableGrpc consumables = 6;
+  NullableIntegerList ticketNumbers = 7;
 }
 
 message BonusGameCompleteRequest {

@@ -12,8 +12,8 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableBoolean;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
-import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.RarityService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.reward.grpc.CollectPuzzleAndRefillBonusRequestGrpc;
 import org.orglot.gosloto.reward.grpc.Puzzle;
 import org.orglot.gosloto.reward.grpc.RandomPuzzleRequest;
@@ -29,7 +29,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.GrpcPuzzleCollectionServiceImplBase {
     private final RewardService rewardService;
-    private final PuzzleCollectionService puzzleCollectionService;
+    private final UserPuzzleCollectionService puzzleCollectionService;
     private final RarityService rarityService;
 
     @Override

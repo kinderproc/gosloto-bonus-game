@@ -26,7 +26,7 @@ public class PrizeService {
    * @param isPrize нужно ли получить приз
    * @return список идентификаторов рандомов
    */
-  public List<Integer> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
+  public List<Long> getRandomIds(BonusGameType game, Integer modeNumber, Integer price, boolean isPrize) {
     var modeData = bonusGameSettingsService.getModes(game).stream()
         .filter(mode -> mode.getNumber().equals(modeNumber) && mode.getPrice().equals(price))
         .findFirst()

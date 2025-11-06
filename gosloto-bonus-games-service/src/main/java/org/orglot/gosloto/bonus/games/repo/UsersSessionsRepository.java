@@ -30,7 +30,7 @@ public interface UsersSessionsRepository {
 
     Mono<UserSession> findByUUID(UUID uuid);
 
-    Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId);
+    Mono<UserSession> findByUUIDAndUserId(UUID uuid, long userId);
 
     Mono<Boolean> updatePrizeAndStateAndCompleteDateByUUID(UUID uuid, List<Integer> prizes, @NonNull SessionState sessionState);
 

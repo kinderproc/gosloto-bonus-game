@@ -23,7 +23,7 @@ import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
-import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -36,7 +36,7 @@ import java.util.UUID;
 public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameServiceImplBase {
 
     private final ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
-    private final PuzzleCollectionService puzzleCollectionService;
+    private final UserPuzzleCollectionService puzzleCollectionService;
 
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {

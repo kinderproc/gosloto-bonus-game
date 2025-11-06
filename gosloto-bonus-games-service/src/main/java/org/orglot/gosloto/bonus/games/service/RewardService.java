@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.gosloto.promo.PromoWalletGrpcClient;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
@@ -14,8 +15,7 @@ import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.prize.BonusGameRandoms;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
-import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleCollectionService;
-import org.orglot.gosloto.bonus.games.service.puzzle.collection.PuzzleItemService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleItemService;
 import org.orglot.gosloto.bonus.games.service.strategy.nards.enums.NardsCombinationPrizeSubType;
 import org.springframework.stereotype.Service;
@@ -39,23 +39,22 @@ public class RewardService {
   private static final String FRAME_TYPE = "frame";
 
   private final PrizeService prizeService;
-  private final PuzzleCollectionService puzzleCollectionService;
+  private final UserPuzzleCollectionService puzzleCollectionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
   private final UserProfileService userProfileService;
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
   private final UserPuzzleItemService userPuzzleItemService;
-  private final PuzzleItemService puzzleItemService;
   private final DecorationNameResolver decorationNameResolver;
   private final Random random = new Random();
 
-  public Flux<Reward> getRandomRewardsByRandomIds(List<Integer> randomIds) {
+  public Flux<Reward> getRandomRewardsByRandomIds(List<Long> randomIds) {
     return Flux.fromIterable(randomIds)
         .flatMap(this::getRandomRewardByRandomId);
   }
 
-  public Flux<Reward> getRandomRewardsByRandomIdForNards(Integer randomId) {
+  public Flux<Reward> getRandomRewardsByRandomIdForNards(long randomId) {
     return Mono.just(randomId)
         .flatMapMany(id -> Mono.justOrEmpty(prizeCalculationProperties.getRandoms())
             .mapNotNull(BonusGameRandoms::getRandoms)
@@ -75,7 +74,7 @@ public class RewardService {
         .flatMap(this::buildReward);
   }
 
-  public Mono<Reward> getRandomRewardByRandomId(Integer randomId) {
+  public Mono<Reward> getRandomRewardByRandomId(long randomId) {
     return Mono.just(randomId)
         .flatMap(id -> {
           var randomsConfig = prizeCalculationProperties.getRandoms();
@@ -114,7 +113,7 @@ public class RewardService {
     return getAndApplyRewards(userSession, bet, gameType, mobile, price);
   }
 
-  public Flux<Reward> getAndApplyRewards(List<Integer> randomIds, ApplyRewardUserData applyRewardUserData) {
+  public Flux<Reward> getAndApplyRewards(List<Long> randomIds, ApplyRewardUserData applyRewardUserData) {
     return getRandomRewardsByRandomIds(randomIds)
         .filter(reward -> !PrizeType.EMPTY.equals(reward.getType()))
         .collectList()
@@ -183,25 +182,29 @@ public class RewardService {
   }
 
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
-  public Flux<Reward> applyPuzzleItemReward(Reward reward, Long userId) {
+  public Flux<Reward> applyPuzzleItemReward(Reward reward, long userId) {
+    return determineARandomUserPuzzleItem(reward, userId)
+        .flatMap(puzzleItem ->
+            puzzleCollectionService.givePuzzleItemToUserWithPuzzleId(puzzleItem.getPuzzleId(), puzzleItem.getId(), userId)
+                .map(randomPuzzleItemNotUsed -> fillRewardByPuzzleItemInfo(reward, puzzleItem))
+        )
+        .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
+        .onErrorResume(ex -> Mono.empty());
+  }
+
+  public Flux<PuzzleItem> determineARandomUserPuzzleItem(Reward reward, long userId) {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ?
         Flux.empty() :
         Flux.range(0, reward.getValue())
-            .flatMap(next -> puzzleItemService.getRandomNotUsed(userId, reward.getId())
-                .flatMap(randomPuzzleItemNotUsed -> {
-                  reward.setUrl(randomPuzzleItemNotUsed.getUrl());
-                  reward.setId(randomPuzzleItemNotUsed.getId());
-                  reward.setDescription(String.format(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED.getDescription(),
-                      randomPuzzleItemNotUsed.getPosition(), randomPuzzleItemNotUsed.getPuzzleName()));
-                  return userPuzzleItemService.saveUserPuzzleItem(userId, randomPuzzleItemNotUsed.getPuzzleId(),
-                          randomPuzzleItemNotUsed.getId())
-                      .flatMap(result -> puzzleCollectionService
-                          .checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, randomPuzzleItemNotUsed.getPuzzleId()))
-                      .map(result -> reward);
-                })
-                .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
-                .onErrorResume(ex -> Mono.empty())
-            );
+            .flatMap(next -> userPuzzleItemService.getRandomNotUsed(userId, reward.getId()));
+  }
+
+  public Reward fillRewardByPuzzleItemInfo(Reward reward, PuzzleItem puzzleItem) {
+    reward.setUrl(puzzleItem.getUrl());
+    reward.setId(puzzleItem.getId());
+    reward.setDescription(String.format(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED.getDescription(),
+        puzzleItem.getPosition(), puzzleItem.getPuzzleName()));
+    return reward;
   }
 
   private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
@@ -222,7 +225,7 @@ public class RewardService {
         .flux();
   }
 
-  private Flux<Reward> applyCurrencyReward(Reward reward, Long userId, String description) {
+  private Flux<Reward> applyCurrencyReward(Reward reward, long userId, String description) {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
             reward.getValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
@@ -279,7 +282,7 @@ public class RewardService {
         .onErrorResume(ex -> Mono.empty());
   }
 
-  private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, Long userId, UUID sessionUUID) {
+  private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, long userId, UUID sessionUUID) {
     return purchaseService.refillAttempt(userId, reward.getValue(), sessionUUID)
         .map(result -> reward)
         .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
