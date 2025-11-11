@@ -324,7 +324,7 @@ public class RewardService {
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
            TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO, WIN_CATEGORIES_RUSSLOTO,
-           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN, BALL, BOOTS, SHORTS, TSHIRT, GAITERS -> Mono.just(
+          ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN, BALL, BOOTS, SHORTS, TSHIRT, GAITERS, WIN_CATEGORIES_GUESSBARREL -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())
