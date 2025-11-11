@@ -216,7 +216,7 @@ public class GrpcMapper {
             NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
             NullableString.getDefaultInstance())
         .setSessionUUID(Objects.nonNull(gameBuy.getSessionUUID()) ?
-            NullableString.newBuilder().setValue(gameBuy.getConsumableUUID()).build() :
+            NullableString.newBuilder().setValue(gameBuy.getSessionUUID()).build() :
             NullableString.getDefaultInstance())
         .setPizzleItemId(Objects.nonNull(gameBuy.getPuzzleItemId()) ?
             NullableLong.newBuilder().setValue(gameBuy.getPuzzleItemId()).build() :

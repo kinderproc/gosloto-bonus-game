@@ -115,7 +115,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
           String betData = BetDataService.toLotteryJsonBetData(
               gameBuy.getMode(),
               data.getPrice(),
-              data.getPrice(),
+              gameBuy.getModePrice(),
               bonusGameSettingsService.getPriceIndex(
                   BonusGameType.valueOf(gameBuy.getGameType()),
                   data.getPrice()
