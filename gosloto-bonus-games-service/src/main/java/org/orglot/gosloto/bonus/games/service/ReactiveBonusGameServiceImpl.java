@@ -281,7 +281,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
     try {
       var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-      Integer multiplier = (Integer) bet.get("multiplier");
+      Double multiplier = (Double) bet.get("multiplier");
       var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
       if (coupons != null && !coupons.isEmpty()) {
         List<LotteryTicketData> dataList = new ArrayList<>();

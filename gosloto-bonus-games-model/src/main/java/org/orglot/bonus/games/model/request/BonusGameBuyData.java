@@ -19,7 +19,7 @@ import javax.validation.constraints.Positive;
 public class BonusGameBuyData {
 
   @Positive
-  private int multiplier;
+  private double multiplier;
 
   @NotEmpty
   private List<BonusGameBuyCoupon> coupons;

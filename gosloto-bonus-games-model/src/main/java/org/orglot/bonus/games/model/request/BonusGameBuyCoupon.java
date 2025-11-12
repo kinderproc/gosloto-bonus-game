@@ -18,4 +18,5 @@ public class BonusGameBuyCoupon {
   private List<Integer> combination;
   private List<Integer> extraCombination;
   private String parity;
+  private Integer selection;
 }

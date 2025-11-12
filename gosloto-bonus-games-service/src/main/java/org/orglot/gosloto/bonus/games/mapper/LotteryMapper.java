@@ -25,7 +25,7 @@ public interface LotteryMapper {
   @Mapping(target = "drawInfo", source = "betCoupon.drawInfo")
   LotteryTicket toLotteryTicket(List<Reward> rewards,
                                 BetCoupon betCoupon,
-                                Integer multiplayer);
+                                Double multiplayer);
 
   @Mapping(target = "parity", source = "drawInfo.structured.parity")
   @Mapping(target = "played", source = "drawInfo.structured.played")
@@ -33,7 +33,7 @@ public interface LotteryMapper {
 
   @Mapping(target = "combinations", source = "betCoupon")
   @Mapping(target = "multiplier", source = "multiplayer")
-  LotteryTicketData toLotteryTicketData(BetCoupon betCoupon, Integer multiplayer);
+  LotteryTicketData toLotteryTicketData(BetCoupon betCoupon, Double multiplayer);
 
   default LotteryTicketDataCombination toLotteryTicketDataCombination(BetCoupon betCoupon) {
     return Optional.ofNullable(betCoupon)

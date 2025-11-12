@@ -142,16 +142,17 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
 
   private int calculatePrice(BonusGameBuy gameBuy) {
     BonusGameBuyData gameData = gameBuy.getGameData();
-    int multiplier = gameData.getMultiplier();
+    double multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
     if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE")) {
       return baseCouponPrice;
     }
-    return coupons
+    var sum = coupons
         .stream()
         .mapToInt(coupon -> calculatePrice(coupon, baseCouponPrice))
-        .sum() * multiplier;
+        .sum();
+    return (int) Math.round(sum * multiplier);
   }
 
   private int calculatePrice(BonusGameBuyCoupon coupon, int baseCouponPrice) {
@@ -163,7 +164,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
 
   private Mono<List<LotteryTicket>> getLotteryTickets(UserSession userSession, String mobile) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BET_DATA_TYPE_REF);
-    var multiplier = (Integer) bet.get("multiplier");
+    var multiplier = (Double) bet.get("multiplier");
     var gameType = BonusGameType.valueOf(userSession.getGameType());
     var betModePrice = BetDataService.getBetModePrice(bet);
     var coupons = BetDataService.fromJsonBetDataElement(bet.get("coupons"), BET_COUPONS_TYPE_REF);
