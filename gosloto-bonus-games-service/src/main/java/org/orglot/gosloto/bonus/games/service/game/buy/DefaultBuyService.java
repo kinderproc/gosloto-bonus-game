@@ -67,7 +67,7 @@ public class DefaultBuyService {
     this.puzzleCollectionService = puzzleCollectionService;
   }
 
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Integer calculatedPrice, boolean needConsume) {
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double calculatedPrice, boolean needConsume) {
     return Mono.defer(() -> {
           var validate = validateGameBuy(gameBuy);
           if (StringUtils.isNotBlank(validate)) {
@@ -82,7 +82,8 @@ public class DefaultBuyService {
                 if (needConsume) {
                   return consumePointsAndCreateNewSession(gameBuy, calculatedPrice, UUID.randomUUID());
                 }
-                return createNewSession(null, gameBuy, calculatedPrice, UUID.randomUUID());
+                int price = (int) Math.round(calculatedPrice);
+                return createNewSession(null, gameBuy, price, UUID.randomUUID());
               }))
               .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
         })
@@ -98,15 +99,16 @@ public class DefaultBuyService {
   }
 
   protected Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
-                                                                    @NotNull Integer price,
+                                                                    @NotNull Double price,
                                                                     UUID newUUID) {
-    return consumePoints(gameBuy, price, newUUID.toString())
-        .flatMap(consumePointsResponse -> createNewSession(consumePointsResponse, gameBuy, price, newUUID))
+
+    return consumePoints(gameBuy, Math.round(price * 100), newUUID.toString())
+        .flatMap(consumePointsResponse -> createNewSession(consumePointsResponse, gameBuy, (int) Math.round(price), newUUID))
         .defaultIfEmpty(BonusGameBuyStatus.error(null))
         .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
   }
 
-  protected Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Integer price, String newUUID) {
+  protected Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Long price, String newUUID) {
     return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID);
   }
 

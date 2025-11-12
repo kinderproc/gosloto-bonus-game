@@ -63,7 +63,7 @@ public class SessionGameBuyService extends DefaultBuyService {
      * @return Модель с информацией по статусу покупки бонусной игры
      */
     @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Integer price, boolean needConsume) {
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double price, boolean needConsume) {
         return Mono.defer(() -> {
             var validate = validateGameBuy(gameBuy);
             if (StringUtils.isNotBlank(validate)) {
@@ -76,7 +76,7 @@ public class SessionGameBuyService extends DefaultBuyService {
                 if (StringUtils.isNotBlank(gameBuy.getConsumableUUID())) {
                     // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
                     var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
-                    return consumePoints(gameBuy, price, txId)
+                    return consumePoints(gameBuy, Double.valueOf(price).longValue(), txId)
                             .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
                 }
 
@@ -87,7 +87,7 @@ public class SessionGameBuyService extends DefaultBuyService {
                     return consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID());
                 }
 
-                return createNewSession(null, gameBuy, price, UUID.randomUUID());
+                return createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID());
             }));
         })
         .flatMap(status -> {
