@@ -42,7 +42,7 @@ public interface NardsWinCombinationMapper {
   NardsWinCalculateData toNardsWinCalculateData(Tuple2<Reward, PrizeSubType> combinationReward,
                                                 Collection<Tuple2<Reward, PrizeSubType>> parityRewards,
                                                 BonusGameBuyCouponDto coupon,
-                                                int multiplier);
+                                                double multiplier);
 
   default NardsRewardCombinationData toNardsRewardCombinationData(Tuple2<Reward, PrizeSubType> tuple) {
     return Optional.ofNullable(tuple)
