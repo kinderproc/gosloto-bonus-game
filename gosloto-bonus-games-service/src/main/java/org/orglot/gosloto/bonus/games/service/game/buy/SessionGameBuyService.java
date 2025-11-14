@@ -76,7 +76,7 @@ public class SessionGameBuyService extends DefaultBuyService {
                 if (StringUtils.isNotBlank(gameBuy.getConsumableUUID())) {
                     // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
                     var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
-                    return consumePoints(gameBuy, Double.valueOf(price).longValue(), txId)
+                    return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
                             .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
                 }
 
