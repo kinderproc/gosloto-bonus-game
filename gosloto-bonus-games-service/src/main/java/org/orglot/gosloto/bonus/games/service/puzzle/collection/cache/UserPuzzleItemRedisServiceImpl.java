@@ -53,11 +53,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   public Flux<Long> getUserPuzzleItemIds(long userId) {
     var keyPattern = String.format(ALL_USER_PUZZLE_ITEMS_KEY_PATTERN, userId);
 
-    return reactiveRedisTemplate.keys(keyPattern)
-        .flatMap(key -> reactiveRedisTemplate.opsForSet().members(key))
-        .map(Long::valueOf)
-        .doOnError(e -> log.error("Error getting all user puzzle items from Redis: userId={}", userId, e))
-        .onErrorResume(e -> Flux.empty());
+    return Flux.empty();
   }
 
   @Override
