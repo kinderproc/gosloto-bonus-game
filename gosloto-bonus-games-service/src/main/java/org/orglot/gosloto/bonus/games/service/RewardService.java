@@ -80,7 +80,7 @@ public class RewardService {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null randomsConfig for get rewards");
-            return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+            return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
               .filter(config -> id.equals(config.getId()))
@@ -88,11 +88,11 @@ public class RewardService {
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {
             log.warn("Null prizeCalculationConfig for get rewards");
-            return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+            return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
           }
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
-          return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+          return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
         })
         .flatMap(this::buildReward)
         .map(this::enrichRewardData);
@@ -307,7 +307,7 @@ public class RewardService {
 
   private Mono<Reward> buildReward(Range range) {
     return switch (range.getPrizeType()) {
-      case RANDOM_PUZZLE_ITEM_NOT_USED -> Mono.just(
+      case "RANDOM_PUZZLE_ITEM_NOT_USED" -> Mono.just(
           Reward.builder()
               //идентификатор редкости для выборки пазла
               .id(range.getPrizeId())
@@ -315,30 +315,28 @@ public class RewardService {
               .value(range.getCount())
               .build()
       );
-      case BONUS -> Mono.just(
+      case "BONUS" -> Mono.just(
           Reward.builder()
               .value(range.getCount())
               .type(PrizeType.BONUS)
               .build()
       );
-      case PROFILE_ELEMENTS -> buildProfileElement(range);
-      case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
-           TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO, WIN_CATEGORIES_RUSSLOTO,
-           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN, BALL, BOOTS, SHORTS, TSHIRT, GAITERS -> Mono.just(
-          Reward.builder()
-              .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
-              .value(range.getCount())
-              .type(range.getPrizeType())
-              .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
-              .build()
-      );
-      case ATTEMPT_AT_THE_PRIZE_GAME -> Mono.just(
+      case "PROFILE_ELEMENTS" -> buildProfileElement(range);
+      case "ATTEMPT_AT_THE_PRIZE_GAME" -> Mono.just(
           Reward.builder()
               .value(range.getCount())
               .type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME)
               .build()
       );
-      case EMPTY -> Mono.just(Reward.builder().value(0).type(PrizeType.EMPTY).build());
+      case "EMPTY" -> Mono.just(Reward.builder().value(0).type(PrizeType.EMPTY).build());
+      default -> Mono.just(
+          Reward.builder()
+              .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+              .value(range.getCount())
+              .type(PrizeType.valueOf(range.getPrizeType()))
+              .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
+              .build()
+      );
     };
   }
 
@@ -346,11 +344,11 @@ public class RewardService {
     return Objects.isNull(range.getPrizeId()) ? Mono.just(Reward.builder()
         .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
         .value(range.getCount())
-        .type(range.getPrizeType())
+        .type(PrizeType.valueOf(range.getPrizeType()))
         .build()) : Mono.just(Reward.builder()
             .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
             .value(range.getCount())
-            .type(range.getPrizeType())
+            .type(PrizeType.valueOf(range.getPrizeType()))
             .id(range.getPrizeId())
             .build())
         .flatMap(reward -> userProfileService.getElementUrl(range.getPrizeId().intValue()).map(link -> {

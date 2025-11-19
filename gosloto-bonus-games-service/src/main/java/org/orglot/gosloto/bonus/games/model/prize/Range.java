@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.model.prize;
 
 import lombok.Builder;
 import lombok.Data;
-import org.orglot.bonus.games.model.response.PrizeType;
 
 /**
  * Данные об интервале
@@ -21,7 +20,7 @@ public class Range {
     /**
      * Тип приза для заданного интервала
      */
-    private PrizeType prizeType;
+    private String prizeType;
     /**
      * Количество для данного типа приза
      */
