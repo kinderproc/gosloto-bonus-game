@@ -156,7 +156,7 @@ public class PuzzleItemService {
   public Flux<PuzzleItem> getAllPuzzleItemsFromCache() {
     if (!cacheInitialized) {
       log.debug("Cache not initialized, loading from DB");
-      return puzzleItemRepository.getAllPuzzleItems();
+      return loadAllPuzzleItemsAndCache();
     }
 
     return Mono.fromCallable(() -> new ArrayList<>(puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN)))
