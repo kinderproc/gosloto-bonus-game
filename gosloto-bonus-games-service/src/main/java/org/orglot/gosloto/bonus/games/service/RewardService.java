@@ -315,23 +315,17 @@ public class RewardService {
               .value(range.getCount())
               .build()
       );
-      case "BONUS" -> Mono.just(
+      case "BONUS", "ATTEMPT_AT_THE_PRIZE_GAME" -> Mono.just(
           Reward.builder()
               .value(range.getCount())
-              .type(PrizeType.BONUS)
+              .type(PrizeType.valueOf(range.getPrizeType()))
               .build()
       );
       case "PROFILE_ELEMENTS" -> buildProfileElement(range);
-      case "ATTEMPT_AT_THE_PRIZE_GAME" -> Mono.just(
-          Reward.builder()
-              .value(range.getCount())
-              .type(PrizeType.ATTEMPT_AT_THE_PRIZE_GAME)
-              .build()
-      );
       case "EMPTY" -> Mono.just(Reward.builder().value(0).type(PrizeType.EMPTY).build());
       default -> Mono.just(
           Reward.builder()
-              .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+              .prizeSubType(Objects.nonNull(range.getPrizeSubType()) ? PrizeSubType.valueOf(range.getPrizeSubType()) : null)
               .value(range.getCount())
               .type(PrizeType.valueOf(range.getPrizeType()))
               .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
