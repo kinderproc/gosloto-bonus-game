@@ -53,6 +53,7 @@ public class RuslottoCalculateWinCombinationProcessor {
       winCombinationWithUserNums.addAll(availableNumbers.subList(0, needToFill));
       availableNumbers.subList(0, needToFill).clear();
     }
+    Collections.shuffle(winCombinationWithUserNums.subList(0, positionWinningCombination), RANDOM);
     // позиция в массиве выигрышной комбинации на которую надо установить одно из чисел пользователя
     // для того что бы указать что пользователь выиграл именно на этом ходу
     var userNumPos = positionWinningCombination - 1;
