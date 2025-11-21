@@ -143,22 +143,19 @@ public class UserPuzzleItemService {
    */
   private Mono<List<Long>> loadAllUserPuzzleItemsFromDbAndCache(long userId) {
     return usersPuzzleItemRepository.getAllUserPuzzleItems(userId)
-        .groupBy(UserPuzzleItem::getPuzzleId)
-        .flatMap(group -> 
-            group.map(UserPuzzleItem::getPuzzleItemId)
-                .collectList()
-                .flatMap(puzzleItemIds -> 
-                    userPuzzleItemCacheService.saveUserPuzzleItemIds(puzzleItemIds, userId, group.key())
-                        .then(Mono.just(puzzleItemIds))
-                        .onErrorResume(e -> {
-                          log.warn("Failed to cache puzzle items for user {} puzzle {}, continuing without cache", 
-                              userId, group.key(), e);
-                          return Mono.just(puzzleItemIds);
-                        })
-                )
-        )
         .collectList()
-        .map(lists -> lists.stream().flatMap(List::stream).toList())
+        .flatMap(allPuzzleItems -> {
+          var allPuzzleItemIds = allPuzzleItems.stream()
+              .map(UserPuzzleItem::getPuzzleItemId)
+              .toList();
+          
+          return userPuzzleItemCacheService.saveAllUserPuzzleItemIds(allPuzzleItems, userId)
+                .then(Mono.just(allPuzzleItemIds))
+                .onErrorResume(e -> {
+                  log.warn("Failed to cache all puzzle items for user {}, continuing without cache", userId, e);
+                  return Mono.just(allPuzzleItemIds);
+                });
+        })
         .onErrorResume(e -> {
           log.error("Failed to load all user puzzle items from DB for user {}", userId, e);
           return Mono.just(List.of());

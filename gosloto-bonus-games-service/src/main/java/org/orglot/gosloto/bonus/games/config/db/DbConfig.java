@@ -11,6 +11,8 @@ import org.springframework.boot.autoconfigure.r2dbc.R2dbcProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Duration;
+
 import static io.r2dbc.spi.ConnectionFactoryOptions.DATABASE;
 import static io.r2dbc.spi.ConnectionFactoryOptions.DRIVER;
 import static io.r2dbc.spi.ConnectionFactoryOptions.HOST;
@@ -21,7 +23,7 @@ import static io.r2dbc.spi.ConnectionFactoryOptions.USER;
 @Configuration
 public class DbConfig {
 
-    @Value("${app.name:gosloto-tournaments}")
+    @Value("${app.name:gosloto-bonus-games}")
     private String appName;
 
     @Bean
@@ -41,6 +43,8 @@ public class DbConfig {
                 .option(PASSWORD, dbProperties.getPassword())
                 .option(Option.valueOf("options"), "application_name=" + appName)
                 .option(DATABASE, database)
+                .option(ConnectionFactoryOptions.LOCK_WAIT_TIMEOUT, Duration.ofSeconds(10))
+                .option(ConnectionFactoryOptions.STATEMENT_TIMEOUT, Duration.ofMinutes(5))
                 .build();
 
         var factory = ConnectionFactories.get(connectionFactoryOptions);

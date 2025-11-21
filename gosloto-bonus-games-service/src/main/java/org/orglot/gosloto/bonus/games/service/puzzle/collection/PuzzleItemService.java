@@ -159,7 +159,13 @@ public class PuzzleItemService {
       return loadAllPuzzleItemsAndCache();
     }
 
-    return Mono.fromCallable(() -> new ArrayList<>(puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN)))
+    return Mono.defer(() -> {
+          var cachedPuzzleItems = puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN);
+          if (cachedPuzzleItems == null) {
+            return Mono.empty();
+          }
+          return Mono.just(new ArrayList<>(puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN)));
+        })
         .flatMapMany(Flux::fromIterable)
         .switchIfEmpty(loadAllPuzzleItemsAndCache())
         .onErrorResume(e -> {
