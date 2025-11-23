@@ -185,7 +185,7 @@ public class RewardService {
   public Flux<Reward> applyPuzzleItemReward(Reward reward, long userId) {
     return determineARandomUserPuzzleItem(reward, userId)
         .flatMap(puzzleItem ->
-            puzzleCollectionService.givePuzzleItemToUserWithPuzzleId(puzzleItem.getPuzzleId(), puzzleItem.getId(), userId)
+            puzzleCollectionService.givePuzzleItemToUserWithPuzzleId(puzzleItem.getId(), puzzleItem.getPuzzleId(), userId)
                 .map(randomPuzzleItemNotUsed -> fillRewardByPuzzleItemInfo(reward, puzzleItem))
         )
         .doOnError(error -> log.error("Error when applyPuzzleItemReward: {}", error.getMessage()))
