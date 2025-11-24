@@ -56,7 +56,7 @@ public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice(), false);
+    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice().doubleValue(), false);
   }
 
   @Override

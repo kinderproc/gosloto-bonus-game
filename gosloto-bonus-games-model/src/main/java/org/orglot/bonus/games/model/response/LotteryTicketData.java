@@ -9,7 +9,7 @@ public class LotteryTicketData {
   /**
    * Множитель
    */
-  private Integer multiplier;
+  private double multiplier;
 
   /**
    * Выбранные комбинации

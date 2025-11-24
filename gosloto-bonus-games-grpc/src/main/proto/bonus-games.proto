@@ -124,7 +124,7 @@ message NullableBonusGameBuyDataRequest {
 }
 
 message BonusGameBuyDataRequest {
-  int32 multiplier = 1;
+  double multiplier = 1;
   repeated BonusGameBuyCouponRequest coupons = 2;
 }
 
@@ -132,6 +132,7 @@ message BonusGameBuyCouponRequest {
   repeated int32 combination = 1;
   repeated int32 extraCombination = 2;
   NullableString parity = 3;
+  NullableInteger selection = 4;
 }
 
 message BonusGameBuyStatusGrpc {
@@ -206,7 +207,7 @@ message TicketGrpc {
 }
 
 message TicketDataGrpc {
-  int32 multiplier = 1;
+  double multiplier = 1;
   NullableTicketDataCombinationsGrpc combinations = 2;
 }
 

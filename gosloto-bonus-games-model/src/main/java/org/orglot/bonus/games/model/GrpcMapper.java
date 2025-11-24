@@ -650,6 +650,7 @@ public class GrpcMapper {
         .addAllCombination(coupon.getCombination())
         .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
+        .setSelection(toNullableInteger(coupon.getSelection()))
         .build();
   }
 
@@ -696,6 +697,12 @@ public class GrpcMapper {
     return Objects.nonNull(string) ?
         NullableString.newBuilder().setValue(string).build() :
         NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build();
+  }
+
+  private static NullableInteger toNullableInteger(Integer integer) {
+    return Objects.nonNull(integer) ?
+        NullableInteger.newBuilder().setValue(integer).build() :
+        NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 
   public static PuzzleModel toPuzzleModel(org.orglot.gosloto.reward.grpc.Puzzle grpc) {

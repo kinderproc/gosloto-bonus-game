@@ -71,7 +71,7 @@ public class BetDataService {
                                      Integer price,
                                      Integer modePrice,
                                      Integer indexPrice,
-                                     Integer multiplier,
+                                     Double multiplier,
                                      List<BetCoupon> coupons) {
     Map<String, Object> bet = new HashMap<>();
     bet.put(MODE, mode.toString());

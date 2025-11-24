@@ -251,6 +251,7 @@ public class GrpcMapper {
             .combination(coupon.getCombinationList())
             .extraCombination(coupon.getExtraCombinationList())
             .parity(coupon.getParity().hasValue() ? coupon.getParity().getValue() : null)
+            .selection(coupon.getSelection().hasValue() ? coupon.getSelection().getValue() : null)
             .build();
     }
 

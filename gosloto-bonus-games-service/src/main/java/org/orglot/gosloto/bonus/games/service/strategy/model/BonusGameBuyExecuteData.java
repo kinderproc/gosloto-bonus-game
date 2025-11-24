@@ -15,7 +15,7 @@ public class BonusGameBuyExecuteData {
   private String platform;
   private String os;
   private List<Long> rewardsIds;
-  private int multiplier;
+  private double multiplier;
   private Integer price;
   private List<BonusGameBuyCouponDto> coupons;
 }

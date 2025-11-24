@@ -32,6 +32,10 @@ public class BetCoupon {
   private String parity;
 
   /**
+   * Выбранное число пользователя
+   */
+  private Integer selection;
+  /**
    * Сумма выигрыша по билету
    */
   @NotNull

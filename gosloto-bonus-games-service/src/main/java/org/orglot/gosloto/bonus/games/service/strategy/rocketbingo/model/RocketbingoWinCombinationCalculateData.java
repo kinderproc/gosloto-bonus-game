@@ -23,7 +23,7 @@ public class RocketbingoWinCombinationCalculateData {
    * Множитель награды
    */
   @Positive
-  private int multiplier;
+  private double multiplier;
 
   /**
    * Награда

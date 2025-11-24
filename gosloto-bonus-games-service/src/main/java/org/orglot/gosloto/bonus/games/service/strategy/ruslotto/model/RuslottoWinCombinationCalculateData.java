@@ -23,7 +23,7 @@ public class RuslottoWinCombinationCalculateData {
    * Множитель награды
    */
   @Positive
-  private int multiplier;
+  private double multiplier;
 
   /**
    * Награда
