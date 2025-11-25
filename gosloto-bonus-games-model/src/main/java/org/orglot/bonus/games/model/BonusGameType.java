@@ -36,7 +36,8 @@ public enum BonusGameType {
     UNKNOWN,
     SLOTS,
     TREE_OF_WISHES,
-    GUESSBARREL;
+    GUESSBARREL,
+    RUSLOTTODRAWING;
 
     private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();
 

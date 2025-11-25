@@ -98,6 +98,32 @@ public class RewardService {
         .map(this::enrichRewardData);
   }
 
+  public Mono<Reward> getRewardByPrizeSubType(long randomId, PrizeSubType expectedPrizeSubType) {
+    return Mono.just(randomId)
+        .flatMap(id -> {
+              var randomsConfig = prizeCalculationProperties.getRandoms();
+              if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
+                log.warn("Null randomsConfig for get rewards");
+                return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+              }
+              var prizeCalculationConfig = randomsConfig.getRandoms().stream()
+                  .filter(config -> id.equals(config.getId()))
+                  .findFirst()
+                  .orElse(null);
+              if (Objects.isNull(prizeCalculationConfig)) {
+                log.warn("Null prizeCalculationConfig for get rewards");
+                return Mono.just(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+              }
+              var result = prizeCalculationConfig.getRanges()
+                  .stream()
+                  .filter(range -> expectedPrizeSubType.name().equals(range.getPrizeSubType()))
+                  .findFirst().orElse(Range.builder().count(0).prizeType(PrizeType.EMPTY).build());
+              return Mono.just(result);
+        })
+        .flatMap(this::buildReward)
+        .map(this::enrichRewardData);
+  }
+
   /**
   * Получить сгенерированные награды и применить соответствующим образом пользователю
   *
@@ -324,7 +350,7 @@ public class RewardService {
       case PROFILE_ELEMENTS -> buildProfileElement(range);
       case CURRENCY, TOYS, GARLAND, TOPPER, GIFT, ENVIRONMENT, PHYSICAL,
            TREE, STRUCTURE, FLOWER, DECOR, WIN_CATEGORIES_RAPIDO, WIN_CATEGORIES_ROCKETBINGO, WIN_CATEGORIES_RUSSLOTO,
-           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN, BALL, BOOTS, SHORTS, TSHIRT, GAITERS -> Mono.just(
+           ACCOMODATION, RECREATION, INFRASTRUCTURE, FUN, BALL, BOOTS, SHORTS, TSHIRT, GAITERS, WIN_CATEGORIES_GUESSBARREL -> Mono.just(
           Reward.builder()
               .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
               .value(range.getCount())
