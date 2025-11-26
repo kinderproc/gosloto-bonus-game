@@ -35,15 +35,22 @@ public class RuslottoCalculateWinCombinationProcessor {
     if (!combination.stream().allMatch(num -> num >= MIN_NUMBER && num <= MAX_NUMBER)) {
       throw new IllegalArgumentException("Combination must contain numbers from 1 to 90.");
     }
+    List<Integer> userNums = new ArrayList<>(combination);
+    // для проигрышной комбинации убираем одно из чисел пользователя
     if (type == RuslottoTypes.WITHOUT_WIN) {
-      return Collections.emptyList();
+      var userNumForDelete = userNums.get(RANDOM.nextInt(userNums.size()));
+      List<Integer> result = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER)
+          .boxed()
+          .filter(n -> n != userNumForDelete)
+          .collect(Collectors.toCollection(ArrayList::new));
+      Collections.shuffle(result, RANDOM);
+      return result;
     }
     var positionWinningCombination = type.getNumberInCombination();
     List<Integer> availableNumbers = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER)
         .boxed()
         .collect(Collectors.toCollection(ArrayList::new));
     List<Integer> winCombinationWithUserNums = new ArrayList<>(positionWinningCombination);
-    List<Integer> userNums = new ArrayList<>(combination);
     Collections.shuffle(userNums, RANDOM);
     winCombinationWithUserNums.addAll(userNums);
     availableNumbers.removeAll(userNums);
