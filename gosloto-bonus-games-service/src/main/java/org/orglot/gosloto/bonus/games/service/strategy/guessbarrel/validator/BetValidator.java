@@ -2,23 +2,38 @@ package org.orglot.gosloto.bonus.games.service.strategy.guessbarrel.validator;
 
 import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyCouponDto;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 public class BetValidator {
 
-  private static final BigDecimal MULT_1_5 = new BigDecimal("1.5");
-  private static final BigDecimal MULT_65 = new BigDecimal("65");
-  private static final BigDecimal MULT_7 = new BigDecimal("7");
+  private static final double MULT_1_5 = 1.5;
+  private static final double MULT_65 = 65.0;
+  private static final double MULT_7 = 7.0;
 
-  public void validateMultiplier(Double multiplier) {
-    if (multiplier == null) {
-      throw new IllegalArgumentException("Multiplier must not be null");
-    }
-    var value = BigDecimal.valueOf(multiplier);
-    boolean allowed = value.compareTo(MULT_1_5) == 0 || value.compareTo(MULT_65) == 0 || value.compareTo(MULT_7) == 0;
-    if (!allowed) {
-      throw new IllegalArgumentException("Unsupported multiplier for GuessBarrel: " + multiplier);
+  public void validateMultiplier(Double multiplier, List<BonusGameBuyCouponDto> coupons) {
+    for (BonusGameBuyCouponDto coupon : coupons) {
+      var parity = coupon.getParity();
+      switch (parity) {
+        case "DIRECT" -> {
+          if (Double.compare(multiplier, MULT_65) != 0) {
+            throw new IllegalArgumentException(
+                "Multiplier for direct must be 65, actual multiplier: " + multiplier);
+          }
+        }
+        case "DOZEN" -> {
+          if (Double.compare(multiplier, MULT_7) != 0) {
+            throw new IllegalArgumentException(
+                "Multiplier for dozen must be 7, actual multiplier: " + multiplier);
+          }
+        }
+        case "ODD", "EVEN" -> {
+          if (Double.compare(multiplier, MULT_1_5) != 0) {
+            throw new IllegalArgumentException(
+                "Multiplier for odd and even must be 1.5, actual multiplier: " + multiplier);
+          }
+        }
+        default -> throw new IllegalArgumentException("unknown bet type: " + parity);
+      }
     }
   }
 

@@ -47,7 +47,7 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
-    betValidator.validateMultiplier(data.getMultiplier());
+    betValidator.validateMultiplier(data.getMultiplier(), data.getCoupons());
     betValidator.validateTypeAndSelection(data.getCoupons(), MAX_RANDOM);
     betValidator.validatePrice(data.getPrice());
     int generatedNumber = random.nextInt(MAX_RANDOM) + MIN_RANDOM;
