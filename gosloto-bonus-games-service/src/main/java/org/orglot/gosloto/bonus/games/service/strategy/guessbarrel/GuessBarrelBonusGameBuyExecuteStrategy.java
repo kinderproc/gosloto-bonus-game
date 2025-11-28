@@ -47,11 +47,11 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
+    var gameBuy = data.getBonusGameBuy();
     betValidator.validateMultiplier(data.getMultiplier(), data.getCoupons());
     betValidator.validateTypeAndSelection(data.getCoupons(), MAX_RANDOM);
-    betValidator.validatePrice(data.getPrice());
+    betValidator.validatePrice(gameBuy.getModePrice());
     int generatedNumber = random.nextInt(MAX_RANDOM) + MIN_RANDOM;
-    var gameBuy = data.getBonusGameBuy();
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> {
           var betType = couponDto.getParity();
@@ -59,7 +59,7 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
           var isWin = winCalculator.isWin(betType, selection, generatedNumber);
           PrizeSubType prizeSubType;
           if (isWin) {
-            var guessType = GuessBarrelType.fromBetNumber(data.getPrice());
+            var guessType = GuessBarrelType.fromBetNumber(gameBuy.getModePrice());
             prizeSubType = PrizeSubType.valueOf(guessType.name());
           } else {
             prizeSubType = PrizeSubType.WITHOUT_GUESSBARREL;

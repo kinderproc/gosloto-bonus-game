@@ -1,9 +1,13 @@
 package org.orglot.gosloto.bonus.games.service.strategy.guessbarrel.validator;
 
+import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyCouponDto;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+@Component
+@Slf4j
 public class BetValidator {
 
   private static final double MULT_1_5 = 1.5;
