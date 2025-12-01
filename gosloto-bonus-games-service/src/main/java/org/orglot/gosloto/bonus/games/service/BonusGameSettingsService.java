@@ -12,6 +12,7 @@ import org.orglot.gosloto.bonus.games.model.ScaleItem;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -48,9 +49,14 @@ public class BonusGameSettingsService {
 
   public List<Mode> getModes(BonusGameType game) {
     var gameType = game.name();
-    return Optional.of(getByGameType(gameType))
-        .map(BonusGameConfig::getModes)
-        .orElseThrow(() -> new RuntimeException("Modes for game type " + gameType + " not found"));
+    var opt = Optional.of(getByGameType(gameType))
+        .map(BonusGameConfig::getModes);
+    if (opt.isPresent()) {
+      return opt.get();
+    } else {
+      log.warn("Modes for game type {} not found", gameType);
+      return Collections.emptyList();
+    }
   }
 
   public BonusGameSpecType getSpecType(BonusGameType game) {
