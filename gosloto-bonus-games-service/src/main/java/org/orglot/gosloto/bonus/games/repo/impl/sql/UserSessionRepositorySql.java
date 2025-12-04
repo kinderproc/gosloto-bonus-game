@@ -29,6 +29,7 @@ public final class UserSessionRepositorySql {
     public static final String FIND_BY_USER_ID_AND_SESSION_STATE_NOT_AND_GAME_TYPE = """
             select * from users_sessions where game_type = :game_type and user_id = :user_id and not(session_state in(:session_states))
             order by create_date desc
+            limit 1
             """;
 
     public static final String FIND_BY_ID = "select * from users_sessions where uuid = :uuid";
