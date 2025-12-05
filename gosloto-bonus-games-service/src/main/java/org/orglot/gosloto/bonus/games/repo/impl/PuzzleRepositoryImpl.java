@@ -185,7 +185,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
         .name(puzzle.get("name", String.class))
         .type(puzzle.get("type", String.class))
         .gameType(bonusGameType)
-        .rarity(puzzle.get("rarity_id", String.class))
+        .rarityId(puzzle.get("rarity_id", Long.class))
         .url(puzzle.get("url", String.class))
         .prize(puzzle.get("prize", Integer.class))
         .build();

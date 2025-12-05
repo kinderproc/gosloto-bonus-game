@@ -238,13 +238,13 @@ public class UserPuzzleItemService {
               .url(puzzleItem.getUrl())
               .position(puzzleItem.getPosition())
               .puzzleId(puzzleItem.getPuzzleId())
+              .puzzleRarity(puzzleItem.getRarity())
               
               // Данные из Puzzle
               .puzzleUrl(puzzle != null ? puzzle.getUrl() : null)
               .puzzleGameType(puzzle != null && puzzle.getGameType() != null ? puzzle.getGameType().name() : null)
               .puzzleName(puzzle != null ? puzzle.getName() : null)
               .puzzleType(puzzle != null ? puzzle.getType() : null)
-              .puzzleRarity(puzzle != null ? puzzle.getRarity() : null)
               .puzzlePrize(puzzle != null ? puzzle.getPrize() : null)
               
               // Данные из UserPuzzle
