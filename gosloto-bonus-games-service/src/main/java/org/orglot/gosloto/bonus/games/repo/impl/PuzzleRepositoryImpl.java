@@ -44,6 +44,18 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
         .one();
   }
 
+  /**
+   * Получение пазлов
+   *
+   * @return пазлы
+   */
+  @Override
+  public Flux<Puzzle> findPuzzles() {
+    return databaseClient.sql(PuzzleRepositorySql.FIND_ALL)
+        .map((row, rowMetaData) -> toPuzzle(row))
+        .all();
+  }
+
   @Override
   public Mono<Integer> update(long id, String name, String url, String gameType, String rarity, String type, Integer prize) {
     DatabaseClient.GenericExecuteSpec spec = databaseClient.sql(PuzzleRepositorySql.UPDATE_QUERY)

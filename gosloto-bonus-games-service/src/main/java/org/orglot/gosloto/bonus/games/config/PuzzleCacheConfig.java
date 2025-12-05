@@ -53,6 +53,11 @@ public class PuzzleCacheConfig {
                         .localCacheProperties(localCacheProperties)
                         .name("puzzleItemsCountCache")
                         .cacheType(CacheType.CONCURRENT_HASH_MAP)
+                        .build(),
+                new LocalCacheRegistryBuilder.Builder()
+                        .localCacheProperties(localCacheProperties)
+                        .name("puzzleCache")
+                        .cacheType(CacheType.CONCURRENT_HASH_MAP)
                         .build()
         );
     }

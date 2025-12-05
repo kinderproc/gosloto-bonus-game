@@ -2,17 +2,21 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.bonus.games.model.puzzle.Puzzle;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.UserPuzzleItem;
+import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
+import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleItemRepository;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.cache.UserPuzzleItemCacheService;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.security.SecureRandom;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -22,6 +26,8 @@ public class UserPuzzleItemService {
   private final UsersPuzzleItemRepository usersPuzzleItemRepository;
   private final UserPuzzleItemCacheService userPuzzleItemCacheService;
   private final PuzzleItemService puzzleItemService;
+  private final PuzzleService puzzleService;
+  private final UserPuzzleService userPuzzleService;
   private final Random random = new SecureRandom();
 
   public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
@@ -85,27 +91,20 @@ public class UserPuzzleItemService {
    * @return элемент пазла или empty
    */
   public Mono<PuzzleItem> getRandomNotUsed(long userId, Long rarity) {
-    return puzzleItemService.getAllPuzzleItemsFromCache()
-        .filter(item -> Objects.isNull(rarity) || rarity.equals(item.getRarityId()))
-        .collectList()
-        .flatMap(availableItems -> {
-          if (availableItems.isEmpty()) {
-            log.debug("No puzzle items found for rarity: {}", rarity);
-            return Mono.empty();
-          }
+    return getUserPuzzleItems(userId)
+        .flatMap(userPuzzleItemIds -> {
+          var userItemsSet = new HashSet<>(userPuzzleItemIds);
           
-          return getUserPuzzleItems(userId)
-              .flatMap(userPuzzleItemIds -> {
-                List<PuzzleItem> notUsedItems = availableItems.stream()
-                    .filter(item -> !userPuzzleItemIds.contains(item.getId()))
-                    .toList();
-                
+          return puzzleItemService.getPuzzleItemsByRarity(rarity)
+              .filter(item -> !userItemsSet.contains(item.getId()))
+              .collectList()
+              .flatMap(notUsedItems -> {
                 if (notUsedItems.isEmpty()) {
-                  log.debug("All puzzle items of rarity {} already used by user {}", rarity, userId);
+                  log.debug("No available puzzle items for rarity {} and user {}", rarity, userId);
                   return Mono.empty();
                 }
                 
-                PuzzleItem randomItem = notUsedItems.get(random.nextInt(notUsedItems.size()));
+                var randomItem = notUsedItems.get(random.nextInt(notUsedItems.size()));
                 log.debug("Selected random puzzle item {} for user {} with rarity {}", 
                     randomItem.getId(), userId, rarity);
                 
@@ -117,6 +116,58 @@ public class UserPuzzleItemService {
               userId, rarity, e);
           return Mono.empty();
         });
+  }
+
+  /**
+   * Оптимизированная версия сборки данных через кеш
+   * Собирает PuzzleItemWithSessionCreateDate полностью из кешированных данных
+   * Работает как с указанной редкостью, так и без неё (rarityType = null для всех элементов)
+   */
+  public Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(long userId, String rarityType) {
+    return Mono.zip(
+            // 1. Получаем из кеша элементы пазлов нужной редкости
+            puzzleItemService.getCachedPuzzleItemIdsByRarityType(rarityType),
+            // 2. Получение пользовательских элементов пазлов
+            getUserPuzzleItems(userId),
+            // 3. Получение списка всех пазлов
+            puzzleService.getAllCachedPuzzles()
+        )
+    .flatMap(triple -> {
+      var cachedRarityItems = triple.getT1();
+      var userPuzzleItemIds = triple.getT2();
+      var allPuzzles = triple.getT3();
+
+      var userItemsSet = new HashSet<>(userPuzzleItemIds);
+      
+      var userRarityItems = cachedRarityItems.stream()
+          .filter(item -> userItemsSet.contains(item.getId()))
+          .toList();
+
+      if (userRarityItems.isEmpty()) {
+        return Mono.just(List.<PuzzleItemWithSessionCreateDate>of());
+      }
+
+      var puzzleIds = userRarityItems.stream()
+          .map(PuzzleItem::getPuzzleId)
+          .distinct()
+          .toList();
+
+      return userPuzzleService.findUserPuzzlesByPuzzleIds(userId, puzzleIds)
+          .map(userPuzzles -> {
+            var result = assembleEnrichedItems(userRarityItems, allPuzzles, userPuzzles);
+
+            log.debug("Assembled {} enriched items from cache for user {} rarity {}",
+                result.size(), userId, rarityType);
+
+            return result;
+          });
+    })
+    .filter(list -> !list.isEmpty())
+    .onErrorResume(error -> {
+      log.warn("Error in optimized findAllEnrichUser, falling back to empty for user {} rarity {}",
+          userId, rarityType, error);
+      return Mono.just(List.of());
+    });
   }
 
   /**
@@ -160,5 +211,50 @@ public class UserPuzzleItemService {
           log.error("Failed to load all user puzzle items from DB for user {}", userId, e);
           return Mono.just(List.of());
         });
+  }
+
+  /**
+   * Собирает PuzzleItemWithSessionCreateDate из кешированных данных
+   */
+  private List<PuzzleItemWithSessionCreateDate> assembleEnrichedItems(
+      List<PuzzleItem> userItems, 
+      List<Puzzle> allPuzzles, 
+      List<UserPuzzle> userPuzzles) {
+    
+    // Создаем карты для быстрого поиска
+    var puzzleMap = allPuzzles.stream()
+        .collect(Collectors.toMap(Puzzle::getId, puzzle -> puzzle));
+    var userPuzzleMap = userPuzzles.stream()
+        .collect(Collectors.toMap(UserPuzzle::getPuzzleId, userPuzzle -> userPuzzle));
+
+    return userItems.stream()
+        .map(puzzleItem -> {
+          var puzzle = puzzleMap.get(puzzleItem.getPuzzleId());
+          var userPuzzle = userPuzzleMap.get(puzzleItem.getPuzzleId());
+          
+          return PuzzleItemWithSessionCreateDate.builder()
+              // Данные из PuzzleItem
+              .id(puzzleItem.getId())
+              .url(puzzleItem.getUrl())
+              .position(puzzleItem.getPosition())
+              .puzzleId(puzzleItem.getPuzzleId())
+              
+              // Данные из Puzzle
+              .puzzleUrl(puzzle != null ? puzzle.getUrl() : null)
+              .puzzleGameType(puzzle != null && puzzle.getGameType() != null ? puzzle.getGameType().name() : null)
+              .puzzleName(puzzle != null ? puzzle.getName() : null)
+              .puzzleType(puzzle != null ? puzzle.getType() : null)
+              .puzzleRarity(puzzle != null ? puzzle.getRarity() : null)
+              .puzzlePrize(puzzle != null ? puzzle.getPrize() : null)
+              
+              // Данные из UserPuzzle
+              .userPuzzleCollectedCount(userPuzzle != null ? userPuzzle.getCollectedCount() : 0)
+              .userPuzzleCollected(userPuzzle != null ? userPuzzle.getCollected() : false)
+              
+              // Дата создания сессии
+              .createDate(userPuzzle != null ? userPuzzle.getExchangeDate() : null)
+              .build();
+        })
+        .toList();
   }
 }

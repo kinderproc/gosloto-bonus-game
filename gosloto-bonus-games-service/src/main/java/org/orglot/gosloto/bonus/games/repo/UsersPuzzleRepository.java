@@ -6,6 +6,8 @@ import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+
 public interface UsersPuzzleRepository {
 
   Mono<Integer> save(UserPuzzle userPuzzle);
@@ -17,4 +19,6 @@ public interface UsersPuzzleRepository {
   Mono<Integer> updateCollectedStatusFalseAndIncrementCollectedCount(long userId, long puzzleId);
 
   Flux<UserPuzzleWithCollectedCount> findCollectedAtLeastOnceByUserId(long userId);
+  
+  Flux<UserPuzzle> findByUserIdAndPuzzleIds(long userId, List<Long> puzzleIds);
 }

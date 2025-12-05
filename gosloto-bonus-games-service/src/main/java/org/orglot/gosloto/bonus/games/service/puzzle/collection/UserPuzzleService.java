@@ -10,6 +10,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -50,6 +51,28 @@ public class UserPuzzleService {
         .onErrorResume(e ->
             Mono.error(new RuntimeException(
                 String.format("Error when findByUserIdAndPuzzleId %s %s %s", userId, puzzleId, e.getMessage()))));
+  }
+
+  /**
+   * Получение пользовательских пазлов по списку ID пазлов
+   *
+   * @param userId    идентификатор пользователя  
+   * @param puzzleIds список идентификаторов пазлов
+   * @return поток пользовательских пазлов
+   */
+  public Mono<List<UserPuzzle>> findUserPuzzlesByPuzzleIds(long userId, List<Long> puzzleIds) {
+    if (puzzleIds == null || puzzleIds.isEmpty()) {
+      return Mono.just(List.of());
+    }
+    
+    return usersPuzzleRepository.findByUserIdAndPuzzleIds(userId, puzzleIds)
+        .onErrorResume(e -> {
+          log.error("Error when findUserPuzzlesByPuzzleIds for user {} with puzzleIds {}", userId, puzzleIds, e);
+          return Mono.error(new RuntimeException(
+              String.format("Error when findUserPuzzlesByPuzzleIds %s %s", userId, puzzleIds)));
+        })
+        .collectList()
+        .defaultIfEmpty(List.of());
   }
 
 }

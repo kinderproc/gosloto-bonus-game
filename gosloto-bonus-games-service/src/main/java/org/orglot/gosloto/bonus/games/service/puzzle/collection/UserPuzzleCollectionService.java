@@ -52,7 +52,7 @@ public class UserPuzzleCollectionService {
   }
 
   public Mono<List<BonusGameCollection>> getUserCollection(Long userId, String rarityType) {
-    return puzzleItemService.findAllEnrichUser(userId, rarityType)
+    return userPuzzleItemService.findAllEnrichUser(userId, rarityType)
         .map(puzzleItems -> puzzleItems.stream()
             .collect(Collectors.groupingBy(
                 item -> new PuzzleKey(
