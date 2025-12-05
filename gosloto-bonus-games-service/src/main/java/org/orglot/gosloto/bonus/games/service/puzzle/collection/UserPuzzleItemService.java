@@ -153,6 +153,7 @@ public class UserPuzzleItemService {
           .toList();
 
       return userPuzzleService.findUserPuzzlesByPuzzleIds(userId, puzzleIds)
+          .defaultIfEmpty(List.of())
           .map(userPuzzles -> {
             var result = assembleEnrichedItems(userRarityItems, allPuzzles, userPuzzles);
 
