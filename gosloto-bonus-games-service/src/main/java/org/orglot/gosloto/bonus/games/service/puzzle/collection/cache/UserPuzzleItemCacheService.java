@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.puzzle.collection.cache;
 
+import org.orglot.bonus.games.model.puzzle.UserPuzzleItem;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -14,4 +15,6 @@ public interface UserPuzzleItemCacheService {
   Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId);
 
   Mono<Void> saveUserPuzzleItemIds(List<Long> puzzleItemIds, long userId, long puzzleId);
+  
+  Mono<Void> saveAllUserPuzzleItemIds(List<UserPuzzleItem> allPuzzleItemIds, long userId);
 }

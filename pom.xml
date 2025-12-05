@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.2.2.0</version>
+  <version>1.2.2.1</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
@@ -20,7 +20,7 @@
     <module>gosloto-bonus-games-grpc</module>
   </modules>
   <properties>
-    <r2dbc-pool.version>1.0.1.RELEASE</r2dbc-pool.version>
+    <r2dbc-pool.version>1.0.2.RELEASE</r2dbc-pool.version>
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <java.version>17</java.version>
     <mapstruct.version>1.5.3.Final</mapstruct.version>

@@ -3,19 +3,20 @@ package org.orglot.gosloto.bonus.games.service.puzzle.collection;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.puzzle.PuzzleItemRequest;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
 import org.orglot.gosloto.starter.cache.KeyValueCache;
+import org.orglot.gosloto.starter.cache.local.LocalCacheMapImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
@@ -24,45 +25,55 @@ import javax.annotation.PostConstruct;
 @Service
 public class PuzzleItemService {
 
-  private static final Duration DURATION = Duration.ofMinutes(30);
-  private static final String ALL_PUZZLE_ITEMS_KEY_PATTERN = "puzzleItems";
-  private static final String PUZZLE_ITEMS_KEY_PATTERN = "puzzleItems:%d";
-  private static final String PUZZLE_COUNT_KEY_PATTERN = "puzzleCount:%d";
+  private static final Duration DURATION = Duration.ofMinutes(60);
+  private static final String PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN = "puzzleItemsByRarity:%s";
 
   private final PuzzleItemRepository puzzleItemRepository;
-  private final KeyValueCache<String, List<PuzzleItem>> puzzleItemsCache;
-  private final KeyValueCache<String, Integer> puzzleItemsCountCache;
+  private final LocalCacheMapImpl<String, List<PuzzleItem>> puzzleItemsCache;
+  private final RarityService rarityService;
   private volatile boolean cacheInitialized;
+  private final Scheduler scheduler = Schedulers.boundedElastic();
 
   public PuzzleItemService(PuzzleItemRepository puzzleItemRepository,
                            @Autowired @Qualifier("puzzleItemsCache")
                            KeyValueCache<String, List<PuzzleItem>> puzzleItemsCache,
-                           @Autowired @Qualifier("puzzleItemsCountCache")
-                           KeyValueCache<String, Integer> puzzleItemsCountCache) {
+                           RarityService rarityService) {
     this.puzzleItemRepository = puzzleItemRepository;
-    this.puzzleItemsCache = puzzleItemsCache;
-    this.puzzleItemsCountCache = puzzleItemsCountCache;
+    this.puzzleItemsCache = (LocalCacheMapImpl<String, List<PuzzleItem>>) puzzleItemsCache;
+    this.rarityService = rarityService;
   }
 
   @PostConstruct
   public void initCache() {
-    loadAndGroupPuzzleItems()
-        .doOnNext(this::cacheGroupedItems)
-        .doOnComplete(() -> {
-            cacheInitialized = true;
-            log.info("Successfully cached puzzle items");
+    loadPuzzleItemsWithRarityPreload()
+        .doOnSuccess(unused -> {
+          cacheInitialized = true;
+          log.info("Successfully cached puzzle items with rarity grouping");
         })
         .doOnError(error -> log.error("Failed to initialize puzzle items cache", error))
-        .subscribe();
+        .subscribeOn(scheduler).subscribe();
   }
 
-  protected Mono<List<PuzzleItemWithSessionCreateDate>> findAllEnrichUser(long userId, String rarityType) {
-    return puzzleItemRepository.findAllEnrichUser(userId, rarityType)
-        .collectList()
-        .onErrorResume(e -> {
-          log.error("Error when findAllEnrichUser {}, error: ", userId, e);
-          return Mono.empty();
-        });
+  /**
+   * Получает элементы пазлов для конкретного типа редкости из кеша
+   * Если rarityType == null, возвращает все элементы пазлов
+   */
+  public Mono<List<PuzzleItem>> getCachedPuzzleItemIdsByRarityType(String rarityType) {
+    if (rarityType == null) {
+      // Возвращаем все элементы пазлов из кеша
+      return getAllPuzzleItemsFromCache()
+          .collectList()
+          .defaultIfEmpty(Collections.emptyList());
+    }
+
+    return rarityService.findAllByDisplay(true)
+        .filter(rarity -> rarityType.equals(rarity.getType()))
+        .next()
+        .flatMap(rarity -> {
+          var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId());
+          return Mono.justOrEmpty(puzzleItemsCache.get(rarityKey));
+        })
+        .switchIfEmpty(Mono.just(Collections.emptyList()));
   }
 
   /**
@@ -76,13 +87,13 @@ public class PuzzleItemService {
         .flatMap(puzzleItem ->
             puzzleItemRepository.create(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl()))
         .then()
-        .doOnSuccess(unused -> invalidateCacheForPuzzle(puzzleId))
+        .flatMap(unused -> invalidateCacheForPuzzle(puzzleId))
         .doOnError(error -> log.error("Failed to save puzzle items for puzzleId: {}", puzzleId, error));
   }
 
   public Mono<Long> create(PuzzleItem puzzleItem) {
     return puzzleItemRepository.create(puzzleItem.getPuzzleId(), puzzleItem.getPosition(), puzzleItem.getUrl())
-        .doOnSuccess(unused -> invalidateCacheForPuzzle(puzzleItem.getPuzzleId()))
+        .flatMap(id -> invalidateCacheForPuzzle(puzzleItem.getPuzzleId()).then(Mono.just(id)))
         .doOnError(error -> log.error("Failed to create puzzle item: {}", puzzleItem.getPuzzleId(), error));
   }
 
@@ -109,7 +120,7 @@ public class PuzzleItemService {
             puzzleItemRepository.update(puzzleId, puzzleItem.getPuzzleItemId(), puzzleItem.getUrl())
         )
         .count()
-        .doOnSuccess(unused -> invalidateCacheForPuzzle(puzzleId))
+        .doOnSuccess(id -> invalidateCacheForPuzzle(puzzleId).then(Mono.just(id)))
         .doOnError(error -> log.error("Failed to update puzzle items for puzzleId: {}", puzzleId, error));
   }
 
@@ -121,7 +132,7 @@ public class PuzzleItemService {
    */
   public Mono<Long> updateById(PuzzleItem puzzle) {
     return puzzleItemRepository.updateById(puzzle)
-        .doOnSuccess(unused -> invalidateCacheForPuzzle(puzzle.getPuzzleId()))
+        .doOnSuccess(id -> invalidateCacheForPuzzle(puzzle.getPuzzleId()).then(Mono.just(id)))
         .doOnError(error -> log.error("Failed to update puzzle item by id: {}", puzzle.getId(), error));
   }
 
@@ -136,69 +147,75 @@ public class PuzzleItemService {
   }
 
   public Mono<Integer> getCountByPuzzleId(long puzzleId) {
-    var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
-
-    return Mono.fromCallable(() -> puzzleItemsCountCache.get(countKey))
-        .switchIfEmpty(loadAndCacheCount(puzzleId));
+    return getAllPuzzleItemsFromCache()
+        .filter(puzzleItem -> puzzleItem.getPuzzleId() == puzzleId)
+        .count()
+        .map(Long::intValue);
   }
 
   public Mono<PuzzleItem> getItemByPuzzleItemId(long puzzleItemId) {
-    return Mono.fromCallable(() -> puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN))
-        .flatMapMany(items -> Objects.nonNull(items) ? Flux.fromIterable(items) : Flux.empty())
-        .switchIfEmpty(loadAllPuzzleItemsAndCache())
-        .filter(puzzleItem -> puzzleItem.getId() == puzzleItemId)
-        .next();
+    return getItemByPuzzleItemIdOptimized(puzzleItemId)
+        .switchIfEmpty(
+            getAllPuzzleItemsFromCache()
+                .filter(puzzleItem -> puzzleItem.getId() == puzzleItemId)
+                .next()
+        );
   }
 
   /**
-   * Получает все элементы пазлов из локального кэша
+   * Оптимизированный поиск элемента по ID через итерацию по кешам редкостей
+   */
+  private Mono<PuzzleItem> getItemByPuzzleItemIdOptimized(long puzzleItemId) {
+    return rarityService.findAllByDisplay(true)
+        .map(rarity -> String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId()))
+        .flatMap(rarityKey ->
+            Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
+                .flatMapMany(Flux::fromIterable)
+        )
+        .filter(puzzleItem -> puzzleItem.getId() == puzzleItemId)
+        .next()
+        .doOnNext(found -> log.debug("Found puzzle item {} in rarity cache", puzzleItemId))
+        .onErrorResume(error -> {
+          log.warn("Error searching in rarity caches for puzzleItemId {}", puzzleItemId, error);
+          return Mono.empty();
+        });
+  }
+
+  /**
+   * Получает все элементы пазлов из локального кэша через агрегацию кешей по редкостям
    */
   public Flux<PuzzleItem> getAllPuzzleItemsFromCache() {
     if (!cacheInitialized) {
       log.debug("Cache not initialized, loading from DB");
-      return puzzleItemRepository.getAllPuzzleItems();
+      return loadAllPuzzleItemsAndCache();
     }
 
-    return Mono.fromCallable(() -> new ArrayList<>(puzzleItemsCache.get(ALL_PUZZLE_ITEMS_KEY_PATTERN)))
-        .flatMapMany(Flux::fromIterable)
+    return getAllPuzzleItemsFromRarityCaches()
         .switchIfEmpty(loadAllPuzzleItemsAndCache())
         .onErrorResume(e -> {
-          log.warn("Failed to get items from cache, falling back to DB", e);
+          log.warn("Failed to get items from rarity caches, falling back to DB", e);
           return puzzleItemRepository.getAllPuzzleItems();
         });
   }
 
-  private Mono<Integer> loadAndCacheCount(long puzzleId) {
-    return puzzleItemRepository.getItems(puzzleId)
-        .count()
-        .map(Long::intValue)
-        .doOnNext(count -> {
-          var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
-          puzzleItemsCountCache.put(countKey, count, DURATION);
-        });
-  }
-
-  private Mono<List<PuzzleItem>> loadAndCacheItems(long puzzleId) {
-    return puzzleItemRepository.getItems(puzzleId)
-        .collectList()
-        .doOnNext(items -> {
-          var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
-          puzzleItemsCache.put(itemsKey, items, DURATION);
-          log.debug("Cached {} items for puzzleId: {}", items.size(), puzzleId);
-        });
+  /**
+   * Получает все элементы через агрегацию кешей редкостей
+   */
+  private Flux<PuzzleItem> getAllPuzzleItemsFromRarityCaches() {
+    return rarityService.findAllByDisplay(true)
+        .map(rarity -> String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId()))
+        .flatMap(rarityKey ->
+            Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
+                .flatMapMany(Flux::fromIterable)
+        )
+        .doOnComplete(() -> log.debug("Aggregated all puzzle items from rarity caches"));
   }
 
   /**
    * Загружает и группирует элементы пазлов оптимальным способом для кэширования
    */
   private Flux<PuzzleItem> loadAllPuzzleItemsAndCache() {
-    return puzzleItemRepository.getAllPuzzleItems()
-        .collectList()
-        .flatMap(items -> {
-          log.info("Loaded {} puzzle items for caching", items.size());
-          puzzleItemsCache.put(ALL_PUZZLE_ITEMS_KEY_PATTERN, items, DURATION);
-          return Mono.just(items);
-        })
+    return getFromDBAndCache()
         .flatMapMany(Flux::fromIterable)
         .onErrorResume(error -> {
           log.error("Error during puzzle items loading", error);
@@ -207,61 +224,91 @@ public class PuzzleItemService {
   }
 
   /**
-   * Загружает и группирует элементы пазлов оптимальным способом для кэширования
+   * Загружает элементы пазлов и предварительно группирует их по редкостям
    */
-  private Flux<Map<Long, List<PuzzleItem>>> loadAndGroupPuzzleItems() {
-    return puzzleItemRepository.getAllPuzzleItems()
-        .collectList()
-        .map(items -> {
-          log.info("Loaded {} puzzle items for caching", items.size());
-          puzzleItemsCache.put(ALL_PUZZLE_ITEMS_KEY_PATTERN, items, DURATION);
-          return items.stream()
-              .collect(Collectors.groupingBy(PuzzleItem::getPuzzleId));
-        })
-        .flux()
+  private Mono<Void> loadPuzzleItemsWithRarityPreload() {
+    return getFromDBAndCache()
+        .flatMap(this::preloadRarityCache)
         .onErrorResume(error -> {
           log.error("Error during puzzle items loading", error);
-          return Flux.empty();
+          return Mono.empty();
         });
   }
 
   /**
-   * Кэширует сгруппированные элементы пазлов
+   * Предварительно кеширует элементы по редкостям
    */
-  private void cacheGroupedItems(Map<Long, List<PuzzleItem>> groupedItems) {
-    try {
-      int totalCached = 0;
-      for (Map.Entry<Long, List<PuzzleItem>> entry : groupedItems.entrySet()) {
-        var puzzleId = entry.getKey();
-        var items = new ArrayList<>(entry.getValue());
+  private Mono<Void> preloadRarityCache(List<PuzzleItem> allItems) {
+    return Flux.fromIterable(allItems)
+        .collect(
+            Collectors.groupingBy(PuzzleItem::getRarityId)
+        )
+        .flatMap(groupedItems -> {
+          int totalCached = 0;
+          for (var entry : groupedItems.entrySet()) {
+            var rarityId = entry.getKey();
+            var items = entry.getValue();
+            var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarityId);
 
-        var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
-        var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
-
-        puzzleItemsCache.put(itemsKey, items, DURATION);
-        puzzleItemsCountCache.put(countKey, items.size(), DURATION);
-
-        totalCached += items.size();
-      }
-      log.info("Successfully cached {} puzzle items across {} puzzles", totalCached, groupedItems.size());
-    } catch (Exception e) {
-      log.error("Error caching grouped items: {}", e.getMessage(), e);
-    }
+            puzzleItemsCache.put(rarityKey, items, DURATION);
+            totalCached += items.size();
+          }
+          log.info("Preloaded {} rarity caches with {} total items",
+              groupedItems.size(), totalCached);
+          return Mono.just(true);
+        })
+        .then();
   }
 
-  private void invalidateCacheForPuzzle(long puzzleId) {
-    try {
-      var itemsKey = String.format(PUZZLE_ITEMS_KEY_PATTERN, puzzleId);
-      var countKey = String.format(PUZZLE_COUNT_KEY_PATTERN, puzzleId);
+  private Mono<Void> invalidateCacheForPuzzle(long puzzleId) {
+    return rarityService.findAllByDisplay(true)
+        .map(rarity -> String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId()))
+        .flatMap(key -> {
+          puzzleItemsCache.remove(key);
+          return Mono.just(key);
+        })
+        .collectList()
+        .doOnNext(r -> log.debug("All rarity caches invalidated for puzzleId: {}", puzzleId))
+        .then()
+        .doOnError(e -> log.warn("Error invalidating rarity caches for puzzleId: {}, error: {}", puzzleId, e.getMessage()));
+  }
 
-      puzzleItemsCache.remove(itemsKey);
-      puzzleItemsCountCache.remove(countKey);
-      puzzleItemsCache.remove(ALL_PUZZLE_ITEMS_KEY_PATTERN);
-
-      log.debug("Cache invalidated for puzzleId: {}", puzzleId);
-    } catch (Exception e) {
-      log.warn("Error invalidating cache for puzzleId: {}, error: {}", puzzleId, e.getMessage());
+  /**
+   * Получает элементы пазлов определенной редкости из кеша
+   */
+  public Flux<PuzzleItem> getPuzzleItemsByRarity(Long rarity) {
+    if (rarity == null) {
+      return getAllPuzzleItemsFromCache();
     }
+
+    var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity);
+
+    return Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
+        .flatMapMany(items -> Objects.nonNull(items) ? Flux.fromIterable(items) : loadAndCacheByRarity(rarity))
+        .onErrorResume(error -> {
+          log.warn("Failed to get items by rarity {} from cache, falling back to filter", rarity, error);
+          return getAllPuzzleItemsFromCache()
+              .filter(item -> rarity.equals(item.getRarityId()));
+        });
+  }
+
+  private Flux<PuzzleItem> loadAndCacheByRarity(Long rarity) {
+    return puzzleItemRepository.getAllPuzzleItems()
+        .filter(item -> rarity.equals(item.getRarityId()))
+        .collectList()
+        .flatMap(itemsByRarity -> {
+          var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity);
+          puzzleItemsCache.put(rarityKey, itemsByRarity, DURATION);
+          log.debug("Cached {} items for rarity {}", itemsByRarity.size(), rarity);
+          return Mono.just(itemsByRarity);
+        })
+        .flatMapMany(Flux::fromIterable);
+  }
+
+  private Mono<List<PuzzleItem>> getFromDBAndCache() {
+    return puzzleItemRepository.getAllPuzzleItems()
+        .collectList()
+        .doOnNext(items -> log.info("Loaded {} puzzle items for caching", items.size()));
   }
 
 }

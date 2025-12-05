@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -10,8 +9,6 @@ import reactor.core.publisher.Mono;
 public interface PuzzleItemRepository {
 
   Flux<PuzzleItem> getAllPuzzleItems();
-
-  Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(long userId, String rarityType);
 
   /**
    * Создать новый элемент пазла.

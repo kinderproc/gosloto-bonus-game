@@ -40,4 +40,10 @@ public final class UsersPuzzleRepositorySql {
                           AND p2.rarity_id = (SELECT id FROM "bonus-games".puzzle_rarities WHERE "type" = 'COLLECTED' LIMIT 1)
       WHERE up.collected_count > 0
       """;
+
+  public static final String SELECT_BY_USER_AND_PUZZLE_IDS = """
+      SELECT *
+      FROM "bonus-games".users_puzzle
+      WHERE user_id = :user_id AND puzzle_id = ANY(:puzzle_ids)
+      """;
 }

@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.config;
 
 import io.lettuce.core.ClientOptions;
+import io.lettuce.core.resource.ClientResources;
 import org.orglot.gosloto.starter.cache.CacheType;
 import org.orglot.gosloto.starter.cache.RegistryBuilder;
 import org.orglot.gosloto.starter.cache.local.LocalCacheProperties;
@@ -20,6 +21,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 
 @Configuration
 public class PuzzleCacheConfig {
@@ -51,15 +53,24 @@ public class PuzzleCacheConfig {
                         .localCacheProperties(localCacheProperties)
                         .name("puzzleItemsCountCache")
                         .cacheType(CacheType.CONCURRENT_HASH_MAP)
+                        .build(),
+                new LocalCacheRegistryBuilder.Builder()
+                        .localCacheProperties(localCacheProperties)
+                        .name("puzzleCache")
+                        .cacheType(CacheType.CONCURRENT_HASH_MAP)
                         .build()
         );
     }
 
     @Bean
-    public ReactiveRedisConnectionFactory puzzleRedisConnectionFactory(@Autowired RedisProperties puzzleRedisProperties) {
+    public ReactiveRedisConnectionFactory puzzleRedisConnectionFactory(
+            @Autowired RedisProperties puzzleRedisProperties,
+            @Autowired(required = false) ClientResources clientResources
+    ) {
         var lettuceClientConfiguration = LettuceClientConfiguration.builder()
                 .clientOptions(ClientOptions.builder().autoReconnect(true).build())
                 .commandTimeout(puzzleRedisProperties.getCommandTimeout())
+                .clientResources(Objects.nonNull(clientResources) ? clientResources : ClientResources.builder().build())
                 .build();
 
         var connectionFactory = new LettuceConnectionFactory(

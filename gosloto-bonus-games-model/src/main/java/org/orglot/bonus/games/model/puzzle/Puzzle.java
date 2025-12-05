@@ -35,6 +35,10 @@ public class Puzzle {
      */
     private String rarity;
     /**
+     * Ид Редкости
+     */
+    private Long rarityId;
+    /**
      * Количество бонусов за пазл
      */
     private Integer prize;

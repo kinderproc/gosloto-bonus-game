@@ -4,16 +4,12 @@ import io.r2dbc.spi.Row;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
-import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemWithSessionCreateDateRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.util.Objects;
 
 @Slf4j
 @Repository
@@ -26,28 +22,6 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
   public Flux<PuzzleItem> getAllPuzzleItems() {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL)
         .map((row, rowMetaData) -> toPuzzleItemWithRarity(row))
-        .all();
-  }
-
-  /**
-   * Поиск всех выданных элементов пазла пользователя с обогащенными данными о пазле и дате выдачи
-   *
-   * @param userId - идентификатор пользователя
-   * @return элементы пазла или empty
-   */
-  @Override
-  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(long userId, String rarityType) {
-    if (Objects.nonNull(rarityType)) {
-      return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY)
-          .bind("user_id", userId)
-          .bind("rarity_type", rarityType)
-          .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
-          .all();
-    }
-
-    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY)
-        .bind("user_id", userId)
-        .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
         .all();
   }
 
