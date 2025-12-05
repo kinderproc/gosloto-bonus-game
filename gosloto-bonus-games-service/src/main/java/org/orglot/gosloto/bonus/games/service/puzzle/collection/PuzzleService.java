@@ -44,7 +44,8 @@ public class PuzzleService {
           log.info("Successfully cached all puzzles");
         })
         .doOnError(error -> log.error("Failed to initialize puzzles cache", error))
-        .subscribeOn(scheduler);
+        .subscribeOn(scheduler)
+        .subscribe();
   }
 
   /**

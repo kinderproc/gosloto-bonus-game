@@ -51,7 +51,7 @@ public class PuzzleItemService {
           log.info("Successfully cached puzzle items with rarity grouping");
         })
         .doOnError(error -> log.error("Failed to initialize puzzle items cache", error))
-        .subscribeOn(scheduler);
+        .subscribeOn(scheduler).subscribe();
   }
 
   /**

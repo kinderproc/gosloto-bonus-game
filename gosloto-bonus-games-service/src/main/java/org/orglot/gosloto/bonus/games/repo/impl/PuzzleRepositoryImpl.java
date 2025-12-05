@@ -157,7 +157,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     try {
       bonusGameType = BonusGameType.valueOf(typeStr);
     } catch (IllegalArgumentException | NullPointerException e) {
-      log.error("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
+      log.debug("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
       bonusGameType = BonusGameType.UNKNOWN;
     }
     return Puzzle.builder()
