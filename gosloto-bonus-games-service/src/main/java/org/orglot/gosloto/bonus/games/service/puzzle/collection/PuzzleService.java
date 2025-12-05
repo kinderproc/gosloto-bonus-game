@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
 import java.util.List;
@@ -25,6 +27,7 @@ public class PuzzleService {
   private final PuzzleRepository puzzleRepository;
   private final KeyValueCache<String, List<Puzzle>> puzzleCache;
   private volatile boolean cacheInitialized;
+  private final Scheduler scheduler = Schedulers.boundedElastic();
 
   public PuzzleService(PuzzleRepository puzzleRepository,
                        @Autowired @Qualifier("puzzleCache")
@@ -41,7 +44,7 @@ public class PuzzleService {
           log.info("Successfully cached all puzzles");
         })
         .doOnError(error -> log.error("Failed to initialize puzzles cache", error))
-        .subscribe();
+        .subscribeOn(scheduler);
   }
 
   /**

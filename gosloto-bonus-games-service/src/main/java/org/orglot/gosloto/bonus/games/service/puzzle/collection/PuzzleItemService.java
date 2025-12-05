@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -30,6 +32,7 @@ public class PuzzleItemService {
   private final LocalCacheMapImpl<String, List<PuzzleItem>> puzzleItemsCache;
   private final RarityService rarityService;
   private volatile boolean cacheInitialized;
+  private final Scheduler scheduler = Schedulers.boundedElastic();
 
   public PuzzleItemService(PuzzleItemRepository puzzleItemRepository,
                            @Autowired @Qualifier("puzzleItemsCache")
@@ -48,7 +51,7 @@ public class PuzzleItemService {
           log.info("Successfully cached puzzle items with rarity grouping");
         })
         .doOnError(error -> log.error("Failed to initialize puzzle items cache", error))
-        .subscribe();
+        .subscribeOn(scheduler);
   }
 
   /**
