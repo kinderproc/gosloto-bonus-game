@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -240,6 +241,7 @@ public class UserPuzzleItemService {
               .position(puzzleItem.getPosition())
               .puzzleId(puzzleItem.getPuzzleId())
               .puzzleRarity(puzzleItem.getRarity())
+              .createDate(Instant.now())
               
               // Данные из Puzzle
               .puzzleUrl(puzzle != null ? puzzle.getUrl() : null)
@@ -253,7 +255,6 @@ public class UserPuzzleItemService {
               .userPuzzleCollected(userPuzzle != null ? userPuzzle.getCollected() : false)
               
               // Дата создания сессии
-              .createDate(userPuzzle != null ? userPuzzle.getExchangeDate() : null)
               .build();
         })
         .toList();
