@@ -1,7 +1,6 @@
 package org.orglot.gosloto.bonus.games.repo;
 
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -9,9 +8,7 @@ import reactor.core.publisher.Mono;
 @Repository
 public interface PuzzleItemRepository {
 
-  Mono<PuzzleItem> findRandomByUserNotUsed(Long userId, Long rarityId);
-
-  Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType);
+  Flux<PuzzleItem> getAllPuzzleItems();
 
   /**
    * Создать новый элемент пазла.
@@ -21,7 +18,7 @@ public interface PuzzleItemRepository {
    * @param url         URL изображения элемента
    * @return идентификатор созданного элемента
    */
-  Mono<Long> create(Long puzzleId, Integer puzzleItemId, String url);
+  Mono<Long> create(long puzzleId, int puzzleItemId, String url);
 
   /**
    * Получить все элементы для указанного пазла.
@@ -29,7 +26,7 @@ public interface PuzzleItemRepository {
    * @param puzzleId идентификатор пазла
    * @return поток элементов пазла
    */
-  Flux<PuzzleItem> getItems(Long puzzleId);
+  Flux<PuzzleItem> getItems(long puzzleId);
 
   /**
    * Обновить элемент пазла.
@@ -39,7 +36,7 @@ public interface PuzzleItemRepository {
    * @param url      новый URL изображения
    * @return количество обновлённых записей
    */
-  Mono<Integer> update(Long puzzleId, Integer position, String url);
+  Mono<Integer> update(long puzzleId, int position, String url);
 
   /**
    * Обновить элемент пазла по идентификатору.
@@ -55,6 +52,6 @@ public interface PuzzleItemRepository {
    * @param id идентификатор элемента
    * @return найденный элемент пазла
    */
-  Mono<PuzzleItem> getById(Long id);
+  Mono<PuzzleItem> getById(long id);
 
 }

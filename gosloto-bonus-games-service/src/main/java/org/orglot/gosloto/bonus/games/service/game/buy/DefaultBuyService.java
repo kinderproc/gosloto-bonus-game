@@ -17,6 +17,7 @@ import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.mapper.BonusGameBuyExecuteDataMapper;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -44,6 +45,7 @@ public class DefaultBuyService {
   private final RewardService rewardService;
   private final PrizeService prizeService;
   private final Map<BonusGameType, BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyMap;
+  private final UserPuzzleCollectionService puzzleCollectionService;
 
   public DefaultBuyService(UserSessionService userSessionService,
                            LogRepository logRepository,
@@ -51,7 +53,8 @@ public class DefaultBuyService {
                            RewardService rewardService,
                            PrizeService prizeService,
                            BonusGameSettingsService bonusGameSettingsService,
-                           List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList) {
+                           List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
+                           UserPuzzleCollectionService puzzleCollectionService) {
     this.userSessionService = userSessionService;
     this.logRepository = logRepository;
     this.purchaseService = purchaseService;
@@ -61,6 +64,7 @@ public class DefaultBuyService {
     this.bonusGameTypeBonusGameBuyExecuteStrategyMap = bonusGameTypeBonusGameBuyExecuteStrategyList
         .stream()
         .collect(Collectors.toMap(BonusGameBuyExecuteStrategy::getGameType, Function.identity()));
+    this.puzzleCollectionService = puzzleCollectionService;
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Integer calculatedPrice, boolean needConsume) {
@@ -82,6 +86,14 @@ public class DefaultBuyService {
               }))
               .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
         })
+        .flatMap(response ->
+            puzzleCollectionService.givePuzzleItemToUser(gameBuy.getPuzzleItemId(), gameBuy.getUserId())
+                .onErrorResume(error -> Mono.defer(() -> {
+                  log.error("Error when givePuzzleItemToUser: {} {}", error.getMessage(), gameBuy);
+                  return Mono.just(Boolean.TRUE);
+                }))
+                .then(Mono.just(response))
+        )
         .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
   }
 

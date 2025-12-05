@@ -47,7 +47,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
-    List<Integer> rewardsIds = data.getRewardsIds();
+    var rewardsIds = data.getRewardsIds();
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
             .take(1)
@@ -60,10 +60,9 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Not valid prizeSubType for ROCKETBINGO")))
                 .map(Reward::getId)
                 .switchIfEmpty(Mono.error(new NoSuchElementException("Reward value must not be null for ROCKETBINGO")))
-                .flatMap(realId -> {
-                  return rewardService.getRandomRewardByRandomId(realId.intValue())
-                      .map(realReward -> Tuples.of(firstReward, realReward));
-                })
+                .flatMap(realId -> rewardService.getRandomRewardByRandomId(realId)
+                      .map(realReward -> Tuples.of(firstReward, realReward))
+                )
             )
             .single()
             .map(tuple -> {

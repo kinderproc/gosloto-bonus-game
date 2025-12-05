@@ -45,7 +45,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("game_type", gameType)
         .bind("session_states", sessionStates)
         .map(UserSessionRowMapper.MAPPING_FUNCTION)
-        .first();
+        .one();
   }
 
   @Override
@@ -94,6 +94,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
         .bind("prize", us.getPrize().toString())
         .bind("platform", us.getPlatform())
         .bind("os", Objects.isNull(us.getOs()) ? "" : us.getOs())
+        .bind("vipLevel", us.getVipLevel())
         .fetch()
         .rowsUpdated()
         .map(r -> us.getUuid());
@@ -108,7 +109,7 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
   }
 
   @Override
-  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, Long userId) {
+  public Mono<UserSession> findByUUIDAndUserId(UUID uuid, long userId) {
     return databaseClient.sql(UserSessionRepositorySql.FIND_BY_ID_AND_USER_ID)
         .bind("uuid", uuid)
         .bind("user_id", userId)

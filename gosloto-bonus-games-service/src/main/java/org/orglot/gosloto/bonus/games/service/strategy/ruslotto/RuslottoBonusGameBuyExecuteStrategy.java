@@ -42,7 +42,7 @@ public class RuslottoBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteS
 
   @Override
   public Mono<UUID> execute(BonusGameBuyExecuteData data) {
-    List<Integer> rewardsIds = data.getRewardsIds();
+    var rewardsIds = data.getRewardsIds();
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> rewardService.getRandomRewardsByRandomIds(rewardsIds)
             .take(1)

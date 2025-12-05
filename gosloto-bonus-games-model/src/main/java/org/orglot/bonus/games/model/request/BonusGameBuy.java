@@ -43,6 +43,10 @@ public class BonusGameBuy {
      */
     private String devicePlatform;
     /**
+     * Идентификатор элемента пазла
+     */
+    private Long puzzleItemId;
+    /**
      * Данные игры
      */
     @Valid

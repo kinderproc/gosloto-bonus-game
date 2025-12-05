@@ -23,7 +23,7 @@ public class RewardApi extends ReactorGrpcRewardServiceGrpc.GrpcRewardServiceImp
 
   @Override
   public Mono<RewardsGrpc> getRandomRewardsByRandomIds(NullableIntegerList request) {
-    return rewardService.getRandomRewardsByRandomIds(GrpcMapper.toIntegerList(request))
+    return rewardService.getRandomRewardsByRandomIds(GrpcMapper.toLongList(request))
         .collectList()
         .map(GrpcMapper::toRewardsGrpc)
         .switchIfEmpty(Mono.just(RewardsGrpc.getDefaultInstance()))
@@ -43,7 +43,7 @@ public class RewardApi extends ReactorGrpcRewardServiceGrpc.GrpcRewardServiceImp
 
   @Override
   public Mono<RewardsGrpc> getAndApplyRewards(GetAndApplyRewardsRequestGrpc request) {
-    return rewardService.getAndApplyRewards(GrpcMapper.toIntegerList(request.getRandomIds()),
+    return rewardService.getAndApplyRewards(GrpcMapper.toLongList(request.getRandomIds()),
             GrpcMapper.toApplyRewardUserData(request.getUserData()))
         .collectList()
         .map(GrpcMapper::toRewardsGrpc)

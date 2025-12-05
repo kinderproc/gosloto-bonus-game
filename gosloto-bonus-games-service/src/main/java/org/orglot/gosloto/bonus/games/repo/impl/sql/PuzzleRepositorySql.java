@@ -30,6 +30,11 @@ public final class PuzzleRepositorySql {
       inner join "bonus-games".puzzle_rarities pr on p.rarity_id = pr.id
       WHERE p.id = :puzzleId""";
 
+  public static final String FIND_ALL = """
+      SELECT p.id, p.name, p.url, p.game_type, p.rarity_id, p."type", p.prize
+      FROM "bonus-games".puzzle p
+      """;
+
   public static final String UPDATE_QUERY = """
       update "bonus-games".puzzle
       set name = :name,

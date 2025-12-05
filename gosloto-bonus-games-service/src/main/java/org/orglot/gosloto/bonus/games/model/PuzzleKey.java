@@ -43,7 +43,7 @@ public class PuzzleKey {
    */
   private final Integer userPuzzleCollectedCount;
 
-  public PuzzleKey(Long puzzleId, String puzzleName, Integer puzzlePrize, String puzzleType,
+  public PuzzleKey(long puzzleId, String puzzleName, Integer puzzlePrize, String puzzleType,
                    String puzzleGameType, String puzzleRarity, String puzzleUrl,
                    Boolean userPuzzleCollected, Integer userPuzzleCollectedCount) {
     this.puzzleId = puzzleId;

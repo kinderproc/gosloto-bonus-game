@@ -25,6 +25,8 @@ message GameTypeResponseGrpc {
   NullableInteger puzzle = 14;
   NullableString puzzleColor = 15;
   NullableInteger price = 16;
+  NullableString gameText = 17;
+  NullableString gameReplayText = 18;
 }
 
 message AvailableBonusGamesResponse {
@@ -93,6 +95,7 @@ message GameModeResponseGrpc {
   int32 priceSegment = 2;
   repeated PriceAndScaleOfModeGrpc priceAndScale = 3;
   NullableString description = 4;
+  RewardGrpc puzzleReward = 5;
 }
 
 message PriceAndScaleOfModeGrpc {
@@ -110,6 +113,7 @@ message BonusGameBuyRequest {
   NullableBonusGameBuyDataRequest gameData = 8;
   NullableString consumableUUID = 9;
   NullableString sessionUUID = 10;
+  NullableLong pizzleItemId = 11;
 }
 
 message NullableBonusGameBuyDataRequest {

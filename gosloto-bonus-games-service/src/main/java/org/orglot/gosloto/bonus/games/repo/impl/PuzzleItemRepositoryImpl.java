@@ -4,17 +4,12 @@ import io.r2dbc.spi.Row;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
-import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.repo.PuzzleItemRepository;
-import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemRowMapper;
-import org.orglot.gosloto.bonus.games.repo.impl.rowmapper.PuzzleItemWithSessionCreateDateRowMapper;
 import org.orglot.gosloto.bonus.games.repo.impl.sql.PuzzleItemRepositorySql;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.util.Objects;
 
 @Slf4j
 @Repository
@@ -23,46 +18,10 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
 
   private final DatabaseClient databaseClient;
 
-  /**
-   * Поиск случайного не выданного элемента пазла пользователя
-   *
-   * @param userId   - идентификатор пользователя
-   * @param rarityId - идентификатор редкости
-   * @return элемент пазла или empty
-   */
   @Override
-  public Mono<PuzzleItem> findRandomByUserNotUsed(Long userId, Long rarityId) {
-    var a = databaseClient.sql(PuzzleItemRepositorySql.FIND_RANDOM_BY_USER_NOT_USED)
-        .bind("user_id", userId);
-    if (Objects.isNull(rarityId)) {
-      return a.bindNull("rarity_id", Long.class)
-          .map(PuzzleItemRowMapper.MAPPING_FUNCTION)
-          .one();
-    }
-    return a.bind("rarity_id", rarityId)
-        .map(PuzzleItemRowMapper.MAPPING_FUNCTION)
-        .one();
-  }
-
-  /**
-   * Поиск всех выданных элементов пазла пользователя с обогащенными данными о пазле и дате выдачи
-   *
-   * @param userId - идентификатор пользователя
-   * @return элементы пазла или empty
-   */
-  @Override
-  public Flux<PuzzleItemWithSessionCreateDate> findAllEnrichUser(Long userId, String rarityType) {
-    if (Objects.nonNull(rarityType)) {
-      return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITH_RARITY)
-          .bind("user_id", userId)
-          .bind("rarity_type", rarityType)
-          .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
-          .all();
-    }
-
-    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL_ENRICH_USER_WITHOUT_RARITY)
-        .bind("user_id", userId)
-        .map(PuzzleItemWithSessionCreateDateRowMapper.MAPPING_FUNCTION)
+  public Flux<PuzzleItem> getAllPuzzleItems() {
+    return databaseClient.sql(PuzzleItemRepositorySql.FIND_ALL)
+        .map((row, rowMetaData) -> toPuzzleItemWithRarity(row))
         .all();
   }
 
@@ -75,7 +34,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @return идентификатор созданного элемента
    */
   @Override
-  public Mono<Long> create(Long puzzleId, Integer puzzleItemId, String url) {
+  public Mono<Long> create(long puzzleId, int puzzleItemId, String url) {
     return databaseClient.sql(PuzzleItemRepositorySql.CREATE_QUERY)
         .bind("puzzleId", puzzleId)
         .bind("position", puzzleItemId)
@@ -91,7 +50,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @return фрагменты пазла
    */
   @Override
-  public Flux<PuzzleItem> getItems(Long puzzleId) {
+  public Flux<PuzzleItem> getItems(long puzzleId) {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_BY_ID)
         .bind("puzzleId", puzzleId)
         .map((row, rowMetaData) -> toPuzzleItem(row))
@@ -106,7 +65,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @param url          url фрагмента
    */
   @Override
-  public Mono<Integer> update(Long puzzleId, Integer position, String url) {
+  public Mono<Integer> update(long puzzleId, int position, String url) {
     return databaseClient.sql(PuzzleItemRepositorySql.UPDATE_QUERY)
         .bind("puzzleId", puzzleId)
         .bind("position", position)
@@ -139,7 +98,7 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
    * @return a Mono of PuzzleItem
    */
   @Override
-  public Mono<PuzzleItem> getById(Long id) {
+  public Mono<PuzzleItem> getById(long id) {
     return databaseClient.sql(PuzzleItemRepositorySql.FIND_BY_ITEM_ID)
         .bind("id", id)
         .map((row, rowMetaData) -> toPuzzleItem(row))
@@ -152,6 +111,18 @@ public class PuzzleItemRepositoryImpl implements PuzzleItemRepository {
         .position(row.get("position", Integer.class))
         .url(row.get("url", String.class))
         .puzzleId(row.get("puzzle_id", Long.class))
+        .build();
+  }
+
+  private PuzzleItem toPuzzleItemWithRarity(Row row) {
+    return PuzzleItem.builder()
+        .id(row.get("id", Long.class))
+        .position(row.get("position", Integer.class))
+        .url(row.get("url", String.class))
+        .puzzleId(row.get("puzzle_id", Long.class))
+        .rarity(row.get("puzzle_rarity", String.class))
+        .puzzleName(row.get("name", String.class))
+        .rarityId(row.get("rarity_id", Long.class))
         .build();
   }
 

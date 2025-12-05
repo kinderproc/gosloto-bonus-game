@@ -71,6 +71,10 @@ public class UserSession {
      * операционная система
      */
     private String os;
+    /**
+     * VIP уровень пользователя
+     */
+    private String vipLevel;
 
     @JsonIgnore
     public List<Integer> getPlayedNumbers() {

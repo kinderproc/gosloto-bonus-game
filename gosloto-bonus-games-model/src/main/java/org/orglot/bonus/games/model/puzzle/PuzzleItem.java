@@ -33,4 +33,12 @@ public class PuzzleItem {
      * наименование пазла
      */
     private String puzzleName;
+    /**
+     * редкость пазла
+     */
+    private String rarity;
+    /**
+     * ид редкости пазла
+     */
+    private Long rarityId;
 }

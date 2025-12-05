@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -174,17 +175,19 @@ public class RocketbingoCalculateWinCombinationProcessor {
   }
 
   private List<Integer> randomCombination() {
-    return RANDOM.ints(MIN_NUMBER, MAX_NUMBER + 1)
-        .limit(MAX_NUMBER_COUNT)
-        .boxed()
-        .toList();
+    var pool = IntStream.rangeClosed(MIN_NUMBER, MAX_NUMBER).boxed().collect(Collectors.toList());
+    Collections.shuffle(pool);
+    return new ArrayList<>(pool.subList(0, MAX_NUMBER_COUNT));
   }
 
   private boolean isWinCombination(List<Integer> randomCombination, List<Integer> combination) {
     return Arrays.stream(RocketbingoTypes.values())
         .filter(t -> t != RocketbingoTypes.WITHOUT)
-        .flatMap(t -> t.getWinningNumbers().stream())
-        .filter(combination::containsAll)
+        .map(RocketbingoTypes::getWinningNumbers)
+        .flatMap(Collection::stream)
+        .map(indices -> indices.stream()
+            .map(index -> combination.get(index - 1))
+            .toList())
         .anyMatch(randomCombination::containsAll);
   }
 

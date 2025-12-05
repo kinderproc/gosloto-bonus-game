@@ -23,7 +23,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
   private final DatabaseClient databaseClient;
 
   @Override
-  public Mono<Integer> findById(Long id) {
+  public Mono<Integer> findById(long id) {
     return databaseClient.sql(PuzzleRepositorySql.FIND_BY_ID)
         .bind("id", id)
         .map((row, rowMetaData) -> row.get("prize", Integer.class))
@@ -37,15 +37,27 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
    * @return пазл
    */
   @Override
-  public Mono<Puzzle> getPuzzle(Long puzzleId) {
+  public Mono<Puzzle> getPuzzle(long puzzleId) {
     return databaseClient.sql(PuzzleRepositorySql.FIND_BY_ID_QUERY)
         .bind("puzzleId", puzzleId)
         .map((row, rowMetaData) -> toPuzzle(row))
         .one();
   }
 
+  /**
+   * Получение пазлов
+   *
+   * @return пазлы
+   */
   @Override
-  public Mono<Integer> update(Long id, String name, String url, String gameType, String rarity, String type, Integer prize) {
+  public Flux<Puzzle> findPuzzles() {
+    return databaseClient.sql(PuzzleRepositorySql.FIND_ALL)
+        .map((row, rowMetaData) -> toPuzzleWithRarityId(row))
+        .all();
+  }
+
+  @Override
+  public Mono<Integer> update(long id, String name, String url, String gameType, String rarity, String type, Integer prize) {
     DatabaseClient.GenericExecuteSpec spec = databaseClient.sql(PuzzleRepositorySql.UPDATE_QUERY)
         .bind("name", name)
         .bind("url", url)
@@ -145,7 +157,7 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
     try {
       bonusGameType = BonusGameType.valueOf(typeStr);
     } catch (IllegalArgumentException | NullPointerException e) {
-      log.error("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
+      log.debug("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
       bonusGameType = BonusGameType.UNKNOWN;
     }
     return Puzzle.builder()
@@ -154,6 +166,26 @@ public class PuzzleRepositoryImpl implements PuzzleRepository {
         .type(puzzle.get("type", String.class))
         .gameType(bonusGameType)
         .rarity(puzzle.get("rarity", String.class))
+        .url(puzzle.get("url", String.class))
+        .prize(puzzle.get("prize", Integer.class))
+        .build();
+  }
+
+  private Puzzle toPuzzleWithRarityId(Row puzzle) {
+    String typeStr = puzzle.get("game_type", String.class);
+    BonusGameType bonusGameType;
+    try {
+      bonusGameType = BonusGameType.valueOf(typeStr);
+    } catch (IllegalArgumentException | NullPointerException e) {
+      log.error("Unknown BonusGameType value from DB: '{}', setting to UNKNOWN", typeStr);
+      bonusGameType = BonusGameType.UNKNOWN;
+    }
+    return Puzzle.builder()
+        .id(puzzle.get("id", Long.class))
+        .name(puzzle.get("name", String.class))
+        .type(puzzle.get("type", String.class))
+        .gameType(bonusGameType)
+        .rarityId(puzzle.get("rarity_id", Long.class))
         .url(puzzle.get("url", String.class))
         .prize(puzzle.get("prize", Integer.class))
         .build();

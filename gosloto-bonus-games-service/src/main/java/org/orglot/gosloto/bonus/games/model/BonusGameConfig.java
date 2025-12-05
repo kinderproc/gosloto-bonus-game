@@ -67,5 +67,13 @@ public class BonusGameConfig {
      * Конфигурация графики
      */
     private Graphic graphic;
+    /**
+     * Текст тултипа согласия обмена бонусов на пазл
+     */
+    private String gameText;
+    /**
+     * Текст тултипа согласия обмена бонусов на пазл при повторной игре
+     */
+    private String gameReplayText;
 
 }

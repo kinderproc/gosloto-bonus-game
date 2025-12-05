@@ -77,4 +77,12 @@ public class GameTypeResponse {
      * Стоимость
      */
     private Integer price;
+    /**
+     * Текст тултипа согласия обмена бонусов на пазл
+     */
+    private String gameText;
+    /**
+     * Текст тултипа согласия обмена бонусов на пазл при повторной игре
+     */
+    private String gameReplayText;
 }
