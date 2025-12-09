@@ -33,14 +33,14 @@ public class UserPuzzleItemService {
 
   public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
     return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
-        .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId, puzzleId).then(Mono.just(result)))
+        .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId).then(Mono.just(result)))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle item %s %s %s", userId, puzzleId, puzzleItemId))));
   }
 
   protected Mono<Integer> deleteUserPuzzleItems(long userId, long puzzleId) {
     return usersPuzzleItemRepository.deleteAllByPuzzleIdAndUserId(puzzleId, userId)
-        .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId, puzzleId).then(Mono.just(result)))
+        .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId).then(Mono.just(result)))
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when deleteUserPuzzleItems %s, %s", puzzleId, userId))));
   }
@@ -92,6 +92,7 @@ public class UserPuzzleItemService {
    * @return элемент пазла или empty
    */
   public Mono<PuzzleItem> getRandomNotUsed(long userId, Long rarity) {
+    //тут можно сузить поиск по редкости если не null
     return getUserPuzzleItems(userId)
         .flatMap(userPuzzleItemIds -> {
           var userItemsSet = new HashSet<>(userPuzzleItemIds);
