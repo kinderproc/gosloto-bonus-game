@@ -98,6 +98,32 @@ public class RewardService {
         .map(this::enrichRewardData);
   }
 
+  public Mono<Reward> getRewardByPrizeSubType(long randomId, PrizeSubType expectedPrizeSubType) {
+    return Mono.just(randomId)
+        .flatMap(id -> {
+              var randomsConfig = prizeCalculationProperties.getRandoms();
+              if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
+                log.warn("Null randomsConfig for get rewards");
+                return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+              }
+              var prizeCalculationConfig = randomsConfig.getRandoms().stream()
+                  .filter(config -> id.equals(config.getId()))
+                  .findFirst()
+                  .orElse(null);
+              if (Objects.isNull(prizeCalculationConfig)) {
+                log.warn("Null prizeCalculationConfig for get rewards");
+                return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+              }
+              var result = prizeCalculationConfig.getRanges()
+                  .stream()
+                  .filter(range -> expectedPrizeSubType.name().equals(range.getPrizeSubType()))
+                  .findFirst().orElse(Range.builder().count(0).prizeType("EMPTY").build());
+              return Mono.just(result);
+        })
+        .flatMap(this::buildReward)
+        .map(this::enrichRewardData);
+  }
+
   /**
   * Получить сгенерированные награды и применить соответствующим образом пользователю
   *
