@@ -12,6 +12,7 @@ import reactor.core.publisher.Mono;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -88,23 +89,28 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   @Override
   public Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
     var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
-
-    return reactiveRedisTemplate.opsForHash().entries(key)
-        .filter(entry -> entry.getKey().equals(String.valueOf(puzzleId)))
-        .next()
-        .map(value -> {
-          if (value.getValue() == null || value.getKey() == null) {
-            return 0;
+    return reactiveRedisTemplate.hasKey(key)
+        .flatMap(exists -> {
+          if (!exists) {
+            return Mono.empty();
           }
-          return value.getValue().toString().split(",").length;
-        })
-        .defaultIfEmpty(0)
-        .timeout(Duration.ofSeconds(2))
-        .doOnError(e -> log.error("Error getting puzzle items count: userId={}, puzzleId={}, error: {}",
-            userId, puzzleId, e.getMessage(), e))
-        .onErrorResume(e -> {
-          log.warn("Cache operation failed, returning empty for count query: userId={}, puzzleId={}", userId, puzzleId);
-          return Mono.empty();
+          return reactiveRedisTemplate.opsForHash().entries(key)
+              .filter(entry -> entry.getKey().equals(String.valueOf(puzzleId)))
+              .next()
+              .map(value -> {
+                if (value.getValue() == null || value.getKey() == null) {
+                  return 0;
+                }
+                return value.getValue().toString().split(",").length;
+              })
+              .defaultIfEmpty(0)
+              .timeout(Duration.ofSeconds(2))
+              .doOnError(e -> log.error("Error getting puzzle items count: userId={}, puzzleId={}, error: {}",
+                  userId, puzzleId, e.getMessage(), e))
+              .onErrorResume(e -> {
+                log.warn("Cache operation failed, returning empty for count query: userId={}, puzzleId={}", userId, puzzleId);
+                return Mono.empty();
+              });
         });
   }
 
