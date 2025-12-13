@@ -87,18 +87,6 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   }
 
   @Override
-  public Mono<Void> deleteUserPuzzleItems(long userId, long puzzleId) {
-    var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
-
-    return reactiveRedisTemplate.opsForHash().remove(key, String.valueOf(puzzleId))
-        .doOnNext(deleted -> log.debug("Deleted {} user puzzle items from Redis: userId={}, puzzleId={}", deleted, userId, puzzleId))
-        .doOnError(e -> log.warn("Error deleting user puzzle items from Redis: userId={}, puzzleId={}, {}",
-            userId, puzzleId, e.getMessage()))
-        .then()
-        .onErrorResume(e -> Mono.empty());
-  }
-
-  @Override
   public Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
     var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 

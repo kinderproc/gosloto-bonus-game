@@ -18,14 +18,6 @@ public interface UserPuzzleItemCacheService {
   Mono<Void> deleteUserPuzzleItems(long userId);
 
   /**
-   * Удаление элементов одного пазла для пользователя из кеша
-   * @param userId Идентификатор пользователя
-   * @param puzzleId Идентификатор пазла
-   * @return Void
-   */
-  Mono<Void> deleteUserPuzzleItems(long userId, long puzzleId);
-
-  /**
    * Получение количества элементов пазла из кеша
    * @param userId Идентификатор пользователя
    * @param puzzleId Идентификатор пазла
