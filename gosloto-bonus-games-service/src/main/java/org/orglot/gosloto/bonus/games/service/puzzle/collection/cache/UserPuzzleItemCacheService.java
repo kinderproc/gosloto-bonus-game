@@ -10,7 +10,7 @@ public interface UserPuzzleItemCacheService {
 
   Flux<Long> getUserPuzzleItemIds(long userId);
 
-  Mono<Void> deleteUserPuzzleItems(long userId, long puzzleId);
+  Mono<Void> deleteUserPuzzleItems(long userId);
 
   Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId);
 

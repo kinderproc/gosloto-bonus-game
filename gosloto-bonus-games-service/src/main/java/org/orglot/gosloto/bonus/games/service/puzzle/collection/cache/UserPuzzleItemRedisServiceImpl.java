@@ -18,10 +18,9 @@ import java.util.stream.Collectors;
 @Service
 public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheService {
 
-  private static final String USER_PUZZLE_ITEMS_KEY_PATTERN = "user:puzzle:items:%d:%d";
   private static final String ALL_USER_PUZZLE_ITEMS_KEY = "user:puzzle:items:%d";
 
-  private static final Duration TTL = Duration.ofMinutes(30);
+  private static final Duration TTL = Duration.ofMinutes(60);
 
   private final ReactiveRedisTemplate<String, String> reactiveRedisTemplate;
 
@@ -34,17 +33,19 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
   @Override
   public Mono<Void> saveUserPuzzleItemIds(List<Long> puzzleItemIds, long userId, long puzzleId) {
-    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+    var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 
     if (puzzleItemIds.isEmpty()) {
       return Mono.empty();
     }
 
-    var value = String.join(",", puzzleItemIds.stream()
+    String value = puzzleItemIds.stream()
         .map(String::valueOf)
-        .toArray(String[]::new));
+        .collect(Collectors.joining(","));
 
-    return reactiveRedisTemplate.opsForValue().set(key, value, TTL)
+    return reactiveRedisTemplate.opsForHash()
+        .put(key, String.valueOf(puzzleId), value)
+        .then(reactiveRedisTemplate.expire(key, TTL))
         .then()
         .doOnError(e -> log.error("Error saving user puzzle items to Redis: userId={}, puzzleId={}, count={}",
             userId, puzzleId, puzzleItemIds.size(), e))
@@ -55,14 +56,14 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   public Flux<Long> getUserPuzzleItemIds(long userId) {
     var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 
-    return reactiveRedisTemplate.opsForValue().get(key)
-        .flatMapMany(value -> {
-          if (value == null || value.isEmpty()) {
+    return reactiveRedisTemplate.opsForHash().entries(key)
+        .flatMap(entry -> {
+          if (entry.getValue() == null || entry.getKey() == null) {
             return Flux.empty();
           }
 
           List<Long> itemIds = new ArrayList<>();
-          for (String id : value.split(",")) {
+          for (String id : entry.getValue().toString().split(",")) {
             if (!id.trim().isEmpty()) {
               itemIds.add(Long.valueOf(id.trim()));
             }
@@ -74,26 +75,28 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   }
 
   @Override
-  public Mono<Void> deleteUserPuzzleItems(long userId, long puzzleId) {
-    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+  public Mono<Void> deleteUserPuzzleItems(long userId) {
+    var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 
-    return reactiveRedisTemplate.delete(key)
-        .doOnNext(deleted -> log.debug("Deleted {} user puzzle items from Redis: userId={}, puzzleId={}", deleted, userId, puzzleId))
-        .doOnError(e -> log.error("Error deleting user puzzle items from Redis: userId={}, puzzleId={}", userId, puzzleId, e))
+    return reactiveRedisTemplate.opsForHash().delete(key)
+        .doOnNext(deleted -> log.debug("Deleted {} user puzzle items from Redis: userId={}", deleted, userId))
+        .doOnError(e -> log.error("Error deleting user puzzle items from Redis: userId={}, {}", userId, e.getMessage()))
         .then()
         .onErrorResume(e -> Mono.empty());
   }
 
   @Override
   public Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
-    var key = String.format(USER_PUZZLE_ITEMS_KEY_PATTERN, userId, puzzleId);
+    var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 
-    return reactiveRedisTemplate.opsForValue().get(key)
+    return reactiveRedisTemplate.opsForHash().entries(key)
+        .filter(entry -> entry.getKey().equals(String.valueOf(puzzleId)))
+        .next()
         .map(value -> {
-          if (value == null || value.isEmpty()) {
+          if (value.getValue() == null || value.getKey() == null) {
             return 0;
           }
-          return value.split(",").length;
+          return value.getValue().toString().split(",").length;
         })
         .defaultIfEmpty(0)
         .timeout(Duration.ofSeconds(2))
@@ -121,7 +124,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
         ));
 
     return Flux.fromIterable(puzzleItemsByPuzzleId.entrySet())
-        .flatMap(entry -> saveUserPuzzleItemIds(entry.getValue(), userId, entry.getKey()))
+        .concatMap(entry -> saveUserPuzzleItemIds(entry.getValue(), userId, entry.getKey()), 50)
         .then()
         .doOnError(e -> log.error("Error saving all user puzzle items to Redis: userId={}, count={}",
             userId, allPuzzleItems.size(), e))
