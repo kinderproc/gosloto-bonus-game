@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -80,7 +81,7 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
 
     return reactiveRedisTemplate.opsForHash().delete(key)
         .doOnNext(deleted -> log.debug("Deleted {} user puzzle items from Redis: userId={}", deleted, userId))
-        .doOnError(e -> log.error("Error deleting user puzzle items from Redis: userId={}, {}", userId, e.getMessage()))
+        .doOnError(e -> log.warn("Error deleting user puzzle items from Redis: userId={}, {}", userId, e.getMessage()))
         .then()
         .onErrorResume(e -> Mono.empty());
   }
@@ -89,21 +90,16 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
   public Mono<Integer> getUserPuzzleItemsCount(long userId, long puzzleId) {
     var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
 
+    var puzzleIdStr = String.valueOf(puzzleId);
     return reactiveRedisTemplate.opsForHash().entries(key)
-        .filter(entry -> entry.getKey().equals(String.valueOf(puzzleId)))
+        .filter(entry -> puzzleIdStr.equals(entry.getKey()) && StringUtils.hasText(entry.getValue().toString()))
         .next()
-        .map(value -> {
-          if (value.getValue() == null || value.getKey() == null) {
-            return 0;
-          }
-          return value.getValue().toString().split(",").length;
-        })
-        .defaultIfEmpty(0)
+        // Если мы дошли сюда, значит в value точно есть какой-то текст, а значит гарантированно length > 0
+        .map(entry -> entry.getValue().toString().split(",").length)
         .timeout(Duration.ofSeconds(2))
-        .doOnError(e -> log.error("Error getting puzzle items count: userId={}, puzzleId={}, error: {}",
-            userId, puzzleId, e.getMessage(), e))
         .onErrorResume(e -> {
-          log.warn("Cache operation failed, returning empty for count query: userId={}, puzzleId={}", userId, puzzleId);
+          log.warn("Cache operation failed, returning empty for count query: userId={}, puzzleId={}, error: {}",
+              userId, puzzleId, e.getMessage());
           return Mono.empty();
         });
   }
