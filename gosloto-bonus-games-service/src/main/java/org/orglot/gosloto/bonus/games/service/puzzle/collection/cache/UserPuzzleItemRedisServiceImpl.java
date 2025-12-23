@@ -127,4 +127,23 @@ public class UserPuzzleItemRedisServiceImpl implements UserPuzzleItemCacheServic
         .onErrorResume(e -> Mono.just(userId).then());
   }
 
+  @Override
+  public Mono<Boolean> addPuzzleItemToCache(long userId, long puzzleId, long puzzleItemId) {
+    var key = String.format(ALL_USER_PUZZLE_ITEMS_KEY, userId);
+    var hashKey = String.valueOf(puzzleId);
+
+    return reactiveRedisTemplate.opsForHash().get(key, hashKey)
+        .map(String::valueOf)
+        .flatMap(currentIds -> {
+          String newIds = currentIds + "," + puzzleItemId;
+
+          return reactiveRedisTemplate.opsForHash().put(key, hashKey, newIds)
+              .then(reactiveRedisTemplate.expire(key, TTL))
+              .thenReturn(true);
+        })
+        .switchIfEmpty(Mono.just(false))
+        .doOnError(e -> log.error("Error incrementally updating redis: {}", e.getMessage()))
+        .onErrorResume(e -> Mono.just(false));
+  }
+
 }

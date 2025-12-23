@@ -33,8 +33,17 @@ public class UserPuzzleItemService {
 
   public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
     return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
-        .flatMap(result -> loadAllUserPuzzleItemsFromDbAndCache(userId)
-            .then(Mono.just(result)))
+        .flatMap(result ->
+            userPuzzleItemCacheService.addPuzzleItemToCache(userId, puzzleId, puzzleItemId)
+                .flatMap(cacheUpdated -> {
+                  if (cacheUpdated) {
+                    return Mono.just(result);
+                  } else {
+                    return loadAllUserPuzzleItemsFromDbAndCache(userId)
+                        .thenReturn(result);
+                  }
+                })
+        )
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when save user puzzle item %s %s %s", userId, puzzleId, puzzleItemId))));
   }
