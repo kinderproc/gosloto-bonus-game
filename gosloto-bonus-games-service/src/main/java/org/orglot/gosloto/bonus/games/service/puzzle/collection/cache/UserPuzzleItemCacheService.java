@@ -28,4 +28,6 @@ public interface UserPuzzleItemCacheService {
   Mono<Void> saveUserPuzzleItemIds(List<Long> puzzleItemIds, long userId, long puzzleId);
   
   Mono<Void> saveAllUserPuzzleItemIds(List<UserPuzzleItem> allPuzzleItemIds, long userId);
+
+  Mono<Boolean> addPuzzleItemToCache(long userId, long puzzleId, long puzzleItemId);
 }
