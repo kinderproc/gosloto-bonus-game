@@ -43,7 +43,7 @@ public class ModeGameConfigService {
             return baseRewards;
           }
           return baseRewards.flatMap(rewards ->
-              rewardService.getPossibleRewardsByRandomIds(mode.getRandomRewardIds())
+              rewardService.getPossibleRewardsByRandomIds(mode.getRandomPrizeIds())
                   .collectList()
                   .map(list -> {
                     rewards.setRewards(list);
