@@ -39,5 +39,9 @@ public class GameModeResponse {
     /**
      * Возможные награды для данного режима
      */
-    private List<Reward> rewards;
+    private List<Reward> rewards = new ArrayList<>();
+
+    public void setRewards(List<Reward> rewards) {
+        this.rewards = (rewards != null) ? rewards : new ArrayList<>();
+    }
 }
