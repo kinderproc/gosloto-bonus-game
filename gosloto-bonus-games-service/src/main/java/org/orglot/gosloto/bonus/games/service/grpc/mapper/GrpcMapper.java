@@ -201,6 +201,7 @@ public class GrpcMapper {
                         .setDescription(StringUtils.isBlank(mode.getDescription()) ?
                                 NullableString.getDefaultInstance() :
                                 NullableString.newBuilder().setValue(mode.getDescription()).build())
+                        .setRewards(toRewardsGrpc(mode.getRewards()))
                         .build())
                 .collect(Collectors.toList());
     }

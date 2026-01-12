@@ -36,4 +36,8 @@ public class GameModeResponse {
      * Русскоязычное описание режима
      */
     private String description;
+    /**
+     * Возможные награды для данного режима
+     */
+    private List<Reward> rewards;
 }

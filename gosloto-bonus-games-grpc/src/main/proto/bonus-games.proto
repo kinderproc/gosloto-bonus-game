@@ -36,6 +36,7 @@ message AvailableBonusGamesResponse {
 message GetBonusGameConfigRequest {
   NullableLong userId = 1;
   string gameType = 2;
+  optional bool includeRewards = 3;
 }
 
 message BonusGameConfigOrLastSessionResponse {
@@ -96,6 +97,7 @@ message GameModeResponseGrpc {
   repeated PriceAndScaleOfModeGrpc priceAndScale = 3;
   NullableString description = 4;
   RewardGrpc puzzleReward = 5;
+  RewardsGrpc rewards = 6;
 }
 
 message PriceAndScaleOfModeGrpc {
