@@ -562,6 +562,15 @@ public class GrpcMapper {
         } else {
             r.setName(NullableString.getDefaultInstance());
         }
+        List<Reward> possibleRewards = reward.getPossibleRewards();
+        if (possibleRewards != null && !possibleRewards.isEmpty()) {
+            r.addAllPossibleRewards(
+                possibleRewards.stream()
+                    .filter(Objects::nonNull)
+                    .map(GrpcMapper::toRewardGrpc)
+                    .toList()
+            );
+        }
         return r.build();
     }
 

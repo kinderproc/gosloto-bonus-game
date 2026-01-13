@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -423,10 +424,23 @@ public class RewardService {
         .flatMap(range -> {
           Long prizeId = range.getPrizeId();
           if (prizeId != null && allRandomIds.contains(prizeId)) {
-            return getPossibleRewardsByRandomId(prizeId, allRandomIds);
+            return buildRewardWithSubRewards(range)
+                .flatMap(r ->
+                    getPossibleRewardsByRandomId(prizeId, allRandomIds)
+                        .collectList()
+                        .map(subReward -> {
+                          r.setPossibleRewards(subReward);
+                          return r;
+                        })
+                )
+                .flux();
           }
           return buildReward(range)
               .map(this::enrichRewardData)
+              .map(r -> {
+                r.setPossibleRewards(Collections.emptyList());
+                return r;
+              })
               .flux();
         });
   }
@@ -437,5 +451,16 @@ public class RewardService {
         .flatMapMany(Flux::fromIterable)
         .filter(cfg -> id.equals(cfg.getId()))
         .next();
+  }
+
+  private Mono<Reward> buildRewardWithSubRewards(Range range) {
+    return buildReward(range)
+        .map(this::enrichRewardData)
+        .map(reward -> {
+          if (reward.getPossibleRewards() == null) {
+            reward.setPossibleRewards(new ArrayList<>());
+          }
+          return reward;
+        });
   }
 }
