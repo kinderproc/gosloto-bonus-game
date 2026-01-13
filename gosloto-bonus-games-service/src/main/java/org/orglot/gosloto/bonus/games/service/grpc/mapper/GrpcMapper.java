@@ -516,6 +516,9 @@ public class GrpcMapper {
     }
 
     public static RewardsGrpc toRewardsGrpc(List<Reward> rewards) {
+        if (rewards == null || rewards.isEmpty()) {
+            return RewardsGrpc.getDefaultInstance();
+        }
         return RewardsGrpc.newBuilder().addAllReward(toRewardGrpcList(rewards)).build();
     }
 
