@@ -8,6 +8,7 @@ import org.orglot.bonus.games.model.puzzle.UserPuzzleItem;
 import org.orglot.gosloto.bonus.games.model.PuzzleItemWithSessionCreateDate;
 import org.orglot.gosloto.bonus.games.model.UserPuzzle;
 import org.orglot.gosloto.bonus.games.repo.UsersPuzzleItemRepository;
+import org.orglot.gosloto.bonus.games.service.kafka.PuzzleUpdateSenderService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.cache.UserPuzzleItemCacheService;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -29,12 +30,21 @@ public class UserPuzzleItemService {
   private final PuzzleItemService puzzleItemService;
   private final PuzzleService puzzleService;
   private final UserPuzzleService userPuzzleService;
+  private final PuzzleUpdateSenderService puzzleUpdateSenderService;
   private final Random random = new SecureRandom();
 
   public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
     return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
         .flatMap(result ->
             userPuzzleItemCacheService.addPuzzleItemToCache(userId, puzzleId, puzzleItemId)
+                .flatMap(cacheUpdated ->
+                    puzzleUpdateSenderService.sendUpdate(userId, List.of(puzzleItemId), "ADDED")
+                        .onErrorResume(e -> {
+                          log.error("Failed to send Kafka event for ADDED puzzle item", e);
+                          return Mono.empty();
+                        })
+                        .thenReturn(cacheUpdated)
+                )
                 .flatMap(cacheUpdated -> {
                   if (cacheUpdated) {
                     return Mono.just(result);
@@ -49,8 +59,17 @@ public class UserPuzzleItemService {
   }
 
   protected Mono<Integer> deleteUserPuzzleItems(long userId, long puzzleId) {
-    return usersPuzzleItemRepository.deleteAllByPuzzleIdAndUserId(puzzleId, userId)
-        .flatMap(result -> userPuzzleItemCacheService.deleteUserPuzzleItems(userId).then(Mono.just(result)))
+    return usersPuzzleItemRepository.getUserPuzzleItems(userId, puzzleId)
+        .map(UserPuzzleItem::getPuzzleItemId)
+        .collectList()
+        .flatMap(itemsToDelete ->
+            usersPuzzleItemRepository.deleteAllByPuzzleIdAndUserId(puzzleId, userId)
+                .flatMap(result ->
+                    userPuzzleItemCacheService.deleteUserPuzzleItems(userId)
+                        .then(puzzleUpdateSenderService.sendUpdate(userId, itemsToDelete, "REMOVED"))
+                        .thenReturn(result)
+                )
+        )
         .onErrorResume(e ->
             Mono.error(new RuntimeException(String.format("Error when deleteUserPuzzleItems %s, %s", puzzleId, userId))));
   }

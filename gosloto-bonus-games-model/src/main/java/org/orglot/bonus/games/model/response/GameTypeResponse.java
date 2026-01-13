@@ -85,4 +85,8 @@ public class GameTypeResponse {
      * Текст тултипа согласия обмена бонусов на пазл при повторной игре
      */
     private String gameReplayText;
+    /**
+     * Информация о награде-пазле
+     */
+    private Reward puzzleReward;
 }

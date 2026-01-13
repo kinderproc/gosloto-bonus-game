@@ -5,6 +5,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
@@ -16,10 +17,12 @@ import org.orglot.bonus.games.model.response.LotteryDrawInfo;
 import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
+import org.orglot.gosloto.bonus.games.model.BonusGameConfig;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
@@ -32,6 +35,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -51,6 +55,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   private final BonusGameSettingsService bonusGameSettingsService;
   private final BetJsonParser betJsonParser;
   private final ConsumablesService consumablesService;
+  private final RewardService rewardService;
 
   public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
     return Flux.fromIterable(AVAILABLE_GAMES)
@@ -267,6 +272,31 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         })
         .defaultIfEmpty(new BonusGameTransferStatus(PurchaseStatus.ERROR, "session not found"))
         .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
+  }
+
+  @Override
+  public Mono<List<Reward>> calculateAvailablePuzzleReward(long userId, int limit) {
+    return Flux.fromIterable(AVAILABLE_GAMES)
+        .flatMap(gameType -> Mono.fromCallable(() -> bonusGameSettingsService.getByGameType(gameType.name()))
+            .onErrorResume(e -> Mono.empty())
+            .filter(BonusGameConfig::isVisible)
+            .flatMapMany(config -> Flux.fromIterable(bonusGameSettingsService.getModes(gameType)))
+            .filter(mode -> mode.getPuzzleRewardRandomId() != null)
+            .next()
+            .flatMap(mode -> rewardService.getRandomRewardByRandomId(mode.getPuzzleRewardRandomId()))
+        )
+        .flatMap(reward -> {
+          if (reward.getValue() == null || reward.getValue() <= 0) {
+            return Mono.empty();
+          }
+          return rewardService.determineARandomUserPuzzleItem(reward, userId)
+              .onErrorResume(e -> Mono.empty());
+        })
+        .distinct(PuzzleItem::getId)
+        .take(limit)
+        .map(puzzleItem -> rewardService.fillRewardByPuzzleItemInfo(new Reward(), puzzleItem))
+        .collectList()
+        .onErrorResume(e -> Mono.just(Collections.emptyList()));
   }
 
   private Boolean isUserSessionExpired(UserSession userSession) {
