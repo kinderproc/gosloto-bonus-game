@@ -35,7 +35,6 @@ public class ModeGameConfigService {
         .flatMapMany(Flux::fromIterable)
         .filter(Mode::isVisible)
         .flatMapSequential(mode -> {
-          bonusGameSettingsService.getByGameType(game.name()).getGameSpec();
           var baseRewards = Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardRandomId()) ?
               buildGameModeResponse(mode, game) :
               buildGameModeResponseWithRandomPuzzleItems(mode, game, userId);

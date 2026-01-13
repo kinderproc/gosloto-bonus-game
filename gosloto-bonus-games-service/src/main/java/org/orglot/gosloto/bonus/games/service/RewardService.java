@@ -25,7 +25,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -217,7 +216,7 @@ public class RewardService {
     }
     Set<Long> allRandomIds = getAllRandomIdsFromConfig();
     return Flux.fromIterable(randomIds)
-        .flatMap(id -> getPossibleRewardsByRandomId(id, allRandomIds, new HashSet<>()));
+        .flatMap(id -> getPossibleRewardsByRandomId(id, allRandomIds));
   }
 
   private Set<Long> getAllRandomIdsFromConfig() {
@@ -415,12 +414,8 @@ public class RewardService {
   }
 
   private Flux<Reward> getPossibleRewardsByRandomId(Long randomId,
-                                                    Set<Long> allRandomIds,
-                                                    Set<Long> visited) {
+                                                    Set<Long> allRandomIds) {
     if (randomId == null) {
-      return Flux.empty();
-    }
-    if (!visited.add(randomId)) {
       return Flux.empty();
     }
     return findRandomConfigById(randomId)
@@ -428,7 +423,7 @@ public class RewardService {
         .flatMap(range -> {
           Long prizeId = range.getPrizeId();
           if (prizeId != null && allRandomIds.contains(prizeId)) {
-            return getPossibleRewardsByRandomId(prizeId, allRandomIds, new HashSet<>(visited));
+            return getPossibleRewardsByRandomId(prizeId, allRandomIds);
           }
           return buildReward(range)
               .map(this::enrichRewardData)
