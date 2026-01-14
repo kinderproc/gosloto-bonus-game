@@ -35,7 +35,7 @@ import java.util.UUID;
 public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStrategy {
 
   private static final Integer MIN_RANDOM = 1;
-  private static final Integer MAX_RANDOM = 100;
+  private static final Integer MAX_RANDOM = 90;
 
   private final UserSessionService userSessionService;
   private final BonusGameSettingsService bonusGameSettingsService;
