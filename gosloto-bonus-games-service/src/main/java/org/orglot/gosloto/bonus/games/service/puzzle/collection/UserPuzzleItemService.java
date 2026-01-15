@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -150,16 +151,12 @@ public class UserPuzzleItemService {
       var allPuzzles = triple.getT3();
 
       var userItemsSet = new HashSet<>(userPuzzleItemIds);
-      
-      var userRarityItems = cachedRarityItems.stream()
-          .filter(item -> userItemsSet.contains(item.getId()))
-          .toList();
 
-      if (userRarityItems.isEmpty()) {
+      if (cachedRarityItems.isEmpty()) {
         return Mono.just(List.<PuzzleItemWithSessionCreateDate>of());
       }
 
-      var puzzleIds = userRarityItems.stream()
+      var puzzleIds = cachedRarityItems.stream()
           .map(PuzzleItem::getPuzzleId)
           .distinct()
           .toList();
@@ -167,7 +164,7 @@ public class UserPuzzleItemService {
       return userPuzzleService.findUserPuzzlesByPuzzleIds(userId, puzzleIds)
           .defaultIfEmpty(List.of())
           .map(userPuzzles -> {
-            var result = assembleEnrichedItems(userRarityItems, allPuzzles, userPuzzles);
+            var result = assembleEnrichedItems(cachedRarityItems, allPuzzles, userPuzzles, userItemsSet);
 
             log.debug("Assembled {} enriched items from cache for user {} rarity {}",
                 result.size(), userId, rarityType);
@@ -175,7 +172,6 @@ public class UserPuzzleItemService {
             return result;
           });
     })
-    .filter(list -> !list.isEmpty())
     .onErrorResume(error -> {
       log.warn("Error in optimized findAllEnrichUser, falling back to empty for user {} rarity {}",
           userId, rarityType, error);
@@ -229,22 +225,22 @@ public class UserPuzzleItemService {
   /**
    * Собирает PuzzleItemWithSessionCreateDate из кешированных данных
    */
-  private List<PuzzleItemWithSessionCreateDate> assembleEnrichedItems(
-      List<PuzzleItem> userItems, 
-      List<Puzzle> allPuzzles, 
-      List<UserPuzzle> userPuzzles) {
-    
+  private List<PuzzleItemWithSessionCreateDate> assembleEnrichedItems(List<PuzzleItem> itemsToProcess,
+                                                                      List<Puzzle> allPuzzles,
+                                                                      List<UserPuzzle> userPuzzles,
+                                                                      Set<Long> userCollectedItemIds) {
     // Создаем карты для быстрого поиска
     var puzzleMap = allPuzzles.stream()
         .collect(Collectors.toMap(Puzzle::getId, puzzle -> puzzle));
     var userPuzzleMap = userPuzzles.stream()
         .collect(Collectors.toMap(UserPuzzle::getPuzzleId, userPuzzle -> userPuzzle));
 
-    return userItems.stream()
+    return itemsToProcess.stream()
         .map(puzzleItem -> {
           var puzzle = puzzleMap.get(puzzleItem.getPuzzleId());
           var userPuzzle = userPuzzleMap.get(puzzleItem.getPuzzleId());
-          
+          boolean isCollected = userCollectedItemIds.contains(puzzleItem.getId());
+
           return PuzzleItemWithSessionCreateDate.builder()
               // Данные из PuzzleItem
               .id(puzzleItem.getId())
@@ -252,19 +248,19 @@ public class UserPuzzleItemService {
               .position(puzzleItem.getPosition())
               .puzzleId(puzzleItem.getPuzzleId())
               .puzzleRarity(puzzleItem.getRarity())
-              .createDate(Instant.now())
-              
+              .createDate(isCollected ? Instant.now() : null)
+
               // Данные из Puzzle
               .puzzleUrl(puzzle != null ? puzzle.getUrl() : null)
               .puzzleGameType(puzzle != null && puzzle.getGameType() != null ? puzzle.getGameType().name() : null)
               .puzzleName(puzzle != null ? puzzle.getName() : null)
               .puzzleType(puzzle != null ? puzzle.getType() : null)
               .puzzlePrize(puzzle != null ? puzzle.getPrize() : null)
-              
+
               // Данные из UserPuzzle
               .userPuzzleCollectedCount(userPuzzle != null ? userPuzzle.getCollectedCount() : 0)
               .userPuzzleCollected(userPuzzle != null ? userPuzzle.getCollected() : false)
-              
+
               // Дата создания сессии
               .build();
         })
