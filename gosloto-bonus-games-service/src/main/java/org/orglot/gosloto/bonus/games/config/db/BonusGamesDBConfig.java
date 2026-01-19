@@ -21,8 +21,8 @@ public class BonusGamesDBConfig {
     @Bean
     public DataSource bonusGamesDataSource() {
         return bonusGamesSourceProperties()
-                .initializeDataSourceBuilder()
-                .build();
+            .initializeDataSourceBuilder()
+            .build();
     }
 
     @Bean
