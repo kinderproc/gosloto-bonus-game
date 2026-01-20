@@ -103,7 +103,14 @@ public class DefaultBuyService {
                                                                     UUID newUUID) {
 
     return consumePoints(gameBuy, Math.round(price * 100), newUUID.toString())
-        .flatMap(consumePointsResponse -> createNewSession(consumePointsResponse, gameBuy, (int) Math.round(price), newUUID))
+        .flatMap(resp -> {
+            if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
+                    resp.getConsumedPoints() == null) {
+                var msg = resp.getMessage();
+                return Mono.just(new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg));
+            }
+            return createNewSession(resp, gameBuy, (int) Math.round(price), newUUID);
+        })
         .defaultIfEmpty(BonusGameBuyStatus.error(null))
         .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
   }
