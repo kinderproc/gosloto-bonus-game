@@ -16,6 +16,8 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
+import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
+import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardResponse;
 import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
@@ -45,6 +47,18 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
                 .map(games -> AvailableBonusGamesResponse.newBuilder().addAllGames(games).build())
                 .switchIfEmpty(Mono.just(AvailableBonusGamesResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getActiveBonusGames")))
+                .doOnError(ex -> log.error(ex.getMessage(), ex));
+    }
+
+    @Override
+    public Mono<CalculateAvailablePuzzleRewardResponse> calculateAvailablePuzzleReward(CalculateAvailablePuzzleRewardRequest request) {
+        return reactiveBonusGameServiceImpl.calculateAvailablePuzzleReward(request.getUserId(), request.getLimit())
+                .map(candidates -> CalculateAvailablePuzzleRewardResponse.newBuilder()
+                    .addAllPuzzleReward(GrpcMapper.toRewardGrpcList(candidates))
+                    .build())
+                .switchIfEmpty(Mono.just(CalculateAvailablePuzzleRewardResponse.getDefaultInstance()))
+                .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(),
+                    "calculateAvailablePuzzleReward")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
     }
 

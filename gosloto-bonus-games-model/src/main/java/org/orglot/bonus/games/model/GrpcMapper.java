@@ -115,6 +115,7 @@ public class GrpcMapper {
         .price(game.getPrice().hasValue() ? game.getPrice().getValue() : null)
         .gameText(game.getGameText().hasValue() ? game.getGameText().getValue() : null)
         .gameReplayText(game.getGameText().hasValue() ? game.getGameReplayText().getValue() : null)
+        .puzzleReward(game.hasPuzzleReward() ? toReward(game.getPuzzleReward()) : null)
         .build();
   }
 

@@ -16,8 +16,10 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
+import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
@@ -192,6 +194,19 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
         .map(GrpcMapper::toBonusGameTransferStatus)
         .defaultIfEmpty(BonusGameTransferStatus.empty())
         .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
+  }
+
+  @Override
+  public Mono<List<Reward>> calculateAvailablePuzzleReward(long userId, int limit) {
+    return bonusGameService.calculateAvailablePuzzleReward(
+            CalculateAvailablePuzzleRewardRequest.newBuilder()
+                .setUserId(userId)
+                .setLimit(limit)
+                .build()
+        )
+        .map(response -> GrpcMapper.toRewardList(response.getPuzzleRewardList()))
+        .defaultIfEmpty(Collections.emptyList())
+        .doOnError(error -> log.error("Error when calculatePuzzleCandidates: {}", error.getMessage()));
   }
 
 }
