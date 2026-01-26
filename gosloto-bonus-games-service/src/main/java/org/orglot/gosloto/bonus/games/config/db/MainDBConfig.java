@@ -20,8 +20,8 @@ public class MainDBConfig {
     @Bean
     public DataSource mainDataSource() {
         return mainSourceProperties()
-                .initializeDataSourceBuilder()
-                .build();
+            .initializeDataSourceBuilder()
+            .build();
     }
 
     @Qualifier("main")

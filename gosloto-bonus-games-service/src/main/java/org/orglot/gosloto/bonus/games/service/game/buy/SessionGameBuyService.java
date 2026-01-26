@@ -77,7 +77,14 @@ public class SessionGameBuyService extends DefaultBuyService {
                     // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
                     var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
                     return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
-                            .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
+                            .map(resp -> {
+                                if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
+                                        resp.getConsumedPoints() == null) {
+                                    var msg = resp.getMessage();
+                                    return new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg);
+                                }
+                                return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
+                            });
                 }
 
                 return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));

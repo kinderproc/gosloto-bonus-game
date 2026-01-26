@@ -287,6 +287,7 @@ public class PuzzleItemService {
 
     return Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
         .flatMapMany(items -> Objects.nonNull(items) ? Flux.fromIterable(items) : loadAndCacheByRarity(rarity))
+        .switchIfEmpty(loadAndCacheByRarity(rarity))
         .onErrorResume(error -> {
           log.warn("Failed to get items by rarity {} from cache, falling back to filter", rarity, error);
           return getAllPuzzleItemsFromCache()
