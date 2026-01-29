@@ -18,6 +18,7 @@ import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.games.exception.IllegalGameTypeException;
 import org.orglot.gosloto.bonus.games.grpc.GameTypeResponseGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableInteger;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
@@ -178,13 +179,17 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
     log.debug("buyGame: gameBuy={}", gameBuy);
-    return Mono.just(BonusGameType.valueOf(gameBuy.getGameType()))
+    return getSafeGameType(gameBuy.getGameType())
         .flatMap(game -> {
           var handler = bonusGameProcessHandlers.stream()
               .filter(h -> h.supportedGame(game))
               .findFirst()
               .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
           return handler.buyGame(gameBuy);
+        })
+        .onErrorResume(IllegalGameTypeException.class, e -> {
+          log.warn("Validation error in buyGame: {}", e.getMessage());
+          return Mono.just(BonusGameBuyStatus.error(e.getMessage()));
         })
         .defaultIfEmpty(BonusGameBuyStatus.error("session not found"))
         .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
@@ -329,6 +334,17 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
       }
     } catch (Exception e) {
       log.debug("Could not enrich LastSession with ticket data: {}", e.getMessage());
+    }
+  }
+
+  private Mono<BonusGameType> getSafeGameType(String gameType) {
+    if (gameType == null) {
+      return Mono.error(new IllegalGameTypeException("game type not found"));
+    }
+    try {
+      return Mono.just(BonusGameType.valueOf(gameType));
+    } catch (IllegalArgumentException e) {
+      return Mono.error(new IllegalGameTypeException("game not found"));
     }
   }
 
