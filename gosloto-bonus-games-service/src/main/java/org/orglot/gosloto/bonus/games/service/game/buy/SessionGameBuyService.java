@@ -7,6 +7,8 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
+import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
@@ -25,6 +27,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -58,25 +61,35 @@ public class SessionGameBuyService extends DefaultBuyService {
      * Покупка бонусной игры, даная реализация обрабатывает и покупку расходников (ресурсов)
      *
      * @param gameBuy     Информация для покупки бонусной игры
-     * @param price       Цена (есть в gameBuy, но нужна для обратной совместимости)
+     * @param inputPrice  Цена (есть в gameBuy, но нужна для обратной совместимости)
      * @param needConsume cписать бонусы да/нет
      * @return Модель с информацией по статусу покупки бонусной игры
      */
     @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double price, boolean needConsume) {
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double inputPrice, boolean needConsume) {
         return Mono.defer(() -> {
             var validate = validateGameBuy(gameBuy);
             if (StringUtils.isNotBlank(validate)) {
                 return Mono.just(BonusGameBuyStatus.error(validate));
             }
 
+            var hasConsumable = StringUtils.isNotBlank(gameBuy.getConsumableUUID());
+            Mono<Double> priceMono = hasConsumable ?
+                getConsumablePrice(gameBuy.getConsumableUUID())
+                    .doOnError(e -> log.error("Can't receive consumable price for consumable {}: {}",
+                        gameBuy.getConsumableUUID(), e.getMessage(), e))
+                    .onErrorMap(e -> new RuntimeException(String.format("Can't receive consumable price for consumable %s: %s",
+                        gameBuy.getConsumableUUID(), e.getMessage()))) :
+                Mono.just(inputPrice);
+
             Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
 
-            return sessionMono.flatMap(oldSession -> {
-                if (StringUtils.isNotBlank(gameBuy.getConsumableUUID())) {
-                    // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
-                    var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
-                    return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
+            return priceMono.flatMap(price ->
+                sessionMono.flatMap(oldSession -> {
+                    if (hasConsumable) {
+                        // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
+                        var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
+                        return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
                             .map(resp -> {
                                 if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
                                         resp.getConsumedPoints() == null) {
@@ -85,30 +98,54 @@ public class SessionGameBuyService extends DefaultBuyService {
                                 }
                                 return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
                             });
-                }
+                    }
 
-                return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
-            })
-            .switchIfEmpty(Mono.defer(() -> {
-                if (needConsume) {
-                    return consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID());
-                }
-
-                return createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID());
-            }));
+                    return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
+                })
+                .switchIfEmpty(Mono.defer(() -> needConsume ?
+                    consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
+                    createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
+                ))
+            );
         })
-        .flatMap(status -> {
-            if (status.getStatus() != PurchaseStatus.SUCCESS) {
-                return Mono.just(status);
-            }
-
-            return updateConsumables(status, gameBuy);
-        })
+        .flatMap(status -> status.getStatus() != PurchaseStatus.SUCCESS ?
+            Mono.just(status) :
+            updateConsumables(status, gameBuy))
         .doOnRequest(request -> log.debug("buyGame {}", gameBuy))
         .onErrorResume(e -> {
             log.error("Error when buying game: {}", e.getMessage(), e);
             return Mono.just(new BonusGameBuyStatus(e.getMessage()));
         });
+    }
+
+    private Mono<Double> getConsumablePrice(String consumableUUID) {
+        return Mono.fromCallable(() -> UUID.fromString(consumableUUID))
+                .flatMap(consumablesService::findById)
+                .map(ConsumableEntity::getPrice)
+                .map(Long::doubleValue);
+
+    }
+
+    @Override
+    protected String validateGameBuy(BonusGameBuy gameBuy) {
+        if (Objects.isNull(gameBuy.getGameType())) {
+            return "game type required";
+        }
+        if (Objects.isNull(gameBuy.getMobile())) {
+            return "mobile required";
+        }
+        if (Objects.isNull(gameBuy.getMode()) || Objects.isNull(gameBuy.getPrice())) {
+            return "mode required";
+        }
+        var gameModes = bonusGameSettingsService.getModes(BonusGameType.valueOf(gameBuy.getGameType())).stream()
+                .map(Mode::getNumber).toList();
+        if (!gameModes.contains(gameBuy.getMode())) {
+            return "mode not found";
+        }
+        if (Objects.isNull(gameBuy.getUserId())) {
+            return "user required";
+        }
+        return null;
     }
 
     /**
@@ -128,9 +165,11 @@ public class SessionGameBuyService extends DefaultBuyService {
                     UUID uuid = UUID.fromString(sid);
                     return userSessionService.findByUUID(uuid)
                         .flatMap(session -> List.of(SessionState.START, SessionState.IN_PROGRESS)
-                                .contains(session.getSessionState()) ? Mono.just(session) :
-                            Mono.error(new IllegalStateException("Session '" + sid + "' has wrong state '" +
-                                    session.getSessionState().name() + "'")))
+                            .contains(session.getSessionState()) ?
+                                Mono.just(session) :
+                                Mono.error(new IllegalStateException("Session '" + sid + "' has wrong state '" +
+                                    session.getSessionState().name() + "'"))
+                        )
                         .switchIfEmpty(Mono.defer(() -> {
                             log.error("Session '{}' not found, fallback to search by user/gameType", sid);
                             return Mono.error(new IllegalArgumentException("Session '" + sid + "' not found"));
