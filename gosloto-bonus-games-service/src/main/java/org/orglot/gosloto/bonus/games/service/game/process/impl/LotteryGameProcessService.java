@@ -133,6 +133,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
             .defaultIfEmpty(
                 GameCompleteResult.builder()
                     .status(PlayStatusResponse.SUCCESS)
+                    .totalPrize(tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum())
                     .tickets(tickets)
                     .build()
             )
