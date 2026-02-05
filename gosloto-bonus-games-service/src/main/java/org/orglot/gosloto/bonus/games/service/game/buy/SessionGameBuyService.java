@@ -73,40 +73,9 @@ public class SessionGameBuyService extends DefaultBuyService {
                 return Mono.just(BonusGameBuyStatus.error(validate));
             }
 
-            var hasConsumable = StringUtils.isNotBlank(gameBuy.getConsumableUUID());
-            Mono<Double> priceMono = hasConsumable ?
-                getConsumablePrice(gameBuy.getConsumableUUID())
-                    .doOnError(e -> log.error("Can't receive consumable price for consumable {}: {}",
-                        gameBuy.getConsumableUUID(), e.getMessage(), e))
-                    .onErrorMap(e -> new RuntimeException(String.format("Can't receive consumable price for consumable %s: %s",
-                        gameBuy.getConsumableUUID(), e.getMessage()))) :
-                Mono.just(inputPrice);
-
-            Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
-
-            return priceMono.flatMap(price ->
-                sessionMono.flatMap(oldSession -> {
-                    if (hasConsumable) {
-                        // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
-                        var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
-                        return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
-                            .map(resp -> {
-                                if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
-                                        resp.getConsumedPoints() == null) {
-                                    var msg = resp.getMessage();
-                                    return new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg);
-                                }
-                                return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
-                            });
-                    }
-
-                    return Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()));
-                })
-                .switchIfEmpty(Mono.defer(() -> needConsume ?
-                    consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
-                    createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
-                ))
-            );
+            return StringUtils.isNotBlank(gameBuy.getConsumableUUID()) ?
+                buyWithConsumablePrice(gameBuy, needConsume) :
+                buyWithInputPrice(gameBuy, inputPrice, needConsume);
         })
         .flatMap(status -> status.getStatus() != PurchaseStatus.SUCCESS ?
             Mono.just(status) :
@@ -116,6 +85,47 @@ public class SessionGameBuyService extends DefaultBuyService {
             log.error("Error when buying game: {}", e.getMessage(), e);
             return Mono.just(new BonusGameBuyStatus(e.getMessage()));
         });
+    }
+
+    private Mono<BonusGameBuyStatus> buyWithInputPrice(BonusGameBuy gameBuy, Double inputPrice, boolean needConsume) {
+        var priceMono = Mono.just(inputPrice);
+        Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
+        return priceMono.flatMap(price ->
+                sessionMono.flatMap(oldSession -> Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid())))
+                        .switchIfEmpty(Mono.defer(() -> needConsume ?
+                                consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
+                                createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
+                        ))
+        );
+    }
+
+    private Mono<BonusGameBuyStatus> buyWithConsumablePrice(BonusGameBuy gameBuy, boolean needConsume) {
+        var priceMono = getConsumablePrice(gameBuy.getConsumableUUID())
+            .doOnError(e -> log.error("Can't receive consumable price for consumable {}: {}",
+                gameBuy.getConsumableUUID(), e.getMessage(), e))
+            .onErrorMap(e -> new RuntimeException(String.format("Can't receive consumable price for consumable %s: %s",
+                gameBuy.getConsumableUUID(), e.getMessage())));
+        Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
+
+        return priceMono.flatMap(price ->
+                sessionMono.flatMap(oldSession -> {
+                            // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
+                            var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
+                            return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
+                                    .map(resp -> {
+                                        if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
+                                                resp.getConsumedPoints() == null) {
+                                            var msg = resp.getMessage();
+                                            return new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg);
+                                        }
+                                        return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
+                                    });
+                        })
+                        .switchIfEmpty(Mono.defer(() -> needConsume ?
+                                consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
+                                createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
+                        ))
+        );
     }
 
     private Mono<Double> getConsumablePrice(String consumableUUID) {
