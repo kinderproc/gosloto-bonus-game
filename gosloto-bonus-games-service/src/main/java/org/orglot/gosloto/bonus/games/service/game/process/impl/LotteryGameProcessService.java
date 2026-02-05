@@ -110,6 +110,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                     )
                     .map(result -> GameCompleteResult.builder()
                         .status(PlayStatusResponse.SUCCESS)
+                        .totalPrize(prizeSum)
                         .tickets(tickets)
                         .build()
                     )
@@ -125,6 +126,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                     )
                     .map(result -> GameCompleteResult.builder()
                         .status(PlayStatusResponse.SUCCESS)
+                        .totalPrize(prizeSum)
                         .tickets(tickets)
                         .build()
                     );
