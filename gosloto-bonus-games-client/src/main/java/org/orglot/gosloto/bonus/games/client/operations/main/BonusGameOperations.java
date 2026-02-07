@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.Reward;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -37,5 +38,7 @@ public interface BonusGameOperations {
     Mono<GameCompleteResult> bonusGameEnd(BonusGameEnd bonusGameEnd);
 
     Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId);
+
+    Mono<List<Reward>> calculateAvailablePuzzleReward(long userId, int limit);
 
 }

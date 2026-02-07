@@ -27,6 +27,7 @@ message GameTypeResponseGrpc {
   NullableInteger price = 16;
   NullableString gameText = 17;
   NullableString gameReplayText = 18;
+  RewardGrpc puzzleReward = 19;
 }
 
 message AvailableBonusGamesResponse {
@@ -263,6 +264,14 @@ message BonusGameTransferStatusGrpc {
   NullableString error = 2;
 }
 
+message CalculateAvailablePuzzleRewardRequest {
+  int64 userId = 1;
+  int32 limit = 2;
+}
+
+message CalculateAvailablePuzzleRewardResponse {
+  repeated RewardGrpc puzzleReward = 1;
+}
 
 service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
@@ -275,4 +284,5 @@ service GrpcBonusGameService {
   rpc complete(BonusGameCompleteRequest) returns(GameCompleteResultGrpc);
   rpc getUserCollection(GetUserCollectionRequest) returns(GetUserCollectionResponse);
   rpc transferStatus(BonusGamePlayRequest) returns(BonusGameTransferStatusGrpc);
+  rpc calculateAvailablePuzzleReward(CalculateAvailablePuzzleRewardRequest) returns (CalculateAvailablePuzzleRewardResponse);
 }
