@@ -70,7 +70,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     @Override
     public Mono<BonusGameConfigOrLastSessionResponse> getBonusGameConfig(GetBonusGameConfigRequest request) {
         return reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(request.getGameType(), request.getUserId().hasValue() ?
-                request.getUserId().getValue() : null)
+                request.getUserId().getValue() : 0L)
                 .map(GrpcMapper::toBonusGameConfigOrUserSessionResponse)
                 .switchIfEmpty(Mono.just(BonusGameConfigOrLastSessionResponse.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "getBonusGameConfig")))
