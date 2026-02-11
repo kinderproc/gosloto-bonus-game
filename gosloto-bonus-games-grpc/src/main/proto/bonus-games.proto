@@ -273,6 +273,24 @@ message CalculateAvailablePuzzleRewardResponse {
   repeated RewardGrpc puzzleReward = 1;
 }
 
+message PaymentRulesResponse {
+  repeated PaymentRuleGrpc rules = 1;
+}
+
+message SavePaymentRulesRequest {
+  string mnemonic = 1;
+  repeated PaymentRuleGrpc rules = 2;
+}
+
+message PaymentRuleGrpc {
+  int32 mode = 1;
+  NullableString paymentId = 2;
+  string paymentKind = 3;
+  string paymentValue = 4;
+  repeated int64 winRewardRuleIds = 5;
+  repeated int64 loseRewardRuleIds = 6;
+}
+
 service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGames(google.protobuf.Empty) returns (stream google.protobuf.StringValue);
@@ -285,4 +303,6 @@ service GrpcBonusGameService {
   rpc getUserCollection(GetUserCollectionRequest) returns(GetUserCollectionResponse);
   rpc transferStatus(BonusGamePlayRequest) returns(BonusGameTransferStatusGrpc);
   rpc calculateAvailablePuzzleReward(CalculateAvailablePuzzleRewardRequest) returns (CalculateAvailablePuzzleRewardResponse);
+  rpc getPaymentRules(google.protobuf.StringValue) returns (PaymentRulesResponse);
+  rpc savePaymentRules(SavePaymentRulesRequest) returns (google.protobuf.Empty);
 }

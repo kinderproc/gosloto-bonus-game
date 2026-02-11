@@ -46,6 +46,8 @@ import org.orglot.gosloto.bonus.games.grpc.NullableBonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.NullableLastSession;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PaymentRuleGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PaymentRulesResponse;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
@@ -61,6 +63,7 @@ import org.orglot.gosloto.bonus.games.grpc.model.NullableRewardsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardGrpc;
 import org.orglot.gosloto.bonus.games.grpc.model.RewardsGrpc;
+import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.Rarity;
 import org.orglot.gosloto.bonus.games.model.UserPuzzleWithCollectedCount;
 import org.orglot.gosloto.reward.grpc.ApplyRewardUserDataGrpc;
@@ -613,6 +616,50 @@ public class GrpcMapper {
                 )
                 .collect(Collectors.toList())
             )
+            .build();
+    }
+
+    public static PaymentRulesResponse toPaymentRulesResponse(List<PaymentRuleEntity> entities) {
+        return PaymentRulesResponse.newBuilder()
+            .addAllRules(toPaymentRuleGrpcList(entities))
+            .build();
+    }
+
+    public static List<PaymentRuleGrpc> toPaymentRuleGrpcList(List<PaymentRuleEntity> entities) {
+        if (CollectionUtils.isEmpty(entities)) {
+            return Collections.emptyList();
+        }
+        return entities.stream()
+            .map(GrpcMapper::toPaymentRuleGrpc)
+            .collect(Collectors.toList());
+    }
+
+    public static PaymentRuleGrpc toPaymentRuleGrpc(PaymentRuleEntity entity) {
+        if (Objects.isNull(entity)) {
+            return PaymentRuleGrpc.getDefaultInstance();
+        }
+        var builder = PaymentRuleGrpc.newBuilder()
+            .setMode(entity.getMode())
+            .setPaymentKind(entity.getPaymentKind())
+            .setPaymentValue(entity.getPaymentValue())
+            .addAllWinRewardRuleIds(entity.getWinRewardRuleIds())
+            .addAllLoseRewardRuleIds(entity.getLoseRewardRuleIds());
+        if (StringUtils.isBlank(entity.getPaymentId())) {
+            builder.setPaymentId(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
+        } else {
+            builder.setPaymentId(NullableString.newBuilder().setValue(entity.getPaymentId()).build());
+        }
+        return builder.build();
+    }
+
+    public static PaymentRuleEntity toPaymentRuleEntity(PaymentRuleGrpc grpc) {
+        return PaymentRuleEntity.builder()
+            .mode(grpc.getMode())
+            .paymentId(grpc.getPaymentId().hasValue() ? grpc.getPaymentId().getValue() : null)
+            .paymentKind(grpc.getPaymentKind())
+            .paymentValue(grpc.getPaymentValue())
+            .winRewardRuleIds(grpc.getWinRewardRuleIdsList())
+            .loseRewardRuleIds(grpc.getLoseRewardRuleIdsList())
             .build();
     }
 }
