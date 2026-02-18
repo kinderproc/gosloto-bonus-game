@@ -13,6 +13,10 @@ import java.util.List;
 @AllArgsConstructor
 public class PaymentRuleEntity {
   /**
+   * Мнемоника игры
+   */
+  private String mnemonic;
+  /**
    * Идентификатор списания
    */
   private String paymentId;

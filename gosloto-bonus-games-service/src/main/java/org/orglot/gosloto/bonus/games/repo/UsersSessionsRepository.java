@@ -36,4 +36,7 @@ public interface UsersSessionsRepository {
 
     Mono<Boolean> updateBet(UUID uuid, String bet);
 
+    Mono<UserSession> findByUserIdAndGameTypeAndPayment(long userId, String gameType, String paymentKind,
+                                                        String paymentId, List<String> sessionStates);
+
 }
