@@ -3,61 +3,83 @@ package org.orglot.gosloto.bonus.games.service.game.buy;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
+import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
+import org.gosloto.bonus.accrual.model.request.TransactionalCreditRequestDto;
+import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
-import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
 import org.orglot.gosloto.bonus.games.model.Mode;
+import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
-import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.bonus.games.service.strategy.mapper.BonusGameBuyExecuteDataMapper;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyDto;
+import org.orglot.gosloto.bonus.games.service.strategy.model.BonusGameBuyExecuteData;
 import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import javax.validation.constraints.NotNull;
 
 @Slf4j
 @Service
 public class DefaultBuyService {
 
+  private static final String TRANSACTION_PATH = "bonus-games";
+  private static final String REASON = "ZQUEST";
+  private static final String PRODUCT_CODE = "29300";
+  private static final String TERMINAL = "1035";
+  private static final String ACTION_TYPE = "PAY";
+  private static final String PRICE_KEY = "price";
+  private static final String MOBILE_KEY = "mobile";
+  private static final String REASON_KEY = "reason";
+  private static final String PRODUCT_CODE_KEY = "productCode";
+  private static final String DESCRIPTION_KEY = "description";
+  private static final String TERMINAL_KEY = "terminal";
+  private static final String ACTION_TYPE_KEY = "action";
+  private static final String GAME_TYPE_KEY = "game_type";
+  private static final String MNEMONIC_KEY = "game_mnemonic";
+  private static final String PAYMENT_KIND_KEY = "payment_kind";
+  private static final String PAYMENT_ID_KEY = "payment_id";
+
   protected final BonusGameSettingsService bonusGameSettingsService;
   protected final UserSessionService userSessionService;
   private final LogRepository logRepository;
-  private final PurchaseService purchaseService;
   private final RewardService rewardService;
   private final PrizeService prizeService;
   private final Map<BonusGameType, BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyMap;
   private final UserPuzzleCollectionService puzzleCollectionService;
+  private final GrpcGoslotoAccrualClient grpcGoslotoAccrualClient;
+  private final PaymentRulesService paymentRulesService;
 
   public DefaultBuyService(UserSessionService userSessionService,
                            LogRepository logRepository,
-                           PurchaseService purchaseService,
                            RewardService rewardService,
                            PrizeService prizeService,
                            BonusGameSettingsService bonusGameSettingsService,
                            List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
-                           UserPuzzleCollectionService puzzleCollectionService) {
+                           UserPuzzleCollectionService puzzleCollectionService,
+                           GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
+                           PaymentRulesService paymentRulesService) {
     this.userSessionService = userSessionService;
     this.logRepository = logRepository;
-    this.purchaseService = purchaseService;
     this.rewardService = rewardService;
     this.prizeService = prizeService;
     this.bonusGameSettingsService = bonusGameSettingsService;
@@ -65,6 +87,8 @@ public class DefaultBuyService {
         .stream()
         .collect(Collectors.toMap(BonusGameBuyExecuteStrategy::getGameType, Function.identity()));
     this.puzzleCollectionService = puzzleCollectionService;
+    this.grpcGoslotoAccrualClient = grpcGoslotoAccrualClient;
+    this.paymentRulesService = paymentRulesService;
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double calculatedPrice, boolean needConsume) {
@@ -73,119 +97,162 @@ public class DefaultBuyService {
           if (StringUtils.isNotBlank(validate)) {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
-          return userSessionService.findByUserIdAndGameTypeAndSessionState(
-                  gameBuy.getUserId(),
-                  BonusGameType.valueOf(gameBuy.getGameType()),
-                  List.of(SessionState.START, SessionState.IN_PROGRESS))
-              .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
-              .switchIfEmpty(Mono.defer(() -> {
-                if (needConsume) {
-                  return consumePointsAndCreateNewSession(gameBuy, calculatedPrice, UUID.randomUUID());
+          return paymentRulesService.getRulesByMnemonic(gameBuy.getGameType())
+              .filter(rule -> Objects.equals(rule.getMode(), gameBuy.getMode()))
+              .next()
+              .flatMap(rule -> {
+                if ("CURRENCY".equals(rule.getPaymentKind()) && StringUtils.isBlank(rule.getPaymentId())) {
+                  return Mono.just(BonusGameBuyStatus.error("payment_id is required for CURRENCY games"));
                 }
-                int price = (int) Math.round(calculatedPrice);
-                return createNewSession(null, gameBuy, price, UUID.randomUUID());
-              }))
-              .doOnError(error -> log.error("Error when buyGame: {}", error.getMessage()));
+                return userSessionService.findByUserIdAndGameTypeAndPayment(
+                        gameBuy.getUserId(),
+                        gameBuy.getGameType(),
+                        rule.getPaymentKind(),
+                        rule.getPaymentId(),
+                        List.of(SessionState.START, SessionState.IN_PROGRESS))
+                    .map(oldSession -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid()))
+                    .switchIfEmpty(Mono.defer(() -> {
+                      if (needConsume) {
+                        return executeAccrualTransactionAndCreateSession(gameBuy, rule, calculatedPrice);
+                      }
+                      return handleSessionCreation(gameBuy, rule, calculatedPrice.intValue(), UUID.randomUUID());
+                    }));
+              })
+              .switchIfEmpty(Mono.just(BonusGameBuyStatus.error("Payment rule not found for this mode")));
         })
         .flatMap(response ->
             puzzleCollectionService.givePuzzleItemToUser(gameBuy.getPuzzleItemId(), gameBuy.getUserId())
-                .onErrorResume(error -> Mono.defer(() -> {
+                .onErrorResume(error -> {
                   log.error("Error when givePuzzleItemToUser: {} {}", error.getMessage(), gameBuy);
                   return Mono.just(Boolean.TRUE);
-                }))
+                })
                 .then(Mono.just(response))
-        )
-        .doOnRequest(request -> log.debug("buyGame {}", gameBuy));
+        );
   }
 
-  protected Mono<BonusGameBuyStatus> consumePointsAndCreateNewSession(BonusGameBuy gameBuy,
-                                                                    @NotNull Double price,
-                                                                    UUID newUUID) {
-
-    return consumePoints(gameBuy, Math.round(price * 100), newUUID.toString())
-        .flatMap(resp -> {
-            if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
-                    resp.getConsumedPoints() == null) {
-                var msg = resp.getMessage();
-                return Mono.just(new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg));
-            }
-            return createNewSession(resp, gameBuy, (int) Math.round(price), newUUID);
+  protected Mono<BonusGameBuyStatus> executeAccrualTransactionAndCreateSession(BonusGameBuy buy,
+                                                                               PaymentRuleEntity rule,
+                                                                               Double price) {
+    UUID sessionUuid = UUID.randomUUID();
+    long finalPrice = Math.round(price);
+    long creditValue = "BONUS".equals(rule.getPaymentKind()) ? finalPrice * 100 : finalPrice;
+    Map<String, String> details = new HashMap<>();
+    details.put(MOBILE_KEY, buy.getMobile());
+    details.put(REASON_KEY, REASON);
+    details.put(DESCRIPTION_KEY, "Purchase " + buy.getGameType());
+    details.put(PRODUCT_CODE_KEY, PRODUCT_CODE);
+    details.put(TERMINAL_KEY, TERMINAL);
+    details.put(ACTION_TYPE_KEY, ACTION_TYPE);
+    details.put(PRICE_KEY, String.valueOf(finalPrice));
+    details.put(GAME_TYPE_KEY, buy.getGameType());
+    details.put(MNEMONIC_KEY, buy.getGameType());
+    details.put(PAYMENT_KIND_KEY, rule.getPaymentKind());
+    details.put(PAYMENT_ID_KEY, rule.getPaymentId() != null ? rule.getPaymentId() : "BONUS_WALLET");
+    var creditRequest = TransactionalCreditRequestDto.builder()
+        .transactionId(sessionUuid.toString())
+        .transactionPath(TRANSACTION_PATH)
+        .transactionDetails(details)
+        .userId(buy.getUserId())
+        .createIfNotExists(true)
+        .rawCredit(TransactionalCreditRequestDto.CreditDto.builder()
+            .creditValueType(rule.getPaymentKind())
+            .creditCurrencyId(rule.getPaymentId())
+            .value(creditValue)
+            .build())
+        .build();
+    log.debug("Sending credit request to accrual: {}", creditRequest);
+    return grpcGoslotoAccrualClient.transactionalOperations().credit(creditRequest)
+        .flatMap(rewardResponse -> {
+          if (rewardResponse.getError() != null) {
+            log.error("Accrual credit failed: {}", rewardResponse.getError().getMessage());
+            return Mono.just(new BonusGameBuyStatus(rewardResponse.getError().getMessage()));
+          }
+          return handleSessionCreation(buy, rule, (int) finalPrice, sessionUuid);
         })
-        .defaultIfEmpty(BonusGameBuyStatus.error(null))
-        .doOnError(error -> log.error("Error when consumePointsAndCreateNewSession: {}", error.getMessage()));
+        .onErrorResume(e -> {
+          log.error("gRPC call to accrual/credit failed: {}", e.getMessage());
+          return Mono.just(BonusGameBuyStatus.error("Financial transaction failed"));
+        });
   }
 
-  protected Mono<ConsumePointsResponse> consumePoints(BonusGameBuy gameBuy, Long price, String newUUID) {
-    return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID);
+  protected Mono<BonusGameBuyStatus> handleSessionCreation(BonusGameBuy buy, PaymentRuleEntity rule,
+                                                           Integer price, UUID sessionUuid) {
+    var bonusGameType = BonusGameType.valueOf(buy.getGameType());
+    var randomIds = prizeService.getRandomIds(bonusGameType, buy.getMode(), buy.getPrice(), true);
+    var platformOs = resolvePlatformOs(buy.getDevicePlatform());
+    BonusGameBuyDto buyDto = new BonusGameBuyDto()
+        .setUserId(buy.getUserId())
+        .setGameType(buy.getGameType())
+        .setMode(buy.getMode())
+        .setModePrice(buy.getPrice());
+    BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId())
+        .setBonusGameBuy(buyDto)
+        .setNewUUID(sessionUuid)
+        .setSapTransactionId(sessionUuid.toString())
+        .setPlatform(platformOs.getLeft())
+        .setOs(platformOs.getRight())
+        .setRewardsIds(randomIds)
+        .setPrice(price)
+        .setMultiplier(buy.getGameData() != null ? buy.getGameData().getMultiplier() : 1.0)
+        .setCoupons(buy.getGameData() != null ?
+            BonusGameBuyExecuteDataMapper.MAPPER.toBonusGameBuyCouponDtoList(buy.getGameData().getCoupons()) : List.of());
+    return bonusGameTypeBonusGameBuyExecuteStrategyMap.getOrDefault(
+            bonusGameType,
+            data -> {
+              var bet = BetDataService.toJsonBetData(buy.getMode(), price,
+                  bonusGameSettingsService.getPriceIndex(bonusGameType, price));
+              return rewardService.getRandomRewardsByRandomIds(randomIds)
+                  .collectList()
+                  .defaultIfEmpty(List.of())
+                  .flatMap(rewards -> userSessionService
+                      .createUserSession(
+                          sessionUuid,
+                          buy.getGameType(),
+                          rule.getPaymentKind(),
+                          rule.getPaymentId(),
+                          buy.getUserId(),
+                          bet,
+                          sessionUuid.toString(),
+                          rewards.stream().map(Reward::getValue).toList(),
+                          platformOs.getLeft(),
+                          platformOs.getRight()
+                      )
+                      .doOnNext(uuid -> logRepository.log(new NewBonusGameSessionMessage(
+                          buy.getGameType(),
+                          price,
+                          rewards.stream().map(Reward::getValue).mapToInt(Integer::intValue).sum(),
+                          NewBonusGameSessionMessage.SessionState.CREATE)))
+                  );
+            }
+        )
+        .execute(executeData)
+        .map(uuid -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid))
+        .defaultIfEmpty(BonusGameBuyStatus.error("Error during session initialization"));
   }
 
-  protected Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
-                                                    BonusGameBuy gameBuy,
-                                                    Integer price,
-                                                    UUID newUUID) {
-    var randomIds = prizeService.getRandomIds(
-        BonusGameType.valueOf(gameBuy.getGameType()),
-        gameBuy.getMode(),
-        gameBuy.getPrice(),
-        true
-    );
-    var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
-    var platformOs = resolvePlatformOs(gameBuy.getDevicePlatform());
-    var platform = platformOs.getLeft();
-    var os = platformOs.getRight();
-    if (Objects.isNull(consumePointsResponse) ||
-        Objects.isNull(consumePointsResponse.getCode()) && Objects.isNull(consumePointsResponse.getMessage())) {
-      var bonusGameType = BonusGameType.valueOf(gameBuy.getGameType());
-      var bonusGameBuyExecuteData = Optional.ofNullable(gameBuy.getGameData())
-          .map(gameData -> BonusGameBuyExecuteDataMapper.MAPPER.toBonusGameBuyExecuteData(
-              gameBuy,
-              gameData,
-              newUUID,
-              sapTransactionId,
-              platform,
-              os,
-              randomIds,
-              price
-            )
-          ).orElse(null);
-      return bonusGameTypeBonusGameBuyExecuteStrategyMap.getOrDefault(
-              bonusGameType,
-              data -> {
-                //TODO вынести в общую схему логики BetData
-                var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
-                    bonusGameSettingsService.getPriceIndex(bonusGameType, price));
-                return rewardService.getRandomRewardsByRandomIds(randomIds)
-                    .collectList()
-                    .defaultIfEmpty(List.of())
-                    .flatMap(rewards -> userSessionService
-                        .createUserSession(
-                            newUUID,
-                            gameBuy.getGameType(),
-                            gameBuy.getUserId(),
-                            bet,
-                            sapTransactionId,
-                            rewards.stream().map(Reward::getValue).toList(),
-                            platform,
-                            os
-                        )
-                        .doOnNext(uuid -> logRepository
-                            .log(
-                                new NewBonusGameSessionMessage(
-                                    gameBuy.getGameType(),
-                                    price,
-                                    rewards.stream().map(Reward::getValue).mapToInt(Integer::intValue).sum(),
-                                    NewBonusGameSessionMessage.SessionState.CREATE)
-                            )
-                        )
-                    );
-              }
-          )
-          .execute(bonusGameBuyExecuteData)
-          .map(uuid -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid))
-          .defaultIfEmpty(BonusGameBuyStatus/**/.error("Error when create user session"));
-    } else {
-      return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
-    }
+  protected Mono<RewardResponseDto> executeOnlyCredit(UUID sessionUuid, String paymentKind, String paymentId,
+                                                      Double price, String mobile, Long userId, String gameType) {
+    long finalPrice = Math.round(price);
+    long creditValue = "BONUS".equals(paymentKind) ? finalPrice * 100 : finalPrice;
+    Map<String, String> details = new HashMap<>();
+    details.put("mobile", mobile);
+    details.put("price", String.valueOf(finalPrice));
+    details.put("game_type", gameType);
+    details.put("payment_kind", paymentKind);
+    details.put("payment_id", paymentId != null ? paymentId : "BONUS_WALLET");
+    var creditRequest = TransactionalCreditRequestDto.builder()
+        .transactionId(sessionUuid.toString())
+        .transactionPath(TRANSACTION_PATH)
+        .transactionDetails(details)
+        .userId(userId)
+        .createIfNotExists(true)
+        .rawCredit(TransactionalCreditRequestDto.CreditDto.builder()
+            .creditValueType(paymentKind)
+            .creditCurrencyId(paymentId)
+            .value(creditValue)
+            .build())
+        .build();
+    return grpcGoslotoAccrualClient.transactionalOperations().credit(creditRequest);
   }
 
   protected String validateGameBuy(BonusGameBuy gameBuy) {

@@ -2,21 +2,40 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
+import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
+import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public abstract class AbstractBonusGameProcessHandler implements BonusGameProcessHandler {
 
+  private static final String REASON = "ZQUEST";
+  private static final String PRODUCT_CODE = "29300";
+  private static final String TERMINAL = "1035";
+  private static final String ACTION_TYPE = "PAY";
+
   protected final UserSessionService userSessionService;
   protected final DefaultBuyService defaultBuyService;
+  protected final GrpcGoslotoAccrualClient accrualClient;
+  protected final PaymentRulesService paymentRulesService;
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -45,5 +64,70 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
             return status;
           });
     };
+  }
+
+  protected Mono<RewardResponseDto> executeDebit(UserSession session, int prizeSum, Boolean isWin, String mobile) {
+    return paymentRulesService.getRulesByMnemonic(session.getGameType())
+        .filter(r -> {
+          try {
+            var bet = BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF);
+            Integer mode = BetDataService.getIntFromJsonString(bet.get("mode"));
+            return Objects.equals(r.getMode(), mode);
+          } catch (Exception e) {
+            return false;
+          }
+        })
+        .next()
+        .flatMap(rule -> {
+          long debitValue = "BONUS".equals(session.getPaymentKind()) ? prizeSum * 100L : prizeSum;
+          List<Integer> ruleIds = null;
+          if (isWin != null) {
+            List<Long> ids = isWin ? rule.getWinRewardRuleIds() : rule.getLoseRewardRuleIds();
+            if (!CollectionUtils.isEmpty(ids)) {
+              ruleIds = ids.stream().map(Long::intValue).collect(Collectors.toList());
+            }
+          }
+          TransactionalDebitRequestDto.DebitDto debitDto = null;
+          if (debitValue > 0) {
+            debitDto = TransactionalDebitRequestDto.DebitDto.builder()
+                .type(session.getPaymentKind())
+                .currencyId(session.getPaymentId())
+                .value(debitValue)
+                .build();
+          }
+          if (debitDto == null && CollectionUtils.isEmpty(ruleIds)) {
+            return Mono.just(new RewardResponseDto());
+          }
+          Map<String, String> details = new HashMap<>();
+          details.put("mobile", mobile != null ? mobile : "");
+          details.put("reason", REASON);
+          details.put("description", "Win " + session.getGameType());
+          details.put("productCode", PRODUCT_CODE);
+          details.put("terminal", TERMINAL);
+          details.put("action", ACTION_TYPE);
+          details.put("price", String.valueOf(prizeSum));
+          details.put("game_type", session.getGameType());
+          details.put("game_mnemonic", session.getGameType());
+          details.put("payment_kind", session.getPaymentKind());
+          details.put("payment_id", session.getPaymentId() != null ? session.getPaymentId() : "BONUS_WALLET");
+
+          var request = TransactionalDebitRequestDto.builder()
+              .transactionId(session.getUuid().toString())
+              .transactionPath("bonus-games")
+              .transactionDetails(details)
+              .userId(session.getUserId())
+              .createIfNotExists(true)
+              .debit(debitDto)
+              .rewardRuleIds(ruleIds)
+              .build();
+          return accrualClient.transactionalOperations().debit(request)
+              .flatMap(resp -> {
+                if (resp.getError() != null) {
+                  return Mono.error(new RuntimeException("Debit failed: " + resp.getError().getMessage()));
+                }
+                return Mono.just(resp);
+              });
+        })
+        .switchIfEmpty(Mono.just(new RewardResponseDto()));
   }
 }
