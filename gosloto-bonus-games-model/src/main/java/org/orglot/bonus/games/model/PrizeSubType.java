@@ -706,4 +706,5 @@ public enum PrizeSubType {
   BALL_4_5(PrizeType.BALL);
 
   private final PrizeType type;
+
 }
