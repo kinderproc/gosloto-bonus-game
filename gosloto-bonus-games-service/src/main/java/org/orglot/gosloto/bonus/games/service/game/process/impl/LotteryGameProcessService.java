@@ -97,9 +97,8 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                   .mapToInt(Integer::intValue)
                   .sum();
               if (prizeSum > 0) {
-                return Mono.fromCallable(() ->
-                        purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                            session.getUuid(), null, null, session.getGameType()))
+                return purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                            session.getUuid(), null, null, session.getGameType())
                     .filter(refillSuccess -> refillSuccess)
                     .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
                     .doOnNext(endUserSession ->
