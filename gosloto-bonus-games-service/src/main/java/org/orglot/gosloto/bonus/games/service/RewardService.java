@@ -236,8 +236,8 @@ public class RewardService {
   private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
                                         String refillReason, String refillBonusDescription,
                                         Integer bonusLifeTimeMonths, Integer bonusLifeTimeDays) {
-    return Mono.fromCallable(() -> purchaseService.refillBonus(reward.getValue(), refillReason,
-            mobile, sessionUUID, bonusLifeTimeMonths, bonusLifeTimeDays, refillBonusDescription))
+    return purchaseService.refillBonus(reward.getValue(), refillReason,
+            mobile, sessionUUID, bonusLifeTimeMonths, bonusLifeTimeDays, refillBonusDescription)
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
         .switchIfEmpty(Mono.defer(() -> {

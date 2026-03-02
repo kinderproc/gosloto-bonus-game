@@ -14,6 +14,7 @@ import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.Co
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -61,7 +62,7 @@ public class PurchaseService {
         );
   }
 
-  public boolean refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
+  public Mono<Boolean> refillBonus(Integer prize, String refillReason, String mobile, UUID uuid, Integer lifeTimeMonths,
                              Integer lifeTimeDays, String refillDescription) {
     boolean result;
     var request = BonusRefillRequest.builder()
@@ -74,13 +75,13 @@ public class PurchaseService {
         .lifetimeDays(Objects.isNull(lifeTimeDays) ? 0 : lifeTimeDays)
         .build();
     try {
-      result = bonusServiceClient.bonusRefillOperations().refill(request);
+      return Mono.fromCallable(() -> bonusServiceClient.bonusRefillOperations().refill(request))
+              .subscribeOn(Schedulers.boundedElastic());
     } catch (Exception ex) {
       var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);
       log.error("Error while refill points {}, request {}", message, request, ex);
-      return false;
+      return Mono.just(false);
     }
-    return result;
   }
 
   private Integer determineMonth(Integer month, Integer days) {
