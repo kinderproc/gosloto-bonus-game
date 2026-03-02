@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 
 import java.util.List;
 import java.util.Map;
@@ -76,7 +77,16 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
     goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
-    return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), true);
+    var price = calculatePrice(gameBuy);
+    return defaultBuyService.buyGame(gameBuy, price, true)
+      .elapsed()
+      .doOnNext(t -> {
+        long ms = t.getT1();
+        if (ms > 3000) {
+          log.warn("Slow: {}({}, {}, {}) took {} ms", "LotteryGameProcessService.buyGame", gameBuy, price, true, ms);
+        }
+      })
+      .map(Tuple2::getT2);
   }
 
   @Override

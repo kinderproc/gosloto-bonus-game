@@ -12,6 +12,7 @@ import org.orglot.gosloto.bonus.games.service.kafka.PuzzleUpdateSenderService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.cache.UserPuzzleItemCacheService;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -36,10 +37,36 @@ public class UserPuzzleItemService {
 
   public Mono<Integer> saveUserPuzzleItem(long userId, long puzzleId, long puzzleItemId) {
     return usersPuzzleItemRepository.save(puzzleItemId, puzzleId, userId)
+        .elapsed()
+        .doOnNext(t -> {
+            long ms = t.getT1();
+            if (ms > 3000) {
+                log.warn("Slow: {}({}, {}, {}) took {} ms", "usersPuzzleItemRepository.save", puzzleItemId, puzzleId, userId, ms);
+            }
+        })
+        .map(Tuple2::getT2)
         .flatMap(result ->
             userPuzzleItemCacheService.addPuzzleItemToCache(userId, puzzleId, puzzleItemId)
+                .elapsed()
+                .doOnNext(t -> {
+                    long ms = t.getT1();
+                    if (ms > 3000) {
+                        log.warn("Slow: {}({}, {}, {}) took {} ms", "userPuzzleItemCacheService.addPuzzleItemToCache",
+                            userId, puzzleId, puzzleItemId, ms);
+                    }
+                })
+                .map(Tuple2::getT2)
                 .flatMap(cacheUpdated ->
                     puzzleUpdateSenderService.sendUpdate(userId, List.of(puzzleItemId), "ADDED")
+                        .elapsed()
+                        .doOnNext(t -> {
+                            long ms = t.getT1();
+                            if (ms > 3000) {
+                                log.warn("Slow: {}({}, {}, {}) took {} ms", "puzzleUpdateSenderService.sendUpdate",
+                                    userId, List.of(puzzleItemId), "ADDED", ms);
+                            }
+                        })
+                        .map(Tuple2::getT2)
                         .onErrorResume(e -> {
                           log.error("Failed to send Kafka event for ADDED puzzle item", e);
                           return Mono.empty();
@@ -51,6 +78,14 @@ public class UserPuzzleItemService {
                     return Mono.just(result);
                   } else {
                     return loadAllUserPuzzleItemsFromDbAndCache(userId)
+                        .elapsed()
+                        .doOnNext(t -> {
+                            long ms = t.getT1();
+                            if (ms > 3000) {
+                                log.warn("Slow: {}({}) took {} ms", "loadAllUserPuzzleItemsFromDbAndCache", userId, ms);
+                            }
+                        })
+                        .map(Tuple2::getT2)
                         .thenReturn(result);
                   }
                 })

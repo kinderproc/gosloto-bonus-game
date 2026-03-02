@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.orglot.bonus.games.model.validate.group.LotteryValid;
 
 import javax.validation.Valid;
@@ -16,6 +17,7 @@ import javax.validation.constraints.NotNull;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString
 public class BonusGameBuy {
     /**
      * Идентификатор пользователя

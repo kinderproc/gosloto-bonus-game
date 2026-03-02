@@ -20,6 +20,7 @@ import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 
 import java.util.List;
 import java.util.Objects;
@@ -56,7 +57,16 @@ public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice().doubleValue(), false);
+    var price = gameBuy.getPrice().doubleValue();
+    return defaultBuyService.buyGame(gameBuy, price, false)
+        .elapsed()
+        .doOnNext(t -> {
+            long ms = t.getT1();
+            if (ms > 3000) {
+                log.warn("Slow: {}({}, {}, {}) took {} ms", "PrizeGameProcessService.buyGame", gameBuy, price, true, ms);
+            }
+        })
+        .map(Tuple2::getT2);
   }
 
   @Override

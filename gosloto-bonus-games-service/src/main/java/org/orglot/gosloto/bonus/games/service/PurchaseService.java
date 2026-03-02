@@ -15,6 +15,7 @@ import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import reactor.util.function.Tuple2;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -76,6 +77,14 @@ public class PurchaseService {
         .build();
     try {
       return Mono.fromCallable(() -> bonusServiceClient.bonusRefillOperations().refill(request))
+              .elapsed()
+              .doOnNext(t -> {
+                long ms = t.getT1();
+                if (ms > 3000) {
+                  log.warn("Slow: {}({}) took {} ms", "bonusServiceClient.bonusRefillOperations().refill", request, ms);
+                }
+              })
+              .map(Tuple2::getT2)
               .subscribeOn(Schedulers.boundedElastic());
     } catch (Exception ex) {
       var message = Optional.ofNullable(ex.getMessage()).filter(t -> !t.contains(EXCLUDE)).orElse(null);

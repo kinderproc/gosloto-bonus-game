@@ -23,6 +23,7 @@ import org.orglot.gosloto.components.log.LogRepository;
 import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -75,7 +76,15 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
     if (gameBuy.getConsumableUUID() != null && gameBuy.getSessionUUID() == null) {
       return Mono.just(BonusGameBuyStatus.error("Session UUID required to buy consumable"));
     }
-    return super.buyGame(gameBuy);
+    return super.buyGame(gameBuy)
+      .elapsed()
+      .doOnNext(t -> {
+        long ms = t.getT1();
+        if (ms > 3000) {
+          log.warn("Slow: {}({}) took {} ms", "SessionGameProcessService.buyGame", gameBuy, ms);
+        }
+      })
+      .map(Tuple2::getT2);
   }
 
   /**

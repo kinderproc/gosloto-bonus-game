@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.util.function.Tuple2;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -48,6 +49,14 @@ public class UserPuzzleCollectionService {
 
   public Mono<Boolean> givePuzzleItemToUserWithPuzzleId(Long puzzleItemId, Long puzzleId, Long userId) {
     return userPuzzleItemService.saveUserPuzzleItem(userId, puzzleId, puzzleItemId)
+        .elapsed()
+        .doOnNext(t -> {
+            long ms = t.getT1();
+            if (ms > 3000) {
+                log.warn("Slow: {}({}, {}, {}) took {} ms", "givePuzzleItemToUserWithPuzzleId", puzzleItemId, puzzleId, userId, ms);
+            }
+        })
+        .map(Tuple2::getT2)
         .flatMap(result -> checkCollectedByUserIdAndUpdateCollectedIfNeeded(userId, puzzleId));
   }
 
