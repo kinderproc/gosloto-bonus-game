@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>STLT-35906-SNAPSHOT</version>
+  <version>STLT-37000-SNAPSHOT</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
