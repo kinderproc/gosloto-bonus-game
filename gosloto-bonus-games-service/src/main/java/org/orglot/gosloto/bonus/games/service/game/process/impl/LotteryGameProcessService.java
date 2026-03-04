@@ -118,7 +118,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
     if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE") || Objects.equals(gameBuy.getGameType(), "GUESSBARREL") ||
-        Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
+        Objects.equals(gameBuy.getGameType(), "GUESSBARREL_SOFT") || Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
       return baseCouponPrice;
     }
     return coupons
