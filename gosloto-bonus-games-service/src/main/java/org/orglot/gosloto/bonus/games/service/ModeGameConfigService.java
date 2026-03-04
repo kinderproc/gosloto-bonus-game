@@ -30,14 +30,26 @@ public class ModeGameConfigService {
    * @param game - тип игры
    * @return ModeTypeGameConfig
    */
-  public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game, Long userId) {
+  public Mono<ModeTypeGameConfig> getGameConfig(BonusGameType game, Long userId, Boolean includeRewards) {
     return Mono.just(bonusGameSettingsService.getModes(game))
         .flatMapMany(Flux::fromIterable)
         .filter(Mode::isVisible)
-        .flatMapSequential(mode -> Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardRandomId()) ?
-            buildGameModeResponse(mode, game) :
-            buildGameModeResponseWithRandomPuzzleItems(mode, game, userId)
-        )
+        .flatMapSequential(mode -> {
+          var baseRewards = Objects.isNull(userId) || Objects.isNull(mode.getPuzzleRewardRandomId()) ?
+              buildGameModeResponse(mode, game) :
+              buildGameModeResponseWithRandomPuzzleItems(mode, game, userId);
+          if (!Boolean.TRUE.equals(includeRewards)) {
+            return baseRewards;
+          }
+          return baseRewards.flatMap(rewards ->
+              rewardService.getPossibleRewardsByRandomIds(mode.getRandomPrizeIds())
+                  .collectList()
+                  .map(list -> {
+                    rewards.setRewards(list);
+                    return rewards;
+                  })
+          );
+        })
         .collectList()
         .map(gameModeResponseList -> new ModeTypeGameConfig(gameModeResponseList, game.name()));
   }

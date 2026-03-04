@@ -13,6 +13,7 @@ import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillRe
 import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.exception.IllegalProfileElementException;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.prize.BonusGameRandom;
 import org.orglot.gosloto.bonus.games.model.prize.BonusGameRandoms;
 import org.orglot.gosloto.bonus.games.model.prize.Range;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
@@ -23,12 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -205,6 +209,26 @@ public class RewardService {
                   yield Flux.empty();
               }
             });
+  }
+
+  public Flux<Reward> getPossibleRewardsByRandomIds(List<Long> randomIds) {
+    if (randomIds == null) {
+      return Flux.empty();
+    }
+    Set<Long> allRandomIds = getAllRandomIdsFromConfig();
+    return Flux.fromIterable(randomIds)
+        .flatMap(id -> getPossibleRewardsByRandomId(id, allRandomIds));
+  }
+
+  private Set<Long> getAllRandomIdsFromConfig() {
+    var randoms = prizeCalculationProperties.getRandoms();
+    if (randoms == null || randoms.getRandoms() == null) {
+      return Collections.emptySet();
+    }
+    return randoms.getRandoms().stream()
+        .map(BonusGameRandom::getId)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
   }
 
   @Transactional(transactionManager = "connectionFactoryTransactionManager")
@@ -388,5 +412,55 @@ public class RewardService {
     }
 
     return reward;
+  }
+
+  private Flux<Reward> getPossibleRewardsByRandomId(Long randomId,
+                                                    Set<Long> allRandomIds) {
+    if (randomId == null) {
+      return Flux.empty();
+    }
+    return findRandomConfigById(randomId)
+        .flatMapMany(cfg -> Flux.fromIterable(cfg.getRanges()))
+        .flatMap(range -> {
+          Long prizeId = range.getPrizeId();
+          if (prizeId != null && allRandomIds.contains(prizeId)) {
+            return buildRewardWithSubRewards(range)
+                .flatMap(r ->
+                    getPossibleRewardsByRandomId(prizeId, allRandomIds)
+                        .collectList()
+                        .map(subReward -> {
+                          r.setPossibleRewards(subReward);
+                          return r;
+                        })
+                )
+                .flux();
+          }
+          return buildReward(range)
+              .map(this::enrichRewardData)
+              .map(r -> {
+                r.setPossibleRewards(Collections.emptyList());
+                return r;
+              })
+              .flux();
+        });
+  }
+
+  private Mono<BonusGameRandom> findRandomConfigById(Long id) {
+    return Mono.justOrEmpty(prizeCalculationProperties.getRandoms())
+        .map(BonusGameRandoms::getRandoms)
+        .flatMapMany(Flux::fromIterable)
+        .filter(cfg -> id.equals(cfg.getId()))
+        .next();
+  }
+
+  private Mono<Reward> buildRewardWithSubRewards(Range range) {
+    return buildReward(range)
+        .map(this::enrichRewardData)
+        .map(reward -> {
+          if (reward.getPossibleRewards() == null) {
+            reward.setPossibleRewards(new ArrayList<>());
+          }
+          return reward;
+        });
   }
 }
