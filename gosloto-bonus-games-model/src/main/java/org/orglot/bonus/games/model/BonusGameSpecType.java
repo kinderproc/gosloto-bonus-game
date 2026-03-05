@@ -32,5 +32,9 @@ public enum BonusGameSpecType {
     /**
      * Тип сессионная
      */
-    SESSION
+    SESSION,
+    /**
+     * Тип межтиражный
+     */
+    INTERVAL
 }
