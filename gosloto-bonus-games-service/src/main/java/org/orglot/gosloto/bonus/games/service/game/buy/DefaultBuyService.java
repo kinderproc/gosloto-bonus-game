@@ -203,7 +203,7 @@ public class DefaultBuyService {
 
         return strategy.execute(bonusGameBuyExecuteData)
                 .map(uuid -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid))
-                .defaultIfEmpty(BonusGameBuyStatus.error("Error when create user session"));
+                .defaultIfEmpty(BonusGameBuyStatus/**/.error("Error when create user session"));
     } else {
         return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
     }
