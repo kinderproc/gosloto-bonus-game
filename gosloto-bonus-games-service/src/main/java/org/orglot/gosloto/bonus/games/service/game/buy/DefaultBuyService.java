@@ -38,6 +38,8 @@ import javax.validation.constraints.NotNull;
 @Service
 public class DefaultBuyService {
 
+  private static final String INTERVAL_SUFFIX = "_INTERVAL";
+
   protected final BonusGameSettingsService bonusGameSettingsService;
   protected final UserSessionService userSessionService;
   private final LogRepository logRepository;
@@ -119,16 +121,21 @@ public class DefaultBuyService {
     return purchaseService.consumePoints(gameBuy.getMobile(), BonusGameType.valueOf(gameBuy.getGameType()), price, newUUID);
   }
 
-  protected Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
-                                                    BonusGameBuy gameBuy,
-                                                    Integer price,
-                                                    UUID newUUID) {
-    var randomIds = prizeService.getRandomIds(
-        BonusGameType.valueOf(gameBuy.getGameType()),
-        gameBuy.getMode(),
-        gameBuy.getPrice(),
-        true
-    );
+    protected Mono<BonusGameBuyStatus> createNewSession(ConsumePointsResponse consumePointsResponse,
+                                                        BonusGameBuy gameBuy,
+                                                        Integer price,
+                                                        UUID newUUID) {
+        boolean isInterval = gameBuy.getGameType() != null && gameBuy.getGameType().endsWith(INTERVAL_SUFFIX);
+        int actualMode = isInterval ? 1 : gameBuy.getMode();
+        if (isInterval) {
+            log.debug("Interval game detected, forcing mode to 1 (Easy). Original mode: {}", gameBuy.getMode());
+        }
+        var randomIds = prizeService.getRandomIds(
+                BonusGameType.valueOf(gameBuy.getGameType()),
+                actualMode,
+                gameBuy.getPrice(),
+                true
+        );
     var sapTransactionId = Objects.nonNull(consumePointsResponse) ? consumePointsResponse.getSapTransactionId() : null;
     var platformOs = resolvePlatformOs(gameBuy.getDevicePlatform());
     var platform = platformOs.getLeft();
@@ -148,43 +155,57 @@ public class DefaultBuyService {
               price
             )
           ).orElse(null);
-      return bonusGameTypeBonusGameBuyExecuteStrategyMap.getOrDefault(
-              bonusGameType,
-              data -> {
-                //TODO вынести в общую схему логики BetData
-                var bet = BetDataService.toJsonBetData(gameBuy.getMode(), price,
-                    bonusGameSettingsService.getPriceIndex(bonusGameType, price));
+        if (isInterval && bonusGameBuyExecuteData != null && bonusGameBuyExecuteData.getBonusGameBuy() != null) {
+            bonusGameBuyExecuteData.getBonusGameBuy().setMode(actualMode);
+        }
+        BonusGameBuyExecuteStrategy strategy = bonusGameTypeBonusGameBuyExecuteStrategyMap.get(bonusGameType);
+        if (strategy == null && isInterval) {
+            String baseName = bonusGameType.name().substring(0, bonusGameType.name().length() - INTERVAL_SUFFIX.length());
+            try {
+                BonusGameType baseType = BonusGameType.valueOf(baseName);
+                strategy = bonusGameTypeBonusGameBuyExecuteStrategyMap.get(baseType);
+                log.debug("Using base strategy {} for interval game {}", baseType, bonusGameType);
+            } catch (IllegalArgumentException e) {
+                log.warn("Base game type {} not found for interval game {}", baseName, bonusGameType);
+            }
+        }
+        if (strategy == null) {
+            strategy = data -> {
+                var bet = BetDataService.toJsonBetData(
+                        actualMode,
+                        price,
+                        bonusGameSettingsService.getPriceIndex(bonusGameType, price)
+                );
                 return rewardService.getRandomRewardsByRandomIds(randomIds)
-                    .collectList()
-                    .defaultIfEmpty(List.of())
-                    .flatMap(rewards -> userSessionService
-                        .createUserSession(
-                            newUUID,
-                            gameBuy.getGameType(),
-                            gameBuy.getUserId(),
-                            bet,
-                            sapTransactionId,
-                            rewards.stream().map(Reward::getValue).toList(),
-                            platform,
-                            os
-                        )
-                        .doOnNext(uuid -> logRepository
-                            .log(
-                                new NewBonusGameSessionMessage(
-                                    gameBuy.getGameType(),
-                                    price,
-                                    rewards.stream().map(Reward::getValue).mapToInt(Integer::intValue).sum(),
-                                    NewBonusGameSessionMessage.SessionState.CREATE)
-                            )
-                        )
-                    );
-              }
-          )
-          .execute(bonusGameBuyExecuteData)
-          .map(uuid -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid))
-          .defaultIfEmpty(BonusGameBuyStatus/**/.error("Error when create user session"));
+                        .collectList()
+                        .defaultIfEmpty(List.of())
+                        .flatMap(rewards -> userSessionService
+                                .createUserSession(
+                                        newUUID,
+                                        gameBuy.getGameType(),
+                                        gameBuy.getUserId(),
+                                        bet,
+                                        sapTransactionId,
+                                        rewards.stream().map(Reward::getValue).toList(),
+                                        platform,
+                                        os
+                                )
+                                .doOnNext(uuid -> logRepository.log(
+                                        new NewBonusGameSessionMessage(
+                                                gameBuy.getGameType(),
+                                                price,
+                                                rewards.stream().mapToInt(Reward::getValue).sum(),
+                                                NewBonusGameSessionMessage.SessionState.CREATE)
+                                ))
+                        );
+            };
+        }
+
+        return strategy.execute(bonusGameBuyExecuteData)
+                .map(uuid -> new BonusGameBuyStatus(PurchaseStatus.SUCCESS, uuid))
+                .defaultIfEmpty(BonusGameBuyStatus.error("Error when create user session"));
     } else {
-      return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
+        return Mono.just(BonusGameBuyStatus.error(consumePointsResponse.getMessage()));
     }
   }
 
