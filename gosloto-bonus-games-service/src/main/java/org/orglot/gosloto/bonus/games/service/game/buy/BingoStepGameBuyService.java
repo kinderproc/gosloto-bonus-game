@@ -263,6 +263,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           if (rewardRuleIds == null || rewardRuleIds.isEmpty()) {
             return Mono.just(List.of());
           }
+          // пока берем 0 элемент id награды, но в базе это массив, пока решили оставить так,
+          // но возможен задел на несколько наград для одной ячейки
           var rewardRuleId = rewardRuleIds.get(0);
           return Flux.fromIterable(gameBuy.getGameData().getCoupons())
               .flatMap(coupon -> generateCellRewardsForCoupon(coupon, rewardRuleId))
