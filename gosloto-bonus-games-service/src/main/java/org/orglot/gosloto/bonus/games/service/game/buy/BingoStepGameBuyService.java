@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameType;
-import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -25,6 +24,7 @@ import org.orglot.gosloto.bonus.games.service.VisualisationUserGameService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.components.log.LogRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -33,10 +33,12 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.UUID;
 
 /**
@@ -47,6 +49,12 @@ import java.util.UUID;
 @Slf4j
 public class BingoStepGameBuyService extends DefaultBuyService {
 
+  @Value("${app.visualization.cell-rewards.min-count:0}")
+  private int cellRewardsMinCount;
+
+  @Value("${app.visualization.cell-rewards.max-count:3}")
+  private int cellRewardsMaxCount;
+
   private static final int SESSION_EXPIRATION_DAYS = 30;
   private static final int TOTAL_NUMBERS = 80;
 
@@ -54,6 +62,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   private final VisualisationRedisService visualisationRedisService;
   private final PaymentRulesService paymentRulesService;
   private final RewardService rewardService;
+  private final Random random;
 
   public BingoStepGameBuyService(UserSessionService userSessionService,
                                  LogRepository logRepository,
@@ -65,7 +74,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                  GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
                                  PaymentRulesService paymentRulesService,
                                  VisualisationUserGameService visualisationUserGameService,
-                                 VisualisationRedisService visualisationRedisService) {
+                                 VisualisationRedisService visualisationRedisService,
+                                 Random random) {
     super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
         bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
         grpcGoslotoAccrualClient, paymentRulesService);
@@ -73,6 +83,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     this.visualisationRedisService = visualisationRedisService;
     this.paymentRulesService = paymentRulesService;
     this.rewardService = rewardService;
+    this.random = random;
   }
 
   @Override
@@ -274,31 +285,38 @@ public class BingoStepGameBuyService extends DefaultBuyService {
 
   private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,
                                                                  Long rewardRuleId) {
-    String barCode = coupon.getBarcode().toString();
-    return Flux.fromIterable(coupon.getCombination())
-        // здесь можно подумать как оптимизировать, мне пока не хватает извилин для этого
-        .flatMap(number -> rollRewardForNumber(number, rewardRuleId))
+    var combination = coupon.getCombination();
+    var barCode = coupon.getBarcode().toString();
+    // Рандомим количество призовых чисел для этого билета
+    int prizeCount = cellRewardsMinCount == cellRewardsMaxCount ? cellRewardsMinCount :
+        random.nextInt(cellRewardsMaxCount - cellRewardsMinCount + 1) + cellRewardsMinCount;
+    if (prizeCount == 0 || combination.isEmpty()) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      result.put("barCode", barCode);
+      result.put("cells", List.of());
+      return Mono.just(result);
+    }
+    var shuffled = new ArrayList<>(combination);
+    Collections.shuffle(shuffled, random);
+    var selectedNumbers = shuffled.subList(0, Math.min(prizeCount, shuffled.size()));
+    return Flux.fromIterable(selectedNumbers)
+        .flatMap(number ->
+            rewardService.getRandomRewardByRandomId(rewardRuleId)
+                .map(reward -> {
+                  Map<String, Object> cell = new LinkedHashMap<>();
+                  cell.put("number", number);
+                  cell.put("reward_rule_id", reward.getValue());
+                  cell.put("reward_source", "START");
+                  cell.put("is_collected", false);
+                  return cell;
+                })
+        )
         .collectList()
         .map(cells -> {
-          Map<String, Object> couponRewards = new LinkedHashMap<>();
-          couponRewards.put("barCode", barCode);
-          couponRewards.put("cells", cells);
-          return couponRewards;
-        });
-  }
-
-  private Mono<Map<String, Object>> rollRewardForNumber(Integer number, Long rewardRuleId) {
-    return rewardService.getRandomRewardByRandomId(rewardRuleId)
-        .flatMap(reward -> {
-          if (reward.getPrizeSubType().equals(PrizeSubType.WITHOUT_CURRENCY)) {
-            return Mono.empty();
-          }
-          Map<String, Object> cell = new LinkedHashMap<>();
-          cell.put("number", number);
-          cell.put("reward_rule_id", rewardRuleId);
-          cell.put("reward_source", "START");
-          cell.put("is_collected", false);
-          return Mono.just(cell);
+          Map<String, Object> result = new LinkedHashMap<>();
+          result.put("barCode", barCode);
+          result.put("cells", cells);
+          return result;
         });
   }
 
