@@ -30,6 +30,9 @@ public class PaymentRulesRepositoryImpl implements PaymentRulesRepository {
             .paymentValue(row.get("payment_value", String.class))
             .winRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("win_reward_rule_ids"))))
             .loseRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("lose_reward_rule_ids"))))
+            .visualizations(row.get("visualizations", Boolean.class))
+            .visualisationRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("visualization_reward_rule_ids"))))
+            .visualisationProgressBarSteps(row.get("visualization_progress_bar_steps", Integer.class))
             .build())
         .all();
   }

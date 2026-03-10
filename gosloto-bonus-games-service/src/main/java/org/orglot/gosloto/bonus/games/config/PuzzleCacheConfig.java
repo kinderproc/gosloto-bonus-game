@@ -75,7 +75,15 @@ public class PuzzleCacheConfig {
                         .isHashOperations(false)
                         .name("puzzleRedisTemplate")
                         .cacheType(CacheType.REDIS)
+                        .build(),
+                new RedisOperationsRegistryBuilder.Builder()
+                        .redisProperties(redisProperties)
+                        .redisSerializer(stringSer)
+                        .isHashOperations(false)
+                        .name("visualisationRedisTemplate")
+                        .cacheType(CacheType.REDIS)
                         .build()
+
         );
     }
 }

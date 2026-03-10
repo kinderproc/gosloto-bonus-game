@@ -1,0 +1,323 @@
+package org.orglot.gosloto.bonus.games.service.game.buy;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
+import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
+import org.orglot.gosloto.bonus.games.service.UserSessionService;
+import org.orglot.gosloto.bonus.games.service.VisualisationRedisService;
+import org.orglot.gosloto.bonus.games.service.VisualisationUserGameService;
+import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
+import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Сервис "покупки" предназначенный специально для призов под ячейками
+ * все игры в рамках нее бесплатные, основная логика лежит в работе с сессиями
+ */
+@Service
+@Slf4j
+public class BingoStepGameBuyService extends DefaultBuyService {
+
+  private static final int SESSION_EXPIRATION_DAYS = 30;
+  private static final int TOTAL_NUMBERS = 80;
+
+  private final VisualisationUserGameService visualisationUserGameService;
+  private final VisualisationRedisService visualisationRedisService;
+  private final PaymentRulesService paymentRulesService;
+  private final RewardService rewardService;
+
+  public BingoStepGameBuyService(UserSessionService userSessionService,
+                                 LogRepository logRepository,
+                                 RewardService rewardService,
+                                 PrizeService prizeService,
+                                 BonusGameSettingsService bonusGameSettingsService,
+                                 List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
+                                 UserPuzzleCollectionService userPuzzleCollectionService,
+                                 GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
+                                 PaymentRulesService paymentRulesService,
+                                 VisualisationUserGameService visualisationUserGameService,
+                                 VisualisationRedisService visualisationRedisService) {
+    super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
+        bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
+        grpcGoslotoAccrualClient, paymentRulesService);
+    this.visualisationUserGameService = visualisationUserGameService;
+    this.visualisationRedisService = visualisationRedisService;
+    this.paymentRulesService = paymentRulesService;
+    this.rewardService = rewardService;
+  }
+
+  @Override
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double price, boolean needConsume) {
+    return Mono.defer(() -> {
+          var validate = validateGameBuy(gameBuy);
+          if (StringUtils.isNotBlank(validate)) {
+            return Mono.just(BonusGameBuyStatus.error(validate));
+          }
+          var userId = Long.valueOf(gameBuy.getUserId());
+          var gameType = gameBuy.getGameType();
+          var drawId = gameBuy.getGameData().getDrawId();
+          return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+              .flatMap(existingSession -> handleExistingSession(existingSession, userId, gameType))
+              .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
+        })
+        .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
+  }
+
+  private Mono<BonusGameBuyStatus> handleExistingSession(VisualisationUserGameEntity existingSession, Long userId, String gameType) {
+    var sessionId = existingSession.getSessionId();
+    return userSessionService.findByUserIdAndGameTypeAndSessionState(
+            userId,
+            BonusGameType.valueOf(gameType),
+            List.of(SessionState.START, SessionState.IN_PROGRESS))
+        .flatMap(userSession -> {
+          if (isSessionExpired(userSession)) {
+            log.info("Session {} expired", sessionId);
+            return expireSessionAndCleanup(existingSession, userId)
+                .then(Mono.empty());
+          }
+          return handleRedisState(existingSession, userId);
+        })
+        .switchIfEmpty(Mono.defer(() -> {
+          log.warn("No active user_session for visualization session {}, marking EXPIRED", sessionId);
+          return expireSessionAndCleanup(existingSession, userId)
+              .then(Mono.empty());
+        }));
+  }
+
+  private boolean isSessionExpired(UserSession userSession) {
+    if (userSession.getUpdateDate() == null) {
+      return true;
+    }
+    return ChronoUnit.DAYS.between(userSession.getUpdateDate(), LocalDateTime.now()) > SESSION_EXPIRATION_DAYS;
+  }
+
+  private Mono<Void> expireSessionAndCleanup(VisualisationUserGameEntity session, Long userId) {
+    String sessionId = session.getSessionId();
+    var sessionUUID = UUID.fromString(sessionId);
+    return visualisationUserGameService.updateStatus(session.getId(), "SUCCESS")
+        .then(userSessionService.updateState(sessionUUID, SessionState.EXPIRED))
+        .then(visualisationRedisService.cleanupSession(sessionId, userId))
+        .doOnSuccess(v -> log.info("Session {} marked as expired, Redis cleaned", sessionId));
+  }
+
+  private Mono<BonusGameBuyStatus> handleRedisState(VisualisationUserGameEntity session, Long userId) {
+    var sessionId = session.getSessionId();
+    var sessionUUID = UUID.fromString(sessionId);
+    return visualisationRedisService.sessionLockExists(sessionId, userId)
+        .flatMap(lockExists -> {
+          if (lockExists) {
+            log.debug("Session {} found in Redis, refreshing TTL", sessionId);
+            return visualisationRedisService.refreshSessionTTL(sessionId, userId)
+                .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+          } else {
+            log.info("Session {} not in Redis, recovering from DB", sessionId);
+            return recoverRedisFromDb(session, userId)
+                .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+          }
+        });
+  }
+
+  private Mono<Void> recoverRedisFromDb(VisualisationUserGameEntity session, Long userId) {
+    String sessionId = session.getSessionId();
+    ObjectMapper om = new ObjectMapper();
+    try {
+      List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
+      });
+      List<VisualisationRedisService.TicketRedisData> tickets = combinations.stream()
+          .map(combination -> {
+            String barcode = String.valueOf(combination.get("barcode"));
+            int[] numbers = new int[TOTAL_NUMBERS];
+            Arrays.fill(numbers, 0);
+            List<Integer> prizeNumbers = (List<Integer>) combination.get("combination");
+            return new VisualisationRedisService.TicketRedisData(barcode, numbers, prizeNumbers);
+          })
+          .toList();
+      var progressBarTarget = tickets.stream()
+          .mapToInt(t -> t.prizeNumbers().size())
+          .sum();
+      return visualisationRedisService.initSession(sessionId, userId, progressBarTarget, tickets);
+    } catch (Exception e) {
+      log.error("Failed to parse combinations for session {}: {}", sessionId, e.getMessage());
+      return Mono.error(new RuntimeException("Failed to recover Redis state", e));
+    }
+  }
+
+  private Mono<BonusGameBuyStatus> createNewSession(BonusGameBuy gameBuy,
+                                                    Long userId,
+                                                    String gameType,
+                                                    Long drawId) {
+    return visualisationRedisService.launchLock(gameType, userId)
+        .flatMap(acquired -> {
+          if (!acquired) {
+            log.warn("Duplicate launch for gameType={}, userId={}", gameType, userId);
+            return Mono.just(BonusGameBuyStatus.error("request.already.processing"));
+          }
+          return visualisationUserGameService.existsByUserIdAndDrawId(userId, drawId)
+              .flatMap(exists -> {
+                if (exists) {
+                  log.warn("Duplicate session for user={}, drawId={}", userId, drawId);
+                  return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
+                }
+                return doCreateSession(gameBuy, userId, gameType, drawId);
+              });
+        })
+        .doFinally(signal ->
+            visualisationRedisService.releaseLaunchLock(gameType, userId).subscribe()
+        );
+  }
+
+  private Mono<BonusGameBuyStatus> doCreateSession(BonusGameBuy gameBuy,
+                                                   Long userId,
+                                                   String gameType,
+                                                   Long drawId) {
+    var sessionUUID = UUID.randomUUID();
+    var sessionId = sessionUUID.toString();
+    var om = new ObjectMapper();
+    var combinations = buildCombinations(gameBuy);
+    var cellRewards = generateCellRewards(gameBuy, gameType);
+    String combinationsJson;
+    String cellRewardsJson;
+    try {
+      combinationsJson = om.writeValueAsString(combinations);
+      cellRewardsJson = om.writeValueAsString(cellRewards);
+    } catch (JsonProcessingException e) {
+      return Mono.error(new RuntimeException("Failed to serialize session data", e));
+    }
+    var entity = VisualisationUserGameEntity.builder()
+        .sessionId(sessionId)
+        .gameType(gameType)
+        .userId(userId)
+        .drawId(drawId)
+        .combinations(combinationsJson)
+        .cellRewards(cellRewardsJson)
+        .status("START")
+        .build();
+    var ticketRedisData = gameBuy.getGameData().getCoupons().stream()
+        .map(coupon -> {
+          int[] numbers = new int[TOTAL_NUMBERS];
+          Arrays.fill(numbers, 0);
+          return new VisualisationRedisService.TicketRedisData(
+              coupon.getBarcode().toString(),
+              numbers,
+              coupon.getCombination()
+          );
+        })
+        .toList();
+    return visualisationUserGameService.save(entity)
+        .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
+        .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID))
+        .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",
+            sessionId, userId, drawId));
+  }
+
+  private List<Map<String, Object>> buildCombinations(BonusGameBuy gameBuy) {
+    List<Map<String, Object>> result = new ArrayList<>();
+    if (gameBuy.getGameData() == null || gameBuy.getGameData().getCoupons() == null) {
+      return result;
+    }
+    for (var coupon : gameBuy.getGameData().getCoupons()) {
+      Map<String, Object> entry = new LinkedHashMap<>();
+      entry.put("barCode", coupon.getBarcode().toString());
+      entry.put("numbers", coupon.getCombination());
+      result.add(entry);
+    }
+    return result;
+  }
+
+  private Flux<List<Map<String, Object>>> generateCellRewards(BonusGameBuy gameBuy, String gameType) {
+    if (gameBuy.getGameData() == null || gameBuy.getGameData().getCoupons() == null) {
+      return Flux.just(List.of());
+    }
+    return paymentRulesService.getRulesByMnemonic(gameType)
+        .flatMap(rules -> {
+          var rewardRuleIds = rules.getVisualisationRewardRuleIds();
+          if (rewardRuleIds == null || rewardRuleIds.isEmpty()) {
+            return Mono.just(List.of());
+          }
+          var rewardRuleId = rewardRuleIds.get(0);
+          return Flux.fromIterable(gameBuy.getGameData().getCoupons())
+              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, rewardRuleId))
+              .collectList();
+        });
+  }
+
+  private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,
+                                                                 Long rewardRuleId) {
+    String barCode = coupon.getBarcode().toString();
+    return Flux.fromIterable(coupon.getCombination())
+        // здесь можно подумать как оптимизировать, мне пока не хватает извилин для этого
+        .flatMap(number -> rollRewardForNumber(number, rewardRuleId))
+        .collectList()
+        .map(cells -> {
+          Map<String, Object> couponRewards = new LinkedHashMap<>();
+          couponRewards.put("barCode", barCode);
+          couponRewards.put("cells", cells);
+          return couponRewards;
+        });
+  }
+
+  private Mono<Map<String, Object>> rollRewardForNumber(Integer number, Long rewardRuleId) {
+    return rewardService.getRandomRewardByRandomId(rewardRuleId)
+        .flatMap(reward -> {
+          if (reward.getPrizeSubType().equals(PrizeSubType.WITHOUT_CURRENCY)) {
+            return Mono.empty();
+          }
+          Map<String, Object> cell = new LinkedHashMap<>();
+          cell.put("number", number);
+          cell.put("reward_rule_id", rewardRuleId);
+          cell.put("reward_source", "START");
+          cell.put("is_collected", false);
+          return Mono.just(cell);
+        });
+  }
+
+  protected String validateGameBuy(BonusGameBuy gameBuy) {
+    if (Objects.isNull(gameBuy.getGameType())) {
+      return "game type required";
+    }
+    if (Objects.isNull(gameBuy.getGameData()) || Objects.isNull(gameBuy.getGameData().getDrawId())) {
+      return "draw id required";
+    }
+    if (gameBuy.getGameData().getCoupons() == null || gameBuy.getGameData().getCoupons().isEmpty()) {
+      return "coupons required";
+    }
+    var allHaveBarcodes = gameBuy.getGameData().getCoupons().stream().allMatch(c -> c.getBarcode() != null);
+    if (!allHaveBarcodes) {
+      return "barcode is required";
+    }
+    if (Objects.isNull(gameBuy.getUserId())) {
+      return "user required";
+    }
+    return null;
+  }
+
+}

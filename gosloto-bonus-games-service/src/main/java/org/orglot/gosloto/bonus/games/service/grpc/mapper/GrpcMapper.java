@@ -237,6 +237,7 @@ public class GrpcMapper {
         return BonusGameBuyData.builder()
             .multiplier(gameBuyDataRequest.getMultiplier())
             .coupons(toBonusGameBuyCouponList(gameBuyDataRequest.getCouponsList()))
+            .drawId(gameBuyDataRequest.getDrawId().hasValue() ? gameBuyDataRequest.getDrawId().getValue() : null)
             .build();
     }
 
@@ -255,6 +256,7 @@ public class GrpcMapper {
             .extraCombination(coupon.getExtraCombinationList())
             .parity(coupon.getParity().hasValue() ? coupon.getParity().getValue() : null)
             .selection(coupon.getSelection().hasValue() ? coupon.getSelection().getValue() : null)
+            .barcode(coupon.getBarcode().hasValue() ? coupon.getBarcode().getValue() : null)
             .build();
     }
 

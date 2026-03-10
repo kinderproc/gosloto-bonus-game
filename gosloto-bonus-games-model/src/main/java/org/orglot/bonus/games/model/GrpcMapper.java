@@ -636,6 +636,7 @@ public class GrpcMapper {
     return BonusGameBuyDataRequest.newBuilder()
         .setMultiplier(gameData.getMultiplier())
         .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
+        .setDrawId(toNullableLong(gameData.getDrawId()))
         .build();
   }
 
@@ -654,6 +655,7 @@ public class GrpcMapper {
         .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
         .setSelection(toNullableInteger(coupon.getSelection()))
+        .setBarcode(toNullableLong(coupon.getBarcode()))
         .build();
   }
 
@@ -706,6 +708,12 @@ public class GrpcMapper {
     return Objects.nonNull(integer) ?
         NullableInteger.newBuilder().setValue(integer).build() :
         NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build();
+  }
+
+  private static NullableLong toNullableLong(Long value) {
+    return Objects.nonNull(value) ?
+        NullableLong.newBuilder().setValue(value).build() :
+        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 
   public static PuzzleModel toPuzzleModel(org.orglot.gosloto.reward.grpc.Puzzle grpc) {
