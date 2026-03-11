@@ -213,38 +213,44 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     var sessionId = sessionUUID.toString();
     var om = new ObjectMapper();
     var combinations = buildCombinations(gameBuy);
-    var cellRewards = generateCellRewards(gameBuy, gameType);
     String combinationsJson;
-    String cellRewardsJson;
     try {
       combinationsJson = om.writeValueAsString(combinations);
-      cellRewardsJson = om.writeValueAsString(cellRewards);
     } catch (JsonProcessingException e) {
-      return Mono.error(new RuntimeException("Failed to serialize session data", e));
+      return Mono.error(new RuntimeException("Failed to serialize combinations", e));
     }
-    var entity = VisualisationUserGameEntity.builder()
-        .sessionId(sessionId)
-        .gameType(gameType)
-        .userId(userId)
-        .drawId(drawId)
-        .combinations(combinationsJson)
-        .cellRewards(cellRewardsJson)
-        .status("START")
-        .build();
-    var ticketRedisData = gameBuy.getGameData().getCoupons().stream()
-        .map(coupon -> {
-          int[] numbers = new int[TOTAL_NUMBERS];
-          Arrays.fill(numbers, 0);
-          return new VisualisationRedisService.TicketRedisData(
-              coupon.getBarcode().toString(),
-              numbers,
-              coupon.getCombination()
-          );
+    return generateCellRewards(gameBuy, gameType)
+        .flatMap(cellRewardsList -> {
+          String cellRewardsJson;
+          try {
+            cellRewardsJson = om.writeValueAsString(cellRewardsList);
+          } catch (JsonProcessingException e) {
+            return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
+          }
+          var entity = VisualisationUserGameEntity.builder()
+              .sessionId(sessionId)
+              .gameType(gameType)
+              .userId(userId)
+              .drawId(drawId)
+              .combinations(combinationsJson)
+              .cellRewards(cellRewardsJson)
+              .status("START")
+              .build();
+          var ticketRedisData = gameBuy.getGameData().getCoupons().stream()
+              .map(coupon -> {
+                int[] numbers = new int[TOTAL_NUMBERS];
+                Arrays.fill(numbers, 0);
+                return new VisualisationRedisService.TicketRedisData(
+                    coupon.getBarcode().toString(),
+                    numbers,
+                    coupon.getCombination()
+                );
+              })
+              .toList();
+          return visualisationUserGameService.save(entity)
+              .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
+              .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
         })
-        .toList();
-    return visualisationUserGameService.save(entity)
-        .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
-        .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID))
         .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",
             sessionId, userId, drawId));
   }
@@ -263,23 +269,25 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     return result;
   }
 
-  private Flux<List<Map<String, Object>>> generateCellRewards(BonusGameBuy gameBuy, String gameType) {
+  private Mono<List<Map<String, Object>>> generateCellRewards(BonusGameBuy gameBuy, String gameType) {
     if (gameBuy.getGameData() == null || gameBuy.getGameData().getCoupons() == null) {
-      return Flux.just(List.of());
+      return Mono.just(List.of());
     }
     return paymentRulesService.getRulesByMnemonic(gameType)
-        .flatMap(rules -> {
-          var rewardRuleIds = rules.getVisualisationRewardRuleIds();
-          if (rewardRuleIds == null || rewardRuleIds.isEmpty()) {
-            return Mono.just(List.of());
+        .collectList()
+        .flatMap(rulesList -> {
+          var rewardRuleIds = rulesList.stream()
+              .flatMap(rule -> rule.getVisualisationRewardRuleIds().stream())
+              .findFirst()
+              .orElse(null);
+          if (rewardRuleIds == null) {
+            return Mono.just(List.<Map<String, Object>>of());
           }
-          // пока берем 0 элемент id награды, но в базе это массив, пока решили оставить так,
-          // но возможен задел на несколько наград для одной ячейки
-          var rewardRuleId = rewardRuleIds.get(0);
           return Flux.fromIterable(gameBuy.getGameData().getCoupons())
-              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, rewardRuleId))
+              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, rewardRuleIds))
               .collectList();
-        });
+        })
+        .defaultIfEmpty(List.of());
   }
 
   private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,
