@@ -74,8 +74,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                  GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
                                  PaymentRulesService paymentRulesService,
                                  VisualisationUserGameService visualisationUserGameService,
-                                 VisualisationRedisService visualisationRedisService,
-                                 Random random) {
+                                 VisualisationRedisService visualisationRedisService) {
     super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
         bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
         grpcGoslotoAccrualClient, paymentRulesService);
@@ -83,7 +82,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     this.visualisationRedisService = visualisationRedisService;
     this.paymentRulesService = paymentRulesService;
     this.rewardService = rewardService;
-    this.random = random;
+    this.random = new Random();
   }
 
   @Override
