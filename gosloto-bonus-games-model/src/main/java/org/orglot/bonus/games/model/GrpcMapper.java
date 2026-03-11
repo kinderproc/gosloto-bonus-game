@@ -633,11 +633,18 @@ public class GrpcMapper {
   }
 
   private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
-    return BonusGameBuyDataRequest.newBuilder()
-        .setMultiplier(gameData.getMultiplier())
-        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
-        .setDrawId(toNullableLong(gameData.getDrawId()))
-        .build();
+    BonusGameBuyDataRequest.Builder builder = BonusGameBuyDataRequest.newBuilder();
+    builder.setMultiplier(gameData.getMultiplier());
+    if (gameData.getCoupons() != null && !gameData.getCoupons().isEmpty()) {
+      builder.addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()));
+    }
+    if (gameData.getDrawId() != null) {
+      builder.setDrawId(NullableLong.newBuilder().setValue(gameData.getDrawId()).build());
+    }
+    if (gameData.getWinNumbers() != null && !gameData.getWinNumbers().isEmpty()) {
+      builder.addAllWinNumbers(gameData.getWinNumbers());
+    }
+    return builder.build();
   }
 
   private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {

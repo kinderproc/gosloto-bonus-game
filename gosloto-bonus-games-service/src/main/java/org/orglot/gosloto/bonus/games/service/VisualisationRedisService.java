@@ -25,6 +25,7 @@ public class VisualisationRedisService {
   private static final int PROGRESS_BAR_TTL = 5000;
   private static final int TICKET_TTL = 600;
   private static final int LAUNCH_LOCK_TTL = 600;
+  private static final int DRAW_WIN_NUMBERS_TTL = 86400;
 
   private final ReactiveRedisTemplate<String, String> visualisationRedisTemplate;
   private final ObjectMapper objectMapper;
@@ -119,6 +120,19 @@ public class VisualisationRedisService {
         .flatMap(t -> initTicket(sessionId, userId, t))
         .then();
     return Mono.when(lock, progress, ticketsMono);
+  }
+
+  public Mono<Void> saveDrawWinNumbers(String gameType, Long drawId,
+                                       List<Integer> winNumbers) {
+    var key = "vg:draw:" + gameType + ":" + drawId + ":numbers";
+    try {
+      var json = objectMapper.writeValueAsString(winNumbers);
+      return visualisationRedisTemplate.opsForValue()
+          .set(key, json, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL))
+          .then();
+    } catch (JsonProcessingException e) {
+      return Mono.error(new RuntimeException("Failed to serialize win numbers", e));
+    }
   }
 
   private String sessionLockKey(String sessionId, Long userId) {

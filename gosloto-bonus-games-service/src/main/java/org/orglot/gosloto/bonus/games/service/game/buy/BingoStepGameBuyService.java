@@ -249,8 +249,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .status("START")
               .build();
           var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
+          var winNumbers = gameBuy.getGameData().getWinNumbers();
+          Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
           return visualisationUserGameService.save(entity)
               .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
+              .then(saveWinNumbers)
               .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
         })
         .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",

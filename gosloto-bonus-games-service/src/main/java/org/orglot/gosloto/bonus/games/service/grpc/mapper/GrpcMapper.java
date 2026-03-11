@@ -238,6 +238,7 @@ public class GrpcMapper {
             .multiplier(gameBuyDataRequest.getMultiplier())
             .coupons(toBonusGameBuyCouponList(gameBuyDataRequest.getCouponsList()))
             .drawId(gameBuyDataRequest.getDrawId().hasValue() ? gameBuyDataRequest.getDrawId().getValue() : null)
+            .winNumbers(gameBuyDataRequest.getWinNumbersList().isEmpty() ? null : gameBuyDataRequest.getWinNumbersList())
             .build();
     }
 

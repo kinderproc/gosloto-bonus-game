@@ -128,6 +128,7 @@ message BonusGameBuyDataRequest {
   double multiplier = 1;
   repeated BonusGameBuyCouponRequest coupons = 2;
   NullableLong drawId = 3;
+  repeated int32 winNumbers = 4;
 }
 
 message BonusGameBuyCouponRequest {
