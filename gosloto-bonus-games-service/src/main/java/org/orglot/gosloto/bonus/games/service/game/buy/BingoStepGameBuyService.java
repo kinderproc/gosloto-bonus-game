@@ -184,13 +184,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             var ticketNumbers = numbersList.stream()
                 .mapToInt(Integer::intValue)
                 .toArray();
-            var prizeNumbers = new int[TOTAL_NUMBERS];
             Set<Integer> prizes = prizeNumbersByBarcode
                 .getOrDefault(barCode, Set.of());
-            for (Integer prizeNum : prizes) {
-              if (prizeNum >= 1 && prizeNum <= TOTAL_NUMBERS) {
-                prizeNumbers[prizeNum - 1] = 1;
-              }
+            int[] prizeNumbers = new int[ticketNumbers.length];
+            for (int i = 0; i < ticketNumbers.length; i++) {
+              prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
             }
             return new VisualisationRedisService.TicketRedisData(
                 barCode,
@@ -290,13 +288,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var ticketNumbers = coupon.getCombination().stream()
               .mapToInt(Integer::intValue)
               .toArray();
-          int[] prizeNumbers = new int[TOTAL_NUMBERS];
           Set<Integer> prizes = prizeNumbersByBarcode
               .getOrDefault(barCode, Set.of());
-          for (Integer prizeNum : prizes) {
-            if (prizeNum >= 1 && prizeNum <= TOTAL_NUMBERS) {
-              prizeNumbers[prizeNum - 1] = 1;
-            }
+          int[] prizeNumbers = new int[ticketNumbers.length];
+          for (int i = 0; i < ticketNumbers.length; i++) {
+            prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
           }
           return new VisualisationRedisService.TicketRedisData(
               barCode,
