@@ -93,14 +93,16 @@ public class VisualisationRedisService {
         .then();
   }
 
-  public Mono<Void> initTicket(String sessionId, Long userId, String barCode,
-                               int[] numbers, List<Integer> prizeNumbers) {
-    var key = ticketKey(sessionId, userId, barCode);
+  public Mono<Void> initTicket(String sessionId, Long userId, TicketRedisData ticket) {
+    String key = ticketKey(sessionId, userId, ticket.barCode());
     try {
-      var numbersJson = objectMapper.writeValueAsString(numbers);
-      var prizeJson = objectMapper.writeValueAsString(prizeNumbers);
       return visualisationRedisTemplate.opsForHash()
-          .putAll(key, Map.of("numbers", numbersJson, "prize_numbers", prizeJson))
+          .putAll(key, Map.of(
+              "step", String.valueOf(ticket.step()),
+              "selected_numbers", objectMapper.writeValueAsString(ticket.selectedNumbers()),
+              "ticket_numbers", objectMapper.writeValueAsString(ticket.ticketNumbers()),
+              "prize_numbers", objectMapper.writeValueAsString(ticket.prizeNumbers())
+          ))
           .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(TICKET_TTL)))
           .then();
     } catch (JsonProcessingException e) {
@@ -111,12 +113,11 @@ public class VisualisationRedisService {
   public Mono<Void> initSession(String sessionId, Long userId,
                                 int progressBarTarget,
                                 List<TicketRedisData> tickets) {
-    var lock = setSessionLock(sessionId, userId);
-    var progress = setProgressBarTarget(sessionId, progressBarTarget);
-    var ticketsMono = Flux.fromIterable(tickets)
-        .flatMap(t -> initTicket(sessionId, userId, t.barCode, t.numbers, t.prizeNumbers))
+    Mono<Void> lock = setSessionLock(sessionId, userId);
+    Mono<Void> progress = setProgressBarTarget(sessionId, progressBarTarget);
+    Mono<Void> ticketsMono = Flux.fromIterable(tickets)
+        .flatMap(t -> initTicket(sessionId, userId, t))
         .then();
-
     return Mono.when(lock, progress, ticketsMono);
   }
 
@@ -140,6 +141,6 @@ public class VisualisationRedisService {
     return "vg:sess:" + sessionId + ":user:" + userId + ":ticket:*";
   }
 
-  public record TicketRedisData(String barCode, int[] numbers, List<Integer> prizeNumbers) {
+  public record TicketRedisData(String barCode, int step, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
   }
 }

@@ -32,14 +32,16 @@ import reactor.core.publisher.Mono;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Сервис "покупки" предназначенный специально для призов под ячейками
@@ -157,26 +159,49 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   }
 
   private Mono<Void> recoverRedisFromDb(VisualisationUserGameEntity session, Long userId) {
-    String sessionId = session.getSessionId();
+    var sessionId = session.getSessionId();
     ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
-      });
+      List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {});
+      List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {});
+      Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
+      for (var couponRewards : cellRewardsList) {
+        String barCode = (String) couponRewards.get("barCode");
+        List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
+        if (cells != null) {
+          Set<Integer> prizeNums = cells.stream()
+              .map(cell -> (Integer) cell.get("number"))
+              .collect(Collectors.toSet());
+          prizeNumbersByBarcode.put(barCode, prizeNums);
+        }
+      }
       List<VisualisationRedisService.TicketRedisData> tickets = combinations.stream()
           .map(combination -> {
-            String barcode = String.valueOf(combination.get("barcode"));
-            int[] numbers = new int[TOTAL_NUMBERS];
-            Arrays.fill(numbers, 0);
-            List<Integer> prizeNumbers = (List<Integer>) combination.get("combination");
-            return new VisualisationRedisService.TicketRedisData(barcode, numbers, prizeNumbers);
+            var barCode = String.valueOf(combination.get("barCode"));
+            List<Integer> numbersList = (List<Integer>) combination.get("numbers");
+            var ticketNumbers = numbersList.stream()
+                .mapToInt(Integer::intValue)
+                .toArray();
+            var prizeNumbers = new int[TOTAL_NUMBERS];
+            Set<Integer> prizes = prizeNumbersByBarcode
+                .getOrDefault(barCode, Set.of());
+            for (Integer prizeNum : prizes) {
+              if (prizeNum >= 1 && prizeNum <= TOTAL_NUMBERS) {
+                prizeNumbers[prizeNum - 1] = 1;
+              }
+            }
+            return new VisualisationRedisService.TicketRedisData(
+                barCode,
+                0,
+                new int[0],
+                ticketNumbers,
+                prizeNumbers
+            );
           })
           .toList();
-      var progressBarTarget = tickets.stream()
-          .mapToInt(t -> t.prizeNumbers().size())
-          .sum();
-      return visualisationRedisService.initSession(sessionId, userId, progressBarTarget, tickets);
+      return visualisationRedisService.initSession(sessionId, userId, 0, tickets);
     } catch (Exception e) {
-      log.error("Failed to parse combinations for session {}: {}", sessionId, e.getMessage());
+      log.error("Failed to parse combinations/cell_rewards for session {}: {}", sessionId, e.getMessage());
       return Mono.error(new RuntimeException("Failed to recover Redis state", e));
     }
   }
@@ -236,23 +261,50 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .cellRewards(cellRewardsJson)
               .status("START")
               .build();
-          var ticketRedisData = gameBuy.getGameData().getCoupons().stream()
-              .map(coupon -> {
-                int[] numbers = new int[TOTAL_NUMBERS];
-                Arrays.fill(numbers, 0);
-                return new VisualisationRedisService.TicketRedisData(
-                    coupon.getBarcode().toString(),
-                    numbers,
-                    coupon.getCombination()
-                );
-              })
-              .toList();
+          var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
           return visualisationUserGameService.save(entity)
               .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
               .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
         })
         .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",
             sessionId, userId, drawId));
+  }
+
+  private List<VisualisationRedisService.TicketRedisData> buildTicketRedisData(
+      BonusGameBuy gameBuy,
+      List<Map<String, Object>> cellRewardsList) {
+    Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
+    for (var couponRewards : cellRewardsList) {
+      String barCode = (String) couponRewards.get("barCode");
+      List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
+      Set<Integer> prizeNums = cells.stream()
+          .map(cell -> (Integer) cell.get("number"))
+          .collect(Collectors.toSet());
+      prizeNumbersByBarcode.put(barCode, prizeNums);
+    }
+    return gameBuy.getGameData().getCoupons().stream()
+        .map(coupon -> {
+          var barCode = coupon.getBarcode().toString();
+          var ticketNumbers = coupon.getCombination().stream()
+              .mapToInt(Integer::intValue)
+              .toArray();
+          int[] prizeNumbers = new int[TOTAL_NUMBERS];
+          Set<Integer> prizes = prizeNumbersByBarcode
+              .getOrDefault(barCode, Set.of());
+          for (Integer prizeNum : prizes) {
+            if (prizeNum >= 1 && prizeNum <= TOTAL_NUMBERS) {
+              prizeNumbers[prizeNum - 1] = 1;
+            }
+          }
+          return new VisualisationRedisService.TicketRedisData(
+              barCode,
+              0,
+              new int[0],
+              ticketNumbers,
+              prizeNumbers
+          );
+        })
+        .toList();
   }
 
   private List<Map<String, Object>> buildCombinations(BonusGameBuy gameBuy) {
@@ -312,7 +364,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                 .map(reward -> {
                   Map<String, Object> cell = new LinkedHashMap<>();
                   cell.put("number", number);
-                  cell.put("reward_rule_id", reward.getValue());
+                  cell.put("reward_rule_id", rewardRuleId);
                   cell.put("reward_source", "START");
                   cell.put("is_collected", false);
                   return cell;
