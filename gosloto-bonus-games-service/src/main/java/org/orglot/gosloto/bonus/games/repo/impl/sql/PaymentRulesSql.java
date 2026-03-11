@@ -7,7 +7,8 @@ public class PaymentRulesSql {
 
   public static final String FIND_ALL_BY_MNEMONIC = """
         SELECT id, exchange_id, mnemonic, game_type, payment_id, mode,
-               payment_kind, payment_value, win_reward_rule_ids, lose_reward_rule_ids
+               payment_kind, payment_value, win_reward_rule_ids, lose_reward_rule_ids, visualizations, 
+               visualization_reward_rule_ids, visualization_progress_bar_steps
         FROM "bonus-games".payment_rules
         WHERE mnemonic = :mnemonic
         """;
