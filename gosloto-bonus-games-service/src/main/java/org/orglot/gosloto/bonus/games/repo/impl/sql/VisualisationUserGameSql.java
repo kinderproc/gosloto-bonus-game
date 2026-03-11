@@ -6,7 +6,7 @@ import lombok.experimental.UtilityClass;
 public class VisualisationUserGameSql {
 
   public static final String FIND_BY_USER = """
-        SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status
+        SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date
         FROM "bonus-games".visualization_user_games
         WHERE game_type = :gameType AND user_id = :userId AND status != 'SUCCESS'
         ORDER BY id DESC

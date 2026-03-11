@@ -9,6 +9,7 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
+import java.util.Date;
 import java.util.Objects;
 
 @Repository
@@ -32,6 +33,7 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
             .combinations(row.get("combinations", String.class))
             .cellRewards(row.get("cell_rewards", String.class))
             .status(row.get("status", String.class))
+            .createdDate(row.get("created_date", Date.class))
             .build())
         .one()
         .doOnError(e -> log.debug("error when getVisualisationUserGameSession {}", e.getMessage()));

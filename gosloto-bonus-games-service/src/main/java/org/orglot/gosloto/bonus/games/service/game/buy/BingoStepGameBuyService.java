@@ -6,13 +6,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
-import org.orglot.gosloto.bonus.games.model.SessionState;
-import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
@@ -29,8 +26,8 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -52,7 +49,6 @@ import java.util.stream.Collectors;
 public class BingoStepGameBuyService extends DefaultBuyService {
 
   private static final int SESSION_EXPIRATION_DAYS = 30;
-  private static final int TOTAL_NUMBERS = 80;
 
   @Value("${app.visualization.cell-rewards.min-count:3}")
   private int cellRewardsMinCount;
@@ -98,45 +94,36 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var gameType = gameBuy.getGameType();
           var drawId = gameBuy.getGameData().getDrawId();
           return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
-              .flatMap(existingSession -> handleExistingSession(existingSession, userId, gameType))
+              .flatMap(existingSession -> handleExistingSession(existingSession, userId))
               .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
         })
         .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
   }
 
-  private Mono<BonusGameBuyStatus> handleExistingSession(VisualisationUserGameEntity existingSession, Long userId, String gameType) {
+  private Mono<BonusGameBuyStatus> handleExistingSession(VisualisationUserGameEntity existingSession, Long userId) {
     var sessionId = existingSession.getSessionId();
-    return userSessionService.findByUserIdAndGameTypeAndSessionState(
-            userId,
-            BonusGameType.valueOf(gameType),
-            List.of(SessionState.START, SessionState.IN_PROGRESS))
-        .flatMap(userSession -> {
-          if (isSessionExpired(userSession)) {
-            log.info("Session {} expired", sessionId);
-            return expireSessionAndCleanup(existingSession, userId)
-                .then(Mono.empty());
-          }
-          return handleRedisState(existingSession, userId);
-        })
-        .switchIfEmpty(Mono.defer(() -> {
-          log.warn("No active user_session for visualization session {}, marking EXPIRED", sessionId);
-          return expireSessionAndCleanup(existingSession, userId)
-              .then(Mono.empty());
-        }));
+    if (isSessionExpired(existingSession)) {
+      log.info("Session {} expired", sessionId);
+      return expireSessionAndCleanup(existingSession, userId)
+          .then(Mono.empty());
+    }
+
+    return handleRedisState(existingSession, userId);
   }
 
-  private boolean isSessionExpired(UserSession userSession) {
-    if (userSession.getUpdateDate() == null) {
+  private boolean isSessionExpired(VisualisationUserGameEntity session) {
+    if (session.getCreatedDate() == null) {
       return true;
     }
-    return ChronoUnit.DAYS.between(userSession.getUpdateDate(), LocalDateTime.now()) > SESSION_EXPIRATION_DAYS;
+    var daysSinceCreation = Duration.between(
+        session.getCreatedDate().toInstant(), Instant.now()
+    ).toDays();
+    return daysSinceCreation > SESSION_EXPIRATION_DAYS;
   }
 
   private Mono<Void> expireSessionAndCleanup(VisualisationUserGameEntity session, Long userId) {
-    String sessionId = session.getSessionId();
-    var sessionUUID = UUID.fromString(sessionId);
+    var sessionId = session.getSessionId();
     return visualisationUserGameService.updateStatus(session.getId(), "SUCCESS")
-        .then(userSessionService.updateState(sessionUUID, SessionState.EXPIRED))
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
         .doOnSuccess(v -> log.info("Session {} marked as expired, Redis cleaned", sessionId));
   }
