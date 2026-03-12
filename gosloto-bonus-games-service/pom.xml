@@ -78,12 +78,12 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-client</artifactId>
-      <version>1.0.23.0</version>
+      <version>1.0.22.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-files-model</artifactId>
-      <version>1.0.23.0</version>
+      <version>1.0.22.2</version>
     </dependency>
     <dependency>
       <groupId>org.orglot</groupId>
