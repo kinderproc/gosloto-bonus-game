@@ -190,7 +190,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .toList();
       return visualisationRedisService.initSession(sessionId, userId, 0, tickets);
     } catch (Exception e) {
-      log.error("Failed to parse combinations/cell_rewards for session {}: {}", sessionId, e.getMessage());
+      log.error("Failed to parse combinations or cell rewards for session {}: {}", sessionId, e.getMessage());
       return Mono.error(new RuntimeException("Failed to recover Redis state", e));
     }
   }
