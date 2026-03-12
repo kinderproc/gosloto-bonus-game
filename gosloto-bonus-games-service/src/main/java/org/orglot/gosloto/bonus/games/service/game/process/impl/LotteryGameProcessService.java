@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
@@ -13,13 +14,12 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.LotteryTicket;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.validate.group.LotteryValid;
-import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
-import org.orglot.gosloto.bonus.games.service.PurchaseService;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
@@ -48,7 +48,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   };
 
   private final BonusGameSettingsService bonusGameSettingsService;
-  private final PurchaseService purchaseService;
   private final LogRepository logRepository;
   private final RewardService rewardService;
   private final GoslotoValidator goslotoValidator;
@@ -56,14 +55,14 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   public LotteryGameProcessService(UserSessionService userSessionService,
                                    BonusGameSettingsService bonusGameSettingsService,
                                    DefaultBuyService defaultBuyService,
-                                   PurchaseService purchaseService,
                                    LogRepository logRepository,
                                    RewardService rewardService,
-                                   GoslotoValidator goslotoValidator) {
-    super(userSessionService, defaultBuyService);
+                                   GoslotoValidator goslotoValidator,
+                                   GrpcGoslotoAccrualClient accrualClient,
+                                   PaymentRulesService paymentRulesService) {
+    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
-    this.purchaseService = purchaseService;
     this.logRepository = logRepository;
     this.goslotoValidator = goslotoValidator;
   }
@@ -76,8 +75,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
     goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
-    boolean needConsume = !isIntervalGame(gameBuy.getGameType());
-    return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), needConsume);
+    return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), true);
   }
 
   @Override
@@ -88,58 +86,28 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                                                     String mobile) {
     return getLotteryTickets(userSession, mobile)
         .flatMap(tickets -> Mono.just(userSession)
-            .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
-                .contains(session.getSessionState())
-            )
+            .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
             .flatMap(session -> {
-              var prizeSum = tickets
-                  .stream()
-                  .map(LotteryTicket::getTotalPrize)
-                  .mapToInt(Integer::intValue)
-                  .sum();
-              if (prizeSum > 0) {
-                return Mono.fromCallable(() ->
-                        purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                            session.getUuid(), null, null, session.getGameType()))
-                    .filter(refillSuccess -> refillSuccess)
-                    .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid()))
-                    .doOnNext(endUserSession ->
-                        logRepository.log(new NewBonusGameSessionMessage(
-                            session.getGameType(), null, prizeSum,
-                            NewBonusGameSessionMessage.SessionState.COMPLETED
-                        ))
-                    )
-                    .map(result -> GameCompleteResult.builder()
-                        .status(PlayStatusResponse.SUCCESS)
-                        .totalPrize(prizeSum)
-                        .tickets(tickets)
-                        .build()
-                    )
-                    .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
-                    .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
-              } else {
-                return userSessionService.endUserSession(session.getUuid())
-                    .doOnNext(endUserSession ->
-                        logRepository.log(new NewBonusGameSessionMessage(
-                            session.getGameType(), null, prizeSum,
-                            NewBonusGameSessionMessage.SessionState.COMPLETED
-                        ))
-                    )
-                    .map(result -> GameCompleteResult.builder()
-                        .status(PlayStatusResponse.SUCCESS)
-                        .totalPrize(prizeSum)
-                        .tickets(tickets)
-                        .build()
-                    );
-              }
+              var prizeSum = tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum();
+              return executeDebit(session, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
+                  .flatMap(debitResp -> userSessionService.endUserSession(session.getUuid())
+                      .doOnNext(endUserSession ->
+                          logRepository.log(new NewBonusGameSessionMessage(
+                              session.getGameType(), null, prizeSum,
+                              NewBonusGameSessionMessage.SessionState.COMPLETED
+                          ))
+                      )
+                      .map(result -> GameCompleteResult.builder()
+                          .status(PlayStatusResponse.SUCCESS)
+                          .tickets(tickets)
+                          .build())
+                  )
+                  .onErrorResume(error -> {
+                    log.error("Error when completeBonusGame with prize: {}", error.getMessage());
+                    return Mono.just(GameCompleteResult.error(REFILL_ERROR));
+                  });
             })
-            .defaultIfEmpty(
-                GameCompleteResult.builder()
-                    .status(PlayStatusResponse.SUCCESS)
-                    .totalPrize(tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum())
-                    .tickets(tickets)
-                    .build()
-            )
+            .defaultIfEmpty(GameCompleteResult.builder().status(PlayStatusResponse.SUCCESS).tickets(tickets).build())
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
@@ -183,9 +151,4 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
             )
         ).collectList();
   }
-
-    private boolean isIntervalGame(String gameType) {
-        return gameType != null && gameType.endsWith("_INTERVAL");
-    }
-
 }

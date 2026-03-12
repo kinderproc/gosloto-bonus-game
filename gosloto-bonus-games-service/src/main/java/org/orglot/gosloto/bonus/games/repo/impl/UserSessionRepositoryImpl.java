@@ -84,20 +84,26 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
 
   @Override
   public Mono<UUID> createUserSession(@NonNull UserSession us) {
-    return databaseClient.sql(UserSessionRepositorySql.CREATE_USER_SESSION)
+    var spec = databaseClient.sql(UserSessionRepositorySql.CREATE_USER_SESSION)
         .bind("uuid", us.getUuid())
         .bind("user_id", us.getUserId())
         .bind("game_type", us.getGameType())
+        .bind("payment_kind", us.getPaymentKind())
         .bind("session_state", SessionState.START.name())
         .bind("bet", us.getBet())
         .bind("sap_transaction_id", Objects.isNull(us.getSapTransactionId()) ? "" : us.getSapTransactionId())
         .bind("prize", us.getPrize().toString())
         .bind("platform", us.getPlatform())
         .bind("os", Objects.isNull(us.getOs()) ? "" : us.getOs())
-        .bind("vipLevel", us.getVipLevel())
-        .fetch()
-        .rowsUpdated()
-        .map(r -> us.getUuid());
+        .bind("vipLevel", us.getVipLevel());
+    if (us.getPaymentId() != null) {
+      spec = spec.bind("payment_id", us.getPaymentId());
+    } else {
+      spec = spec.bindNull("payment_id", String.class);
+    }
+    return spec.fetch()
+               .rowsUpdated()
+               .map(r -> us.getUuid());
   }
 
   @Override
@@ -139,6 +145,22 @@ public class UserSessionRepositoryImpl implements UsersSessionsRepository {
             .rowsUpdated()
             .map(r -> r > 0 ? Boolean.TRUE : Boolean.FALSE)
             .defaultIfEmpty(Boolean.FALSE);
+  }
+
+  @Override
+  public Mono<UserSession> findByUserIdAndGameTypeAndPayment(long userId, String gameType, String paymentKind,
+                                                             String paymentId, List<String> sessionStates) {
+    var spec = databaseClient.sql(UserSessionRepositorySql.FIND_ACTIVE_SESSION_BY_PAYMENT)
+        .bind("user_id", userId)
+        .bind("game_type", gameType)
+        .bind("payment_kind", paymentKind)
+        .bind("session_states", sessionStates);
+    if (paymentId != null) {
+      spec = spec.bind("payment_id", paymentId);
+    } else {
+      spec = spec.bindNull("payment_id", String.class);
+    }
+    return spec.map(UserSessionRowMapper.MAPPING_FUNCTION).one();
   }
 
 }

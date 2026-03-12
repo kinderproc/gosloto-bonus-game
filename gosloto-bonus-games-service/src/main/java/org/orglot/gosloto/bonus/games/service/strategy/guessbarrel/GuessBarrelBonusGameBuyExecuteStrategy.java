@@ -111,6 +111,8 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
               .createUserSession(
                   data.getNewUUID(),
                   gameBuy.getGameType(),
+                  data.getPaymentKind(),
+                  data.getPaymentId(),
                   gameBuy.getUserId(),
                   betData,
                   data.getSapTransactionId(),

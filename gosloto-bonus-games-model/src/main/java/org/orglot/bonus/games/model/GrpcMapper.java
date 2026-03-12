@@ -29,6 +29,7 @@ import org.orglot.bonus.games.model.response.LotteryDrawInfo;
 import org.orglot.bonus.games.model.response.LotteryTicket;
 import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
+import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
@@ -57,6 +58,7 @@ import org.orglot.gosloto.bonus.games.grpc.NullableBonusGameBuyDataRequest;
 import org.orglot.gosloto.bonus.games.grpc.NullableGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
+import org.orglot.gosloto.bonus.games.grpc.PaymentRuleGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PuzzleGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PuzzleItemGrpc;
@@ -642,10 +644,18 @@ public class GrpcMapper {
   }
 
   private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
-    return BonusGameBuyDataRequest.newBuilder()
-        .setMultiplier(gameData.getMultiplier())
-        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
-        .build();
+    BonusGameBuyDataRequest.Builder builder = BonusGameBuyDataRequest.newBuilder();
+    builder.setMultiplier(gameData.getMultiplier());
+    if (gameData.getCoupons() != null && !gameData.getCoupons().isEmpty()) {
+      builder.addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()));
+    }
+    if (gameData.getDrawId() != null) {
+      builder.setDrawId(NullableLong.newBuilder().setValue(gameData.getDrawId()).build());
+    }
+    if (gameData.getWinNumbers() != null && !gameData.getWinNumbers().isEmpty()) {
+      builder.addAllWinNumbers(gameData.getWinNumbers());
+    }
+    return builder.build();
   }
 
   private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {
@@ -663,6 +673,7 @@ public class GrpcMapper {
         .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
         .setSelection(toNullableInteger(coupon.getSelection()))
+        .setBarcode(toNullableLong(coupon.getBarcode()))
         .build();
   }
 
@@ -717,6 +728,12 @@ public class GrpcMapper {
         NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 
+  private static NullableLong toNullableLong(Long value) {
+    return Objects.nonNull(value) ?
+        NullableLong.newBuilder().setValue(value).build() :
+        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build();
+  }
+
   public static PuzzleModel toPuzzleModel(org.orglot.gosloto.reward.grpc.Puzzle grpc) {
     PuzzleModel.PuzzleModelBuilder builder = PuzzleModel.builder()
         .url(grpc.getUrl())
@@ -724,6 +741,32 @@ public class GrpcMapper {
     NullableLong id = grpc.getPuzzleId();
     if (id.hasValue()) {
       builder.id(id.getValue());
+    }
+    return builder.build();
+  }
+
+  public static PaymentRule toPaymentRule(PaymentRuleGrpc grpc) {
+    return PaymentRule.builder()
+        .number(grpc.getMode())
+        .currency(grpc.getPaymentId().hasValue() ? grpc.getPaymentId().getValue() : null)
+        .paymentKind(grpc.getPaymentKind())
+        .price(Integer.parseInt(grpc.getPaymentValue()))
+        .randomPrizeIds(grpc.getWinRewardRuleIdsList())
+        .randomRewardIds(grpc.getLoseRewardRuleIdsList())
+        .build();
+  }
+
+  public static PaymentRuleGrpc toPaymentRuleGrpc(PaymentRule rule) {
+    var builder = PaymentRuleGrpc.newBuilder()
+        .setMode(rule.getNumber())
+        .setPaymentKind(rule.getPaymentKind())
+        .setPaymentValue(String.valueOf(rule.getPrice()))
+        .addAllWinRewardRuleIds(rule.getRandomPrizeIds() != null ? rule.getRandomPrizeIds() : Collections.emptyList())
+        .addAllLoseRewardRuleIds(rule.getRandomRewardIds() != null ? rule.getRandomRewardIds() : Collections.emptyList());
+    if (rule.getCurrency() == null) {
+      builder.setPaymentId(NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    } else {
+      builder.setPaymentId(NullableString.newBuilder().setValue(rule.getCurrency()).build());
     }
     return builder.build();
   }
