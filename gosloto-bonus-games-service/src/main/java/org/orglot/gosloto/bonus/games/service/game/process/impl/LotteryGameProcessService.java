@@ -42,6 +42,9 @@ import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ER
 @Service
 public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
 
+  private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
+      "GUESSBARREL_SOFT", "RUSLOTTODRAWING");
+
   public static final TypeReference<Map<String, Object>> BET_DATA_TYPE_REF = new TypeReference<>() {
   };
   public static final TypeReference<List<BetCoupon>> BET_COUPONS_TYPE_REF = new TypeReference<>() {
@@ -117,8 +120,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     double multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
-    if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE") || Objects.equals(gameBuy.getGameType(), "GUESSBARREL") ||
-        Objects.equals(gameBuy.getGameType(), "GUESSBARREL_SOFT") || Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
+    if (BASE_PRICE_GAMES.contains(gameBuy.getGameType())) {
       return baseCouponPrice;
     }
     return coupons
