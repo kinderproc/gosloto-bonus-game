@@ -110,7 +110,6 @@ public class DefaultBuyService {
                             ? gameBuy.getGameType().substring(0, gameBuy.getGameType().length() - INTERVAL_SUFFIX.length())
                             : gameBuy.getGameType();
 
-                    // Fetch rules for the requested game type, fallback to base mnemonic for interval games if needed
                     Mono<PaymentRuleEntity> ruleMono = paymentRulesService.getRulesByMnemonic(mnemonicForRules)
                             .filter(rule -> Objects.equals(rule.getMode(), actualMode))
                             .next()
@@ -216,7 +215,7 @@ public class DefaultBuyService {
         BonusGameBuyDto buyDto = new BonusGameBuyDto()
                 .setUserId(buy.getUserId())
                 .setGameType(buy.getGameType())
-                .setMode(actualMode) // Use actualMode (forced 1 for interval)
+                .setMode(actualMode)
                 .setModePrice(buy.getPrice());
 
         BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId())
@@ -328,7 +327,6 @@ public class DefaultBuyService {
         var gameModes = bonusGameSettingsService.getModes(settingsGameType).stream()
                 .map(Mode::getNumber).toList();
 
-        // For interval games, we enforce mode 1 later, but we check here if mode 1 is valid for the base game.
         int validationMode = isInterval ? 1 : gameBuy.getMode();
 
         if (!gameModes.contains(validationMode)) {
