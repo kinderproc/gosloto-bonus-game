@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -27,8 +28,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public abstract class AbstractBonusGameProcessHandler implements BonusGameProcessHandler {
 
-  private static final String REASON = "ZQUEST";
-  private static final String PRODUCT_CODE = "29300";
+  private static final String REASON = "ZBONUS_SHOP";
   private static final String TERMINAL = "1035";
   private static final String ACTION_TYPE = "PAY";
 
@@ -36,6 +36,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   protected final DefaultBuyService defaultBuyService;
   protected final GrpcGoslotoAccrualClient accrualClient;
   protected final PaymentRulesService paymentRulesService;
+  protected final AppProperties appProperties;
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -102,10 +103,10 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
           details.put("mobile", mobile != null ? mobile : "");
           details.put("reason", REASON);
           details.put("description", "Win " + session.getGameType());
-          details.put("productCode", PRODUCT_CODE);
+          details.put("productCode", appProperties.getProductCode());
           details.put("terminal", TERMINAL);
           details.put("action", ACTION_TYPE);
-          details.put("price", String.valueOf(prizeSum));
+          details.put("price", String.valueOf(debitValue));
           details.put("game_type", session.getGameType());
           details.put("game_mnemonic", session.getGameType());
           details.put("payment_kind", session.getPaymentKind());

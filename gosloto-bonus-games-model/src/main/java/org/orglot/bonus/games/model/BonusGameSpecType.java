@@ -34,6 +34,10 @@ public enum BonusGameSpecType {
      */
     SESSION,
     /**
+     * Тип межтиражный
+     */
+    INTERVAL,
+    /**
      * Тип призовой
      */
     BINGO_STEP

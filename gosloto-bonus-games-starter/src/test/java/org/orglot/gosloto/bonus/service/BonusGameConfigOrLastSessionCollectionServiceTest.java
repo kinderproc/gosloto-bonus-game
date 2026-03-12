@@ -117,7 +117,7 @@ public class BonusGameConfigOrLastSessionCollectionServiceTest {
                         .priceAndScale(List.of(PriceAndScaleOfMode.builder().price(81).scale(Map.of()).build())).build());
 
         var gameConfig = new ModeTypeGameConfig(expectedResult, gameType);
-        var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId).block();
+        var result = reactiveBonusGameServiceImpl.getBonusGameConfigOrSessionUUID(gameType, userId, false).block();
 
         assertEquals(gameConfig.getModes(), result.getGameConfig().getModes());
     }

@@ -79,11 +79,12 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    * @return UUID активной сессии или возможные ставки игры (конфигурации)
    */
   @Override
-  public Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, @NotNull String gameType) {
+  public Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, @NotNull String gameType, Boolean includeRewards) {
     return bonusGameService.getBonusGameConfig(GetBonusGameConfigRequest.newBuilder()
             .setGameType(gameType)
             .setUserId(Objects.isNull(userId) ? NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build() :
                 NullableLong.newBuilder().setValue(userId).build())
+            .setIncludeRewards(includeRewards)
             .build())
         .map(GrpcMapper::toBonusGameConfigOrLastSession)
         .defaultIfEmpty(BonusGameConfigOrLastSession.empty())

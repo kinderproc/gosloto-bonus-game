@@ -28,38 +28,37 @@ import static org.orglot.gosloto.bonus.games.service.strategy.nards.model.Parity
 @RequiredArgsConstructor
 @SuppressWarnings("LineLength")
 public class NardsCalcWinCombinationService implements LotteryGameCalculateWinCombinationService<NardsWinCalculateData, NardsWinCalculateResult> {
+  private static final int GAME_DIGIT_COUNT = 8;
 
   private final NardsCalculateWinCombinationProcessor nardsCalculateWinCombinationProcessor;
 
   @Override
   public Mono<NardsWinCalculateResult> calculate(@Valid @NotNull NardsWinCalculateData data) {
-    List<Integer> wibComb = nardsCalculateWinCombinationProcessor.calculate(
+    final boolean hasCombination = data.getCombination() != null && data.getCombination().size() == GAME_DIGIT_COUNT;
+    final boolean hasParity = data.getParity() != null && data.getParity() != UNKNOWN;
+    List<Integer> winComb = nardsCalculateWinCombinationProcessor.calculate(
         NardsWinCombinationMapper.MAPPER.toNardsWinCombinationCalculateData(data)
     );
-    ParityType parity = calculateParity(wibComb.subList(0, wibComb.size() - 1));
-    return Mono.zip(
-            Mono.justOrEmpty(data.getCombinationData())
-                .filter(reward -> BONUS == reward.getType())
-                .mapNotNull(NardsRewardCombinationData::getPrize)
-                .defaultIfEmpty(0),
-            Mono.justOrEmpty(data.getParity())
-                .filter(p -> UNKNOWN != p)
-                .filter(selectedParity -> selectedParity == parity)
-                .mapNotNull(selectedParity -> data.getParityData().get(selectedParity))
-                .filter(reward -> BONUS == reward.getType())
-                .mapNotNull(NardsRewardParityData::getPrize)
-                .defaultIfEmpty(0)
-        )
-        .map(tuple -> tuple.getT1() + tuple.getT2())
-        .flatMap(prize -> Mono.justOrEmpty(data.getMultiplier())
-            .map(m -> prize * m)
-            .defaultIfEmpty(prize)
-        )
+    ParityType parity = calculateParity(winComb.subList(0, winComb.size() - 1));
+
+    Mono<Integer> t1 = Mono.justOrEmpty(data.getCombinationData())
+        .filter(r -> hasCombination)
+        .filter(r -> BONUS == r.getType())
+        .mapNotNull(NardsRewardCombinationData::getPrize)
+        .defaultIfEmpty(0);
+    Mono<Integer> t2 = Mono.justOrEmpty(data.getParityData())
+        .filter(map -> hasParity)
+        .map(map -> map.get(data.getParity()))
+        .filter(r -> data.getParity() == parity)
+        .filter(r -> r != null && BONUS == r.getType())
+        .mapNotNull(NardsRewardParityData::getPrize)
+        .defaultIfEmpty(0);
+    return Mono.zip(t1, t2)
+        .map(t -> t.getT1() + t.getT2())
         .map(prize -> new NardsWinCalculateResult()
-            .setWinCombination(wibComb)
+            .setWinCombination(winComb)
             .setParity(parity)
-            .setPrize(prize)
-        );
+            .setPrize(prize * Math.max(1, data.getMultiplier())));
   }
 
   private ParityType calculateParity(List<Integer> winCombination) {

@@ -23,7 +23,7 @@ public interface BonusGameOperations {
 
     Mono<AvailableBonusGames> getAvailableBonusGames();
 
-    Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, String gameType);
+    Mono<BonusGameConfigOrLastSession> getBonusGameConfig(Long userId, String gameType, Boolean includeRewards);
 
     Mono<BonusGameBuyStatus> buy(BonusGameBuy gameBuy);
 

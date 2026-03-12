@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.SessionState;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
@@ -43,8 +44,7 @@ import java.util.stream.Collectors;
 public class DefaultBuyService {
 
   private static final String TRANSACTION_PATH = "bonus-games";
-  private static final String REASON = "ZQUEST";
-  private static final String PRODUCT_CODE = "29300";
+  private static final String REASON = "ZBONUS_SHOP";
   private static final String TERMINAL = "1035";
   private static final String ACTION_TYPE = "PAY";
   private static final String PRICE_KEY = "price";
@@ -61,6 +61,7 @@ public class DefaultBuyService {
 
   protected final BonusGameSettingsService bonusGameSettingsService;
   protected final UserSessionService userSessionService;
+  protected final AppProperties appProperties;
   private final LogRepository logRepository;
   private final RewardService rewardService;
   private final PrizeService prizeService;
@@ -77,7 +78,8 @@ public class DefaultBuyService {
                            List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
                            UserPuzzleCollectionService puzzleCollectionService,
                            GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
-                           PaymentRulesService paymentRulesService) {
+                           PaymentRulesService paymentRulesService,
+                           AppProperties appProperties) {
     this.userSessionService = userSessionService;
     this.logRepository = logRepository;
     this.rewardService = rewardService;
@@ -89,6 +91,7 @@ public class DefaultBuyService {
     this.puzzleCollectionService = puzzleCollectionService;
     this.grpcGoslotoAccrualClient = grpcGoslotoAccrualClient;
     this.paymentRulesService = paymentRulesService;
+    this.appProperties = appProperties;
   }
 
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy, Double calculatedPrice, boolean needConsume) {
@@ -140,10 +143,10 @@ public class DefaultBuyService {
     details.put(MOBILE_KEY, buy.getMobile());
     details.put(REASON_KEY, REASON);
     details.put(DESCRIPTION_KEY, "Purchase " + buy.getGameType());
-    details.put(PRODUCT_CODE_KEY, PRODUCT_CODE);
+    details.put(PRODUCT_CODE_KEY, appProperties.getProductCode());
     details.put(TERMINAL_KEY, TERMINAL);
     details.put(ACTION_TYPE_KEY, ACTION_TYPE);
-    details.put(PRICE_KEY, String.valueOf(finalPrice));
+    details.put(PRICE_KEY, String.valueOf(creditValue));
     details.put(GAME_TYPE_KEY, buy.getGameType());
     details.put(MNEMONIC_KEY, buy.getGameType());
     details.put(PAYMENT_KIND_KEY, rule.getPaymentKind());
@@ -230,18 +233,29 @@ public class DefaultBuyService {
         .defaultIfEmpty(BonusGameBuyStatus.error("Error during session initialization"));
   }
 
-  protected Mono<RewardResponseDto> executeOnlyCredit(UUID sessionUuid, String paymentKind, String paymentId,
+  protected Mono<RewardResponseDto> executeOnlyCredit(UUID transactionId, UUID sessionUuid, String consumableUuid,
+                                                      String paymentKind, String paymentId,
                                                       Double price, String mobile, Long userId, String gameType) {
     long finalPrice = Math.round(price);
     long creditValue = "BONUS".equals(paymentKind) ? finalPrice * 100 : finalPrice;
     Map<String, String> details = new HashMap<>();
-    details.put("mobile", mobile);
-    details.put("price", String.valueOf(finalPrice));
+    details.put("mobile", mobile != null ? mobile : "");
+    details.put("price", String.valueOf(creditValue));
     details.put("game_type", gameType);
     details.put("payment_kind", paymentKind);
     details.put("payment_id", paymentId != null ? paymentId : "BONUS_WALLET");
+    details.put("reason", REASON);
+    details.put("description", "Purchase consumable " + gameType);
+    details.put("productCode", appProperties.getProductCode());
+    details.put("terminal", TERMINAL);
+    details.put("action", ACTION_TYPE);
+    details.put("game_mnemonic", gameType);
+    details.put("session_id", sessionUuid.toString());
+    if (consumableUuid != null) {
+      details.put("consumable_id", consumableUuid);
+    }
     var creditRequest = TransactionalCreditRequestDto.builder()
-        .transactionId(sessionUuid.toString())
+        .transactionId(transactionId.toString())
         .transactionPath(TRANSACTION_PATH)
         .transactionDetails(details)
         .userId(userId)

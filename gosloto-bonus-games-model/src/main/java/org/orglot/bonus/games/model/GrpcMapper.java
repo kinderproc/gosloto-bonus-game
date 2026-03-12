@@ -190,6 +190,7 @@ public class GrpcMapper {
             .priceSegment(mode.getPriceSegment())
             .priceAndScale(toPriceAndScaleOfModeList(mode.getPriceAndScaleList()))
             .description(mode.getDescription().hasValue() ? mode.getDescription().getValue() : null)
+            .rewards(toRewards(mode.getRewards()))
             .build())
         .collect(Collectors.toList());
   }
@@ -476,7 +477,7 @@ public class GrpcMapper {
     if (Objects.equals(rg, RewardGrpc.getDefaultInstance())) {
       return null;
     }
-    return Reward.builder()
+    Reward reward = Reward.builder()
         .id(rg.getId().hasValue() ? rg.getId().getValue() : null)
         .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)
         .value(rg.getValue().hasValue() ? rg.getValue().getValue() : null)
@@ -485,6 +486,16 @@ public class GrpcMapper {
         .description(rg.getDescription().hasValue() ? rg.getDescription().getValue() : null)
         .name(rg.getName().hasValue() ? rg.getName().getValue() : null)
         .build();
+    if (rg.getPossibleRewardsCount() > 0) {
+      var possibleReward = rg.getPossibleRewardsList().stream()
+          .map(GrpcMapper::toReward)
+          .filter(Objects::nonNull)
+          .toList();
+      reward.setPossibleRewards(possibleReward);
+    } else {
+      reward.setPossibleRewards(Collections.emptyList());
+    }
+    return reward;
   }
 
   public GetAndApplyRewardsRequestGrpc toGetAndApplyRewardsRequestGrpc(List<Integer> ids, ApplyRewardUserData userData) {
