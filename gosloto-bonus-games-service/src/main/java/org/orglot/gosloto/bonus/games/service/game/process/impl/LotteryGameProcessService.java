@@ -42,13 +42,13 @@ import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ER
 @Service
 public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
 
-  private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
-      "GUESSBARREL_SOFT", "RUSLOTTODRAWING");
-
   public static final TypeReference<Map<String, Object>> BET_DATA_TYPE_REF = new TypeReference<>() {
   };
   public static final TypeReference<List<BetCoupon>> BET_COUPONS_TYPE_REF = new TypeReference<>() {
   };
+
+  private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
+      "GUESSBARREL_SOFT", "RUSLOTTODRAWING");
 
   private final BonusGameSettingsService bonusGameSettingsService;
   private final LogRepository logRepository;
