@@ -8,6 +8,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
@@ -31,8 +32,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                    LogRepository logRepository,
                                    RewardService rewardService,
                                    GrpcGoslotoAccrualClient accrualClient,
-                                   PaymentRulesService paymentRulesService) {
-    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService);
+                                   PaymentRulesService paymentRulesService,
+                                     AppProperties appProperties) {
+    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
     this.logRepository = logRepository;

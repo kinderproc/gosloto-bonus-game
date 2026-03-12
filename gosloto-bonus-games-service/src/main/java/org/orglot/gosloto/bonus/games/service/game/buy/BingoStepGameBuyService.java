@@ -11,6 +11,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
@@ -72,10 +73,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                  GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
                                  PaymentRulesService paymentRulesService,
                                  VisualisationUserGameService visualisationUserGameService,
-                                 VisualisationRedisService visualisationRedisService) {
+                                 VisualisationRedisService visualisationRedisService,
+                                 AppProperties appProperties) {
     super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
         bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
-        grpcGoslotoAccrualClient, paymentRulesService);
+        grpcGoslotoAccrualClient, paymentRulesService, appProperties);
     this.visualisationUserGameService = visualisationUserGameService;
     this.visualisationRedisService = visualisationRedisService;
     this.paymentRulesService = paymentRulesService;
