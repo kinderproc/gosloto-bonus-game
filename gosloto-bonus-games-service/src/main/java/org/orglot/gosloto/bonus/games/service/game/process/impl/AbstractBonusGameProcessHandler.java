@@ -5,12 +5,14 @@ import lombok.RequiredArgsConstructor;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
 import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
@@ -130,4 +132,25 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         })
         .switchIfEmpty(Mono.just(new RewardResponseDto()));
   }
+
+    protected boolean isIntervalGame(String gameType) {
+        return gameType != null && gameType.endsWith("_INTERVAL");
+    }
+
+    protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy, BonusGameSettingsService settingsService) {
+        String baseGameType = gameBuy.getGameType().substring(0,
+                gameBuy.getGameType().length() - "_INTERVAL".length());
+        BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
+        var modes = settingsService.getModes(baseBonusType);
+        var mode1 = modes.stream()
+                .filter(m -> m.getNumber().equals(1))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Mode 1 not found for game " + baseGameType));
+        int price = mode1.getPrice();
+        gameBuy.setMode(1);
+        gameBuy.setPrice(price);
+        return defaultBuyService.buyGame(gameBuy, (double) price, false);
+    }
+
 }

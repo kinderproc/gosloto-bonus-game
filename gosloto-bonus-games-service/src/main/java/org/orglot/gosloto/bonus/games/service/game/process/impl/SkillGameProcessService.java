@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -20,9 +22,9 @@ import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Objects;
-import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -90,6 +92,14 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
+
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        if (isIntervalGame(gameBuy.getGameType())) {
+            return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+        }
+        return super.buyGame(gameBuy);
+    }
 
   private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);

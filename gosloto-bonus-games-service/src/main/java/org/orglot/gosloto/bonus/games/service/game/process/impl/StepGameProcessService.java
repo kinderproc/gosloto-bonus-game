@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
@@ -68,6 +70,14 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
             case START -> firstPlay(session, modeNumber);
             default -> this.playInternal(session, modeNumber);
         };
+    }
+
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        if (isIntervalGame(gameBuy.getGameType())) {
+            return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+        }
+        return super.buyGame(gameBuy);
     }
 
     private Mono<BonusGamePlayStatus> firstPlay(@NonNull UserSession session, Integer modeNumber) {
