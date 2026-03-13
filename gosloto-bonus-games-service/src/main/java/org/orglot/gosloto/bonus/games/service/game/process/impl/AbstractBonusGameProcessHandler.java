@@ -33,6 +33,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   private static final String PRODUCT_CODE = "29300";
   private static final String TERMINAL = "1035";
   private static final String ACTION_TYPE = "PAY";
+  private static final String INTERVAL_SUFFIX = "_INTERVAL";
 
   protected final UserSessionService userSessionService;
   protected final DefaultBuyService defaultBuyService;
@@ -134,12 +135,12 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   }
 
     protected boolean isIntervalGame(String gameType) {
-        return gameType != null && gameType.endsWith("_INTERVAL");
+        return gameType != null && gameType.endsWith(INTERVAL_SUFFIX);
     }
 
     protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy, BonusGameSettingsService settingsService) {
         String baseGameType = gameBuy.getGameType().substring(0,
-                gameBuy.getGameType().length() - "_INTERVAL".length());
+                gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
         BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
         var modes = settingsService.getModes(baseBonusType);
         var mode1 = modes.stream()
@@ -152,5 +153,4 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         gameBuy.setPrice(price);
         return defaultBuyService.buyGame(gameBuy, (double) price, false);
     }
-
 }
