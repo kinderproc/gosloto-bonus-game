@@ -72,12 +72,14 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     return BonusGameSpecType.LOTTERY.equals(bonusGameSettingsService.getSpecType(game));
   }
 
-  @Override
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-      goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
-      boolean needConsume = !isIntervalGame(gameBuy.getGameType());
-      return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), needConsume);
-  }
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
+        boolean isInterval = isIntervalGame(gameBuy.getGameType());
+        double price = isInterval ? 0.0 : calculatePrice(gameBuy);
+        boolean needConsume = !isInterval;
+        return defaultBuyService.buyGame(gameBuy, price, needConsume);
+    }
 
   @Override
   public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession,
