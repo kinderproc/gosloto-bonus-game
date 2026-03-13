@@ -111,7 +111,7 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
     double prize = price;
     if (score != 0 || avscore != 0) {
       var scoreResult = (double) score / (double) avscore;
-      var validatedScoreResult = scoreResult > 1 ? 1 : avscore;
+      var validatedScoreResult = scoreResult > 1 ? 1 : scoreResult;
       if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
         prize = validatedScoreResult * prize;
       } else {
