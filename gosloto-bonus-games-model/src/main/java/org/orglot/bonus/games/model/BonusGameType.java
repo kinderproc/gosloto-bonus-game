@@ -38,7 +38,15 @@ public enum BonusGameType {
     TREE_OF_WISHES,
     GUESSBARREL,
     GUESSBARREL_SOFT,
-    RUSLOTTODRAWING;
+    RUSLOTTODRAWING,
+    SHAROMANIA_INTERVAL,
+    PLINKO_INTERVAL,
+    RL30_INTERVAL,
+    SUPERKUZMICH_INTERVAL,
+    SNAKE_INTERVAL,
+    PINBALL_INTERVAL,
+    MINESWEEPER_INTERVAL,
+    AEROHOCKEY_INTERVAL;
 
     private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();
 

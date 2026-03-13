@@ -12,6 +12,7 @@ import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BetJsonParser;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -52,10 +53,11 @@ public class SessionGameBuyService extends DefaultBuyService {
                                  ConsumablesService consumablesService,
                                  UserPuzzleCollectionService userPuzzleCollectionService,
                                  GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
-                                 PaymentRulesService paymentRulesService) {
+                                 PaymentRulesService paymentRulesService,
+                                 AppProperties appProperties) {
         super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
             bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
-            grpcGoslotoAccrualClient, paymentRulesService);
+            grpcGoslotoAccrualClient, paymentRulesService, appProperties);
         this.betJsonParser = betJsonParser;
         this.consumablesService = consumablesService;
     }
@@ -97,20 +99,25 @@ public class SessionGameBuyService extends DefaultBuyService {
     private Mono<BonusGameBuyStatus> buyWithConsumablePrice(BonusGameBuy gameBuy, boolean needConsume) {
         return getConsumablePrice(gameBuy.getConsumableUUID())
             .flatMap(price -> retrieveSessionMono(gameBuy)
-                .flatMap(oldSession -> executeOnlyCredit(
-                    oldSession.getUuid(),
-                    oldSession.getPaymentKind(),
-                    oldSession.getPaymentId(),
-                    price,
-                    gameBuy.getMobile(),
-                    gameBuy.getUserId(),
-                    gameBuy.getGameType()
-                ).map(resp -> {
-                    if (resp.getError() != null) {
-                        return new BonusGameBuyStatus(resp.getError().getMessage());
-                    }
-                    return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
-                }))
+                .flatMap(oldSession -> {
+                    UUID newTransactionId = UUID.randomUUID();
+                    return executeOnlyCredit(
+                        newTransactionId,
+                        oldSession.getUuid(),
+                        gameBuy.getConsumableUUID(),
+                        oldSession.getPaymentKind(),
+                        oldSession.getPaymentId(),
+                        price,
+                        gameBuy.getMobile(),
+                        gameBuy.getUserId(),
+                        gameBuy.getGameType()
+                    ).map(resp -> {
+                        if (resp.getError() != null) {
+                            return new BonusGameBuyStatus(resp.getError().getMessage());
+                        }
+                        return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
+                    });
+                })
                 .switchIfEmpty(Mono.defer(() -> super.buyGame(gameBuy, price, true)))
             );
     }

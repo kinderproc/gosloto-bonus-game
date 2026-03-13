@@ -17,6 +17,7 @@ import org.orglot.bonus.games.model.validate.group.LotteryValid;
 import org.orglot.gosloto.bonus.games.mapper.LotteryMapper;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
@@ -48,7 +49,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   };
 
   private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
-      "GUESSBARREL_SOFT", "RUSLOTTODRAWING");
+      "GUESSBARREL_SOFT","RUSLOTTODRAWING_SOFT", "RUSLOTTODRAWING");
 
   private final BonusGameSettingsService bonusGameSettingsService;
   private final LogRepository logRepository;
@@ -62,8 +63,9 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                                    RewardService rewardService,
                                    GoslotoValidator goslotoValidator,
                                    GrpcGoslotoAccrualClient accrualClient,
-                                   PaymentRulesService paymentRulesService) {
-    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService);
+                                   PaymentRulesService paymentRulesService,
+                                   AppProperties appProperties) {
+    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService, appProperties);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
     this.logRepository = logRepository;
@@ -102,6 +104,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                       )
                       .map(result -> GameCompleteResult.builder()
                           .status(PlayStatusResponse.SUCCESS)
+                          .totalPrize(prizeSum)
                           .tickets(tickets)
                           .build())
                   )
@@ -110,7 +113,11 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                     return Mono.just(GameCompleteResult.error(REFILL_ERROR));
                   });
             })
-            .defaultIfEmpty(GameCompleteResult.builder().status(PlayStatusResponse.SUCCESS).tickets(tickets).build())
+            .defaultIfEmpty(GameCompleteResult.builder()
+                .status(PlayStatusResponse.SUCCESS)
+                .totalPrize(tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum())
+                .tickets(tickets)
+                .build())
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
