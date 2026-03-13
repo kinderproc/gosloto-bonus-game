@@ -106,9 +106,9 @@ public class DefaultBuyService {
                     }
 
                     String mnemonicForRules = gameBuy.getGameType();
-                    String baseMnemonic = isInterval
-                            ? gameBuy.getGameType().substring(0, gameBuy.getGameType().length() - INTERVAL_SUFFIX.length())
-                            : gameBuy.getGameType();
+                    String baseMnemonic = isInterval ?
+                           gameBuy.getGameType().substring(0,
+                           gameBuy.getGameType().length() - INTERVAL_SUFFIX.length()) : gameBuy.getGameType();
 
                     Mono<PaymentRuleEntity> ruleMono = paymentRulesService.getRulesByMnemonic(mnemonicForRules)
                             .filter(rule -> Objects.equals(rule.getMode(), actualMode))

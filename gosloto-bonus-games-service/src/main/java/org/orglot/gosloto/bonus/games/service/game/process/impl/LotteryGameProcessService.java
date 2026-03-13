@@ -154,6 +154,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
             )
         ).collectList();
   }
+
     private boolean isIntervalGame(String gameType) {
         return gameType != null && gameType.endsWith("_INTERVAL");
     }
