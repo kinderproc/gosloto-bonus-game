@@ -11,7 +11,6 @@ import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
-import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.BingoStepGameBuyService;
 import org.orglot.gosloto.components.log.LogRepository;
@@ -22,37 +21,38 @@ import reactor.core.publisher.Mono;
 @Service
 public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler {
 
-  private final BonusGameSettingsService bonusGameSettingsService;
-  private final LogRepository logRepository;
-  private final RewardService rewardService;
+    private final BonusGameSettingsService bonusGameSettingsService;
 
-  public BingoStepGameProcessService(UserSessionService userSessionService,
-                                   BonusGameSettingsService bonusGameSettingsService,
-                                   BingoStepGameBuyService bingoStepGameBuyService,
-                                   LogRepository logRepository,
-                                   RewardService rewardService,
-                                   GrpcGoslotoAccrualClient accrualClient,
-                                   PaymentRulesService paymentRulesService,
-                                     AppProperties appProperties) {
-    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties);
-    this.bonusGameSettingsService = bonusGameSettingsService;
-    this.rewardService = rewardService;
-    this.logRepository = logRepository;
-  }
+    public BingoStepGameProcessService(UserSessionService userSessionService,
+                                       BonusGameSettingsService bonusGameSettingsService,
+                                       BingoStepGameBuyService bingoStepGameBuyService,
+                                       LogRepository logRepository,
+                                       GrpcGoslotoAccrualClient accrualClient,
+                                       PaymentRulesService paymentRulesService,
+                                       AppProperties appProperties) {
+        super(userSessionService, bingoStepGameBuyService, accrualClient,
+                paymentRulesService, appProperties, logRepository);
+        this.bonusGameSettingsService = bonusGameSettingsService;
+    }
 
-  @Override
-  public boolean supportedGame(BonusGameType game) {
-    return BonusGameSpecType.BINGO_STEP.equals(bonusGameSettingsService.getSpecType(game));
-  }
+    @Override
+    public boolean supportedGame(BonusGameType game) {
+        return BonusGameSpecType.BINGO_STEP.equals(
+                bonusGameSettingsService.getSpecType(game));
+    }
 
-  @Override
-  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    return super.buyGame(gameBuy);
-  }
+    @Override
+    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        return super.buyGame(gameBuy);
+    }
 
-  @Override
-  public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
-    return null;
-  }
-
+    @Override
+    protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                           Boolean isWin,
+                                                           int score,
+                                                           int avscore,
+                                                           String mobile) {
+        return Mono.error(new UnsupportedOperationException(
+                "BingoStepGameProcessService does not support completeBonusGame"));
+    }
 }
