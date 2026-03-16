@@ -19,6 +19,7 @@ import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetJsonParser;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ConsumablesService;
@@ -68,6 +69,7 @@ class SessionGameBuyServiceTest {
     @Mock
     private BonusGameBuyExecuteStrategy strategy;
     private SessionGameBuyService sut;
+    private AppProperties appProperties;
 
     @BeforeEach
     void setUp() {
@@ -84,7 +86,8 @@ class SessionGameBuyServiceTest {
                 consumablesService,
                 userPuzzleCollectionService,
                 grpcGoslotoAccrualClient,
-                paymentRulesService
+                paymentRulesService,
+                appProperties
         );
     }
 

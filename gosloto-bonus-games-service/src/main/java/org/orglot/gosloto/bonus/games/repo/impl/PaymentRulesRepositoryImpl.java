@@ -25,8 +25,8 @@ public class PaymentRulesRepositoryImpl implements PaymentRulesRepository {
     return databaseClient.sql(PaymentRulesSql.FIND_ALL_BY_MNEMONIC)
         .bind("mnemonic", mnemonic)
         .map((row, meta) -> {
-        Long[] visualizationIds = row.get("visualization_reward_rule_ids", Long[].class);
-        return PaymentRuleEntity.builder()
+          Long[] visualizationIds = row.get("visualization_reward_rule_ids", Long[].class);
+          return PaymentRuleEntity.builder()
             .paymentId(row.get("payment_id", String.class))
             .mode(row.get("mode", Integer.class))
             .paymentKind(row.get("payment_kind", String.class))

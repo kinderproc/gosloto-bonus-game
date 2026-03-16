@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
@@ -32,115 +33,100 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @Service
 public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
 
-    private final BonusGameSettingsService bonusGameSettingsService;
-    private final PurchaseService purchaseService;
-    private final RewardService rewardService;
+  private final BonusGameSettingsService bonusGameSettingsService;
+  private final PurchaseService purchaseService;
+  private final LogRepository logRepository;
+  private final RewardService rewardService;
 
-    public PrizeGameProcessService(UserSessionService userSessionService,
-                                   BonusGameSettingsService bonusGameSettingsService,
-                                   PurchaseService purchaseService,
-                                   LogRepository logRepository,
-                                   RewardService rewardService,
-                                   DefaultBuyService defaultBuyService,
-                                   GrpcGoslotoAccrualClient accrualClient,
-                                   PaymentRulesService paymentRulesService) {
-        super(userSessionService, defaultBuyService, accrualClient,
-                paymentRulesService, logRepository);
-        this.bonusGameSettingsService = bonusGameSettingsService;
-        this.purchaseService = purchaseService;
-        this.rewardService = rewardService;
-    }
+  public PrizeGameProcessService(UserSessionService userSessionService,
+                                 BonusGameSettingsService bonusGameSettingsService,
+                                 PurchaseService purchaseService,
+                                 LogRepository logRepository,
+                                 RewardService rewardService,
+                                 DefaultBuyService defaultBuyService,
+                                 GrpcGoslotoAccrualClient accrualClient,
+                                 PaymentRulesService paymentRulesService,
+                                 AppProperties appProperties) {
+    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService, appProperties);
+    this.bonusGameSettingsService = bonusGameSettingsService;
+    this.purchaseService = purchaseService;
+    this.logRepository = logRepository;
+    this.rewardService = rewardService;
+  }
 
-    @Override
-    public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.PRIZE.equals(
-                bonusGameSettingsService.getSpecType(game));
-    }
+  @Override
+  public boolean supportedGame(BonusGameType game) {
+    return BonusGameSpecType.PRIZE.equals(bonusGameSettingsService.getSpecType(game));
+  }
 
-    @Override
-    public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-        return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice().doubleValue(), false);
-    }
+  @Override
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    return defaultBuyService.buyGame(gameBuy, gameBuy.getPrice().doubleValue(), false);
+  }
 
-    @Override
-    protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
-                                                           Boolean isWin,
-                                                           int score,
-                                                           int avscore,
-                                                           String mobile) {
-        return Mono.just(userSession)
-                .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
-                        .contains(session.getSessionState()))
-                .flatMap(session -> {
-                    if (Objects.isNull(isWin) && avscore == 0) {
-                        return Mono.just(GameCompleteResult.error("avscore is null"));
-                    }
-                    var bet = BetDataService.fromJsonBetData(
-                            userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-                    var price = BetDataService.getIntFromJsonString(
-                            bet.get(BetDataService.PRICE));
-                    return purchaseService.consumeAttempt(userSession.getUserId(), price)
-                            .filter(result -> result)
-                            .flatMap(result -> {
-                                var reward = rewardService.getAndApplyRewards(userSession, mobile);
-                                int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
-                                return executeDebit(session, prizeSum,
-                                        isWin != null ? isWin : prizeSum > 0, mobile)
-                                        .flatMap(debitResp -> userSessionService
-                                                .endUserSession(session.getUuid(),
-                                                        prizeSum > 0 ? userSession.getPrize() : List.of(NO_WIN))
-                                                .doOnNext(endUserSession -> logRepository.log(
-                                                        new NewBonusGameSessionMessage(
-                                                                session.getGameType(), null,
-                                                                prizeSum,
-                                                                NewBonusGameSessionMessage.SessionState.COMPLETED)))
-                                                .flatMap(r -> reward.map(rewards -> GameCompleteResult.builder()
-                                                        .rewards(rewards)
-                                                        .totalPrize(prizeSum)
-                                                        .status(PlayStatusResponse.SUCCESS)
-                                                        .build())))
-                                        .onErrorResume(error -> {
-                                            log.error("Error when completeBonusGame with prize: {}",
-                                                    error.getMessage());
-                                            return Mono.just(GameCompleteResult.error(REFILL_ERROR));
-                                        });
-                            })
-                            .defaultIfEmpty(GameCompleteResult.builder()
-                                    .totalPrize(userSession.getPrize()
-                                            .stream()
-                                            .mapToInt(Integer::intValue)
-                                            .sum())
-                                    .status(PlayStatusResponse.ERROR)
-                                    .build());
-                })
-                .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-                        .totalPrize(userSession.getPrize()
-                                .stream()
-                                .mapToInt(Integer::intValue)
-                                .sum())
-                        .status(PlayStatusResponse.SUCCESS)
-                        .build()))
-                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
-    }
-
-    private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
-        var bet = BetDataService.fromJsonBetData(
-                userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
-        var modes = bonusGameSettingsService.getModes(
-                BonusGameType.valueOf(userSession.getGameType()));
-        var price = BetDataService.getBetPrice(bet, modes);
-        double prize = price;
-        if (score != 0 || avscore != 0) {
-            if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
-                prize = (double) score / (double) avscore * prize;
-            } else {
-                prize = ((double) score / (double) avscore >= 1) ? prize : NO_WIN;
+  @Override
+  public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
+    return Mono.just(userSession)
+        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
+        .flatMap(session -> {
+              if (Objects.isNull(isWin) && avscore == 0) {
+                return Mono.just(GameCompleteResult.error("avscore is null"));
+              }
+              var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+              var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
+              return purchaseService.consumeAttempt(userSession.getUserId(), price)
+                  .filter(result -> result)
+                  .flatMap(result -> {
+                    var reward = rewardService.getAndApplyRewards(userSession, mobile);
+                    int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
+                    return executeDebit(session, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
+                        .flatMap(debitResp -> userSessionService.endUserSession(session.getUuid(),
+                                prizeSum > 0 ? userSession.getPrize() : List.of(NO_WIN))
+                            .doOnNext(endUserSession ->
+                                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
+                                    NewBonusGameSessionMessage.SessionState.COMPLETED))
+                            )
+                            .flatMap(r -> reward.map(rewards -> GameCompleteResult.builder()
+                                .rewards(rewards)
+                                .totalPrize(prizeSum)
+                                .status(PlayStatusResponse.SUCCESS)
+                                .build()))
+                        )
+                        .onErrorResume(error -> {
+                          log.error("Error when completeBonusGame with prize: {}", error.getMessage());
+                          return Mono.just(GameCompleteResult.error(REFILL_ERROR));
+                        });
+                  })
+                  .defaultIfEmpty(GameCompleteResult.builder()
+                      .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                      .status(PlayStatusResponse.ERROR)
+                      .build());
             }
-        } else if (Objects.nonNull(isWin)) {
-            prize = isWin ? prize : NO_WIN;
-        } else {
-            prize = NO_WIN;
-        }
-        return (int) prize;
+        )
+        .switchIfEmpty(Mono.just(GameCompleteResult.builder()
+            .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+            .status(PlayStatusResponse.SUCCESS)
+            .build())
+        )
+        .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+  }
+
+  private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    var modes = bonusGameSettingsService.getModes(BonusGameType.valueOf(userSession.getGameType()));
+    var price = BetDataService.getBetPrice(bet, modes);
+    double prize = price;
+    if (score != 0 || avscore != 0) {
+      if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
+        prize = (double) score / (double) avscore * prize;
+      } else {
+        prize = ((double) score / (double) avscore >= 1) ? prize : NO_WIN;
+      }
+    } else if (Objects.nonNull(isWin)) {
+      prize = isWin ? prize : NO_WIN;
+    } else {
+      prize = NO_WIN;
     }
+    return (int) prize;
+  }
 }
