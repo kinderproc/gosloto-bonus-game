@@ -3,7 +3,6 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
@@ -36,9 +35,13 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     }
 
     @Override
-    public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.BINGO_STEP.equals(
-                bonusGameSettingsService.getSpecType(game));
+    protected BonusGameSettingsService getBonusGameSettingsService() {
+        return bonusGameSettingsService;
+    }
+
+    @Override
+    protected BonusGameSpecType getExpectedSpec() {
+        return BonusGameSpecType.BINGO_STEP;
     }
 
     @Override

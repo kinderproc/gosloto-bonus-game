@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
 import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
+import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -148,6 +149,12 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         return gameType != null && gameType.endsWith(INTERVAL_SUFFIX);
     }
 
+    @Override
+    public boolean supportedGame(BonusGameType game) {
+        BonusGameSpecType spec = getBonusGameSettingsService().getSpecType(game);
+        return spec == getExpectedSpec() || spec == BonusGameSpecType.INTERVAL;
+    }
+
     protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy,
                                                          BonusGameSettingsService settingsService) {
         String baseGameType = gameBuy.getGameType().substring(0,
@@ -195,4 +202,9 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
                                                                     int score,
                                                                     int avscore,
                                                                     String mobile);
+
+    protected abstract BonusGameSettingsService getBonusGameSettingsService();
+
+    protected abstract BonusGameSpecType getExpectedSpec();
+
 }

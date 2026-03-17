@@ -25,6 +25,7 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class BonusGameSettingsService {
 
+  private static final String INTERVAL_SUFFIX = "_INTERVAL";
   private final List<BonusGameConfigRefreshBean> gameConfigs;
 
   public boolean hasScale(String gameType, Integer price) {
@@ -37,17 +38,28 @@ public class BonusGameSettingsService {
           .anyMatch(scale -> !CollectionUtils.isEmpty(scale));
   }
 
+  private String trimIntervalSuffix(String name) {
+      if (name != null && name.endsWith(INTERVAL_SUFFIX)) {
+          return name.substring(0, name.length() - INTERVAL_SUFFIX.length());
+      }
+      return name;
+  }
+
+  public String getBaseGameType(String gameType) {
+      return trimIntervalSuffix(gameType);
+  }
+
   private BonusGameType getBaseGameTypeIfInterval(BonusGameType game) {
-    String name = game.name();
-    if (name.endsWith("_INTERVAL")) {
-        String baseName = name.substring(0, name.length() - "_INTERVAL".length());
-        try {
-            return BonusGameType.valueOf(baseName);
-        } catch (IllegalArgumentException e) {
-            log.warn("Base game type {} not found for interval game {}", baseName, name);
-        }
-    }
-    return null;
+      String name = game.name();
+      String baseName = trimIntervalSuffix(name);
+      if (!baseName.equals(name)) {
+          try {
+              return BonusGameType.valueOf(baseName);
+          } catch (IllegalArgumentException e) {
+              log.warn("Base game type {} not found for interval game {}", baseName, name);
+          }
+      }
+      return null;
   }
 
   private BonusGameType getTargetGameForModes(BonusGameType game) {
