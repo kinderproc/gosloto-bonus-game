@@ -114,7 +114,7 @@ public class BonusGameSettingsService {
    */
   public Integer getPriceIndex(BonusGameType game, int price) {
     BonusGameType target = getTargetGameForModes(game);
-    var prices = getModes(game)
+    var prices = getModes(target)
         .stream()
         .sorted((o1, o2) -> {
           Integer modeAndPrice1 = Integer.parseInt(String.valueOf(o1.getNumber() + o1.getPrice()));
