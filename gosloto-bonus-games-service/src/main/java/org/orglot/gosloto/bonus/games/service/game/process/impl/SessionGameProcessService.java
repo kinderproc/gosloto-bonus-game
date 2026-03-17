@@ -67,6 +67,9 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
 
     @Override
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        if (isIntervalGame(gameBuy.getGameType())) {
+            return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+        }
         if (gameBuy.getConsumableUUID() != null && gameBuy.getSessionUUID() == null) {
             return Mono.just(BonusGameBuyStatus.error("Session UUID required to buy consumable"));
         }
