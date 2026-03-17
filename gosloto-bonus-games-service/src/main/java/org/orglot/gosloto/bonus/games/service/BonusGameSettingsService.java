@@ -28,15 +28,37 @@ public class BonusGameSettingsService {
   private final List<BonusGameConfigRefreshBean> gameConfigs;
 
   public boolean hasScale(String gameType, Integer price) {
-    return getByGameType(gameType)
-        .getModes().stream()
-        .filter(mode -> price.equals(mode.getPrice()))
-        .map(Mode::getScale)
-        .anyMatch(scale -> !CollectionUtils.isEmpty(scale));
+      BonusGameType game = BonusGameType.valueOf(gameType);
+      BonusGameType target = getTargetGameForModes(game);
+      return getByGameType(target.name())
+          .getModes().stream()
+          .filter(mode -> price.equals(mode.getPrice()))
+          .map(Mode::getScale)
+          .anyMatch(scale -> !CollectionUtils.isEmpty(scale));
+  }
+
+  private BonusGameType getBaseGameTypeIfInterval(BonusGameType game) {
+    String name = game.name();
+    if (name.endsWith("_INTERVAL")) {
+        String baseName = name.substring(0, name.length() - "_INTERVAL".length());
+        try {
+            return BonusGameType.valueOf(baseName);
+        } catch (IllegalArgumentException e) {
+            log.warn("Base game type {} not found for interval game {}", baseName, name);
+        }
+    }
+    return null;
+  }
+
+  private BonusGameType getTargetGameForModes(BonusGameType game) {
+    BonusGameType base = getBaseGameTypeIfInterval(game);
+    return base != null ? base : game;
   }
 
   public Map<Integer, Integer> getScale(String gameType, Integer price) {
-    return getByGameType(gameType).getModes().stream()
+    BonusGameType game = BonusGameType.valueOf(gameType);
+    BonusGameType target = getTargetGameForModes(game);
+    return getByGameType(target.name()).getModes().stream()
         .filter(mode -> price.equals(mode.getPrice()))
         .map(Mode::getScale)
         .filter(Objects::nonNull)
@@ -47,7 +69,8 @@ public class BonusGameSettingsService {
   }
 
   public List<Mode> getModes(BonusGameType game) {
-    var gameType = game.name();
+    BonusGameType target = getTargetGameForModes(game);
+    var gameType = target.name();
     var opt = Optional.of(getByGameType(gameType))
         .map(BonusGameConfig::getModes);
     if (opt.isPresent()) {
@@ -78,6 +101,7 @@ public class BonusGameSettingsService {
    * @return порядковый номер стоимости из списка всех стоимостей игры
    */
   public Integer getPriceIndex(BonusGameType game, int price) {
+    BonusGameType target = getTargetGameForModes(game);
     var prices = getModes(game)
         .stream()
         .sorted((o1, o2) -> {
