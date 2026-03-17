@@ -43,6 +43,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
     @Override
     public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+        if (isIntervalGame(gameBuy.getGameType())) {
+            return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+        }
         return super.buyGame(gameBuy);
     }
 
