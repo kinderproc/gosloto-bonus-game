@@ -152,8 +152,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     var sessionId = session.getSessionId();
     ObjectMapper om = new ObjectMapper();
     return Mono.fromCallable(() -> {
-          List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {});
-          List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {});
+          List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
+          });
+          List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {
+          });
           Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
           for (var couponRewards : cellRewardsList) {
             String barCode = (String) couponRewards.get("barCode");
