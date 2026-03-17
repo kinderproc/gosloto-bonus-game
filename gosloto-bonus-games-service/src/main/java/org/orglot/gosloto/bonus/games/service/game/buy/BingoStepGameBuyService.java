@@ -181,7 +181,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             }
             return new VisualisationRedisService.TicketRedisData(
                 barCode,
-                0,
                 new int[0],
                 ticketNumbers,
                 prizeNumbers
@@ -288,7 +287,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           }
           return new VisualisationRedisService.TicketRedisData(
               barCode,
-              0,
               new int[0],
               ticketNumbers,
               prizeNumbers

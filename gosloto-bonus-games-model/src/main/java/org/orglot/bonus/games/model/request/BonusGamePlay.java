@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,4 +30,16 @@ public class BonusGamePlay {
      * Номер игрового режима
      */
     private Integer modeNumber;
+    /**
+     * Номер шага визуализации
+     */
+    private Integer step;
+    /**
+     * Выбранное число
+     */
+    private Integer number;
+    /**
+     * Баркоды билетов
+     */
+    private List<String> barcodes;
 }

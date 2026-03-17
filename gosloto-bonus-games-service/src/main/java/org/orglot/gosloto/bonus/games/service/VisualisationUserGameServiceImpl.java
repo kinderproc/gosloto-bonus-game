@@ -31,4 +31,19 @@ public class VisualisationUserGameServiceImpl implements VisualisationUserGameSe
   public Mono<Void> updateStatus(Long id, String status) {
     return visualisationUserGameRepository.updateStatus(id, status);
   }
+
+  @Override
+  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId) {
+    return visualisationUserGameRepository.findBySessionIdAndActiveStatus(sessionId);
+  }
+
+  @Override
+  public Mono<Void> markCellRewardCollected(String sessionId, String barCode, Integer number) {
+    return visualisationUserGameRepository.markCellRewardCollected(sessionId, barCode, number);
+  }
+
+  @Override
+  public Mono<Void> addCellReward(String sessionId, String barCode, Integer number, Long rewardRuleId, String reward) {
+    return visualisationUserGameRepository.addCellReward(sessionId, barCode, number, rewardRuleId, reward);
+  }
 }

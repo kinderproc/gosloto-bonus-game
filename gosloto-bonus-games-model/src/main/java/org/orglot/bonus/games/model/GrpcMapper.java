@@ -256,12 +256,25 @@ public class GrpcMapper {
   }
 
   public BonusGamePlayRequest toBonusGamePlayRequest(BonusGamePlay gamePlay) {
-    return BonusGamePlayRequest.newBuilder()
+    var builder = BonusGamePlayRequest.newBuilder()
         .setUuid(gamePlay.getSessionUUID().toString())
         .setUserId(gamePlay.getUserId())
         .setMode(Objects.nonNull(gamePlay.getModeNumber()) ? NullableInt.newBuilder().setValue(gamePlay.getModeNumber()).build() :
-            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .build();
+            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    if (Objects.nonNull(gamePlay.getStep())) {
+      builder.setStep(NullableInt.newBuilder().setValue(gamePlay.getStep()).build());
+    } else {
+      builder.setStep(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+    if (Objects.nonNull(gamePlay.getNumber())) {
+      builder.setNumber(NullableInt.newBuilder().setValue(gamePlay.getNumber()).build());
+    } else {
+      builder.setNumber(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+    if (gamePlay.getBarcodes() != null) {
+      builder.addAllBarcodes(gamePlay.getBarcodes());
+    }
+    return builder.build();
   }
 
   public BonusGamePlayStatus toBonusGamePlayStatus(BonusGamePlayStatusGrpc bonusGamePlayStatusGrpc) {

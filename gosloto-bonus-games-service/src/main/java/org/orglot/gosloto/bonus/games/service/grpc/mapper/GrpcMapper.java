@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.request.BonusGameBuyData;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
@@ -32,6 +33,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
+import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.ConsumableGrpc;
@@ -232,6 +234,17 @@ public class GrpcMapper {
                 .sessionUUID(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
                 .puzzleItemId(request.getPizzleItemId().hasValue() ? request.getPizzleItemId().getValue() : null)
                 .build();
+    }
+
+    public static BonusGamePlay toBonusGamePlay(BonusGamePlayRequest request) {
+        return BonusGamePlay.builder()
+            .sessionUUID(request.getUuid() != null ? UUID.fromString(request.getUuid()) : null)
+            .userId(request.getUserId())
+            .modeNumber(request.getMode().hasValue() ? request.getMode().getValue() : null)
+            .step(request.getStep().hasValue() ? request.getStep().getValue() : null)
+            .number(request.getNumber().hasValue() ? request.getNumber().getValue() : null)
+            .barcodes(request.getBarcodesList().isEmpty() ? null : request.getBarcodesList())
+            .build();
     }
 
     private static BonusGameBuyData toBonusGameBuyData(BonusGameBuyDataRequest gameBuyDataRequest) {

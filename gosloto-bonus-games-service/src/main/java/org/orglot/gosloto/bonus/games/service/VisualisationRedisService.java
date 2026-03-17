@@ -87,20 +87,39 @@ public class VisualisationRedisService {
   }
 
   public Mono<Void> setProgressBarTarget(String sessionId, int targetValue) {
-    var key = progressBarKey(sessionId);
+    var key = "vg:sess:" + sessionId + ":progress_bar_target";
     return visualisationRedisTemplate.opsForHash()
-        .put(key, "target", String.valueOf(targetValue))
+        .putAll(key, Map.of(
+            "target", String.valueOf(targetValue),
+            "closed_total", "0"
+        ))
         .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(PROGRESS_BAR_TTL)))
         .then();
   }
 
+  public Mono<Integer> getClosedTotal(String sessionId) {
+    var key = "vg:sess:" + sessionId + ":progress_bar_target";
+    return visualisationRedisTemplate.opsForHash().get(key, "closed_total")
+        .map(val -> Integer.parseInt(val.toString()))
+        .defaultIfEmpty(0);
+  }
+
+  public Mono<Void> setClosedTotal(String sessionId, int totalMarked) {
+    var key = "vg:sess:" + sessionId + ":progress_bar_target";
+    return visualisationRedisTemplate.opsForHash()
+        .put(key, "closed_total", String.valueOf(totalMarked))
+        .then();
+  }
+
   public Mono<Void> initTicket(String sessionId, Long userId, TicketRedisData ticket) {
-    String key = ticketKey(sessionId, userId, ticket.barCode());
+    var key = ticketKey(sessionId, userId, ticket.barCode());
     try {
+      int[] selectedNumbers = ticket.selectedNumbers().length > 0 ? ticket.selectedNumbers() :
+          new int[ticket.ticketNumbers().length];
+
       return visualisationRedisTemplate.opsForHash()
           .putAll(key, Map.of(
-              "step", String.valueOf(ticket.step()),
-              "selected_numbers", objectMapper.writeValueAsString(ticket.selectedNumbers()),
+              "selected_numbers", objectMapper.writeValueAsString(selectedNumbers),
               "ticket_numbers", objectMapper.writeValueAsString(ticket.ticketNumbers()),
               "prize_numbers", objectMapper.writeValueAsString(ticket.prizeNumbers())
           ))
@@ -135,6 +154,88 @@ public class VisualisationRedisService {
     }
   }
 
+  public Mono<Integer> getProgressBarTarget(String sessionId) {
+    var key = "vg:sess:" + sessionId + ":progress_bar_target";
+    return visualisationRedisTemplate.opsForHash().get(key, "target")
+        .map(target -> Integer.parseInt(target.toString()))
+        .defaultIfEmpty(0);
+  }
+
+  public Mono<Integer> getDrawPosition(String gameType, Long drawId, Integer number) {
+    var key = drawMembersKey(gameType, drawId);
+    return visualisationRedisTemplate.opsForList()
+        .indexOf(key, String.valueOf(number))
+        .map(pos -> pos != null ? pos.intValue() + 1 : -1)
+        .defaultIfEmpty(-1);
+  }
+
+  public Mono<Boolean> isNumberInDraw(String gameType, Long drawId, Integer number) {
+    return getDrawPosition(gameType, drawId, number)
+        .map(pos -> pos > 0);
+  }
+
+  public Mono<Boolean> setSelectedNumberBit(String sessionId, Long userId,
+                                            String barCode, int bitIndex) {
+    var key = ticketKey(sessionId, userId, barCode);
+    return visualisationRedisTemplate.opsForHash().get(key, "selected_numbers")
+        .flatMap(json -> {
+          try {
+            int[] selectedNumbers = objectMapper.readValue(json.toString(), int[].class);
+            boolean alreadySet = selectedNumbers[bitIndex] == 1;
+            selectedNumbers[bitIndex] = 1;
+            String updatedJson = objectMapper.writeValueAsString(selectedNumbers);
+            return visualisationRedisTemplate.opsForHash()
+                .put(key, "selected_numbers", updatedJson)
+                .thenReturn(alreadySet);
+          } catch (Exception e) {
+            return Mono.error(new RuntimeException("Failed to update selected_numbers", e));
+          }
+        })
+        .defaultIfEmpty(true);
+  }
+
+  public Mono<Void> setPrizeNumberBit(String sessionId, Long userId,
+                                      String barCode, int bitIndex) {
+    var key = ticketKey(sessionId, userId, barCode);
+    return visualisationRedisTemplate.opsForHash().get(key, "prize_numbers")
+        .flatMap(json -> {
+          try {
+            int[] prizeNumbers = objectMapper.readValue(json.toString(), int[].class);
+            prizeNumbers[bitIndex] = 1;
+            String updatedJson = objectMapper.writeValueAsString(prizeNumbers);
+            return visualisationRedisTemplate.opsForHash()
+                .put(key, "prize_numbers", updatedJson)
+                .then();
+          } catch (Exception e) {
+            return Mono.error(new RuntimeException("Failed to update prize_numbers", e));
+          }
+        });
+  }
+
+  public Flux<TicketRedisData> getSessionTickets(String sessionId, Long userId) {
+    return visualisationRedisTemplate.keys(ticketPattern(sessionId, userId))
+        .flatMap(key -> {
+          var barCode = key.substring(key.lastIndexOf(':') + 1);
+          return visualisationRedisTemplate.opsForHash().entries(key)
+              .collectMap(e -> e.getKey().toString(), e -> e.getValue().toString())
+              .map(entries -> parseTicketData(barCode, entries));
+        });
+  }
+
+  private TicketRedisData parseTicketData(String barCode, Map<String, String> entries) {
+    try {
+      int[] selectedNumbers = objectMapper.readValue(
+          entries.getOrDefault("selected_numbers", "[]"), int[].class);
+      int[] ticketNumbers = objectMapper.readValue(
+          entries.getOrDefault("ticket_numbers", "[]"), int[].class);
+      int[] prizeNumbers = objectMapper.readValue(
+          entries.getOrDefault("prize_numbers", "[]"), int[].class);
+      return new TicketRedisData(barCode, selectedNumbers, ticketNumbers, prizeNumbers);
+    } catch (JsonProcessingException e) {
+      throw new RuntimeException("Failed to parse ticket data from Redis", e);
+    }
+  }
+
   private String sessionLockKey(String sessionId, Long userId) {
     return "vg:lock:" + sessionId + ":" + userId;
   }
@@ -155,6 +256,10 @@ public class VisualisationRedisService {
     return "vg:sess:" + sessionId + ":user:" + userId + ":ticket:*";
   }
 
-  public record TicketRedisData(String barCode, int step, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
+  private String drawMembersKey(String gameType, Long drawId) {
+    return "vg:draw:" + gameType + ":" + drawId + ":members";
+  }
+
+  public record TicketRedisData(String barCode, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
   }
 }

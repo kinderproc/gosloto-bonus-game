@@ -24,4 +24,10 @@ public interface VisualisationUserGameService {
    * Обновление статуса
    */
   Mono<Void> updateStatus(Long id, String status);
+
+  Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId);
+
+  Mono<Void> markCellRewardCollected(String sessionId, String barCode, Integer number);
+
+  Mono<Void> addCellReward(String sessionId, String barCode, Integer number, Long rewardRuleId, String reward);
 }

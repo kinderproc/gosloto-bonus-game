@@ -164,6 +164,9 @@ message BonusGamePlayRequest {
   int64 userId = 1;
   string uuid = 2;
   NullableInt mode = 3;
+  NullableInt step = 4;
+  NullableInt number = 5;
+  repeated string barcodes = 6;
 }
 
 message BonusGamePlayStatusGrpc {

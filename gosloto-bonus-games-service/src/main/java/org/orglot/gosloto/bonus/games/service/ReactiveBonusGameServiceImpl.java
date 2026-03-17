@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlay;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
@@ -148,11 +149,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         .then(buildWithGameConfig(game.name(), userId, includeRewards));
   }
 
-  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(
-    UserSession userSession,
-    BonusGameType game,
-    Boolean includeRewards
-  ) {
+  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession, BonusGameType game,
+                                                                                  Boolean includeRewards) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
     var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
@@ -216,16 +214,19 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     };
   }
 
-  public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber) {
-    log.debug("playBonusGame: sessionUUID={}, userId={}", sessionUUID, userId);
-    return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+  public Mono<BonusGamePlayStatus> play(BonusGamePlay playRequest) {
+    log.debug("playBonusGame: sessionUUID={}, userId={}", playRequest.getSessionUUID(), playRequest.getUserId());
+    return userSessionService.findByUUIDAndUserId(playRequest.getSessionUUID(), playRequest.getUserId())
         .flatMap(userSession -> {
           var game = BonusGameType.valueOf(userSession.getGameType());
           var handler = bonusGameProcessHandlers.stream()
               .filter(h -> h.supportedGame(game))
               .findFirst()
               .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-          return handler.play(userSession, modeNumber);
+          if (playRequest.getStep() != null || playRequest.getNumber() != null || playRequest.getBarcodes() != null) {
+            return handler.play(userSession, playRequest.getStep(), playRequest.getNumber(), playRequest.getBarcodes());
+          }
+          return handler.play(userSession, playRequest.getModeNumber());
         })
         .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
         .doOnError(error -> log.error("Error when playBonusGame: {}", error.getMessage()));
