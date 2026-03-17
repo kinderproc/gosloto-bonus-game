@@ -53,8 +53,8 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
 
     @Override
     public boolean supportedGame(@NotNull BonusGameType game) {
-        return BonusGameSpecType.SKILL.equals(
-                bonusGameSettingsService.getSpecType(game));
+        BonusGameSpecType spec = bonusGameSettingsService.getSpecType(game);
+        return spec == BonusGameSpecType.SKILL || spec == BonusGameSpecType.INTERVAL;
     }
 
     @Override
