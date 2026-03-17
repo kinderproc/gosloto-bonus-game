@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -233,33 +234,49 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     } catch (JsonProcessingException e) {
       return Mono.error(new RuntimeException("Failed to serialize combinations", e));
     }
-    return generateCellRewards(gameBuy, gameType)
-        .flatMap(cellRewardsList -> {
-          String cellRewardsJson;
-          try {
-            cellRewardsJson = om.writeValueAsString(cellRewardsList);
-          } catch (JsonProcessingException e) {
-            return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
-          }
-          var entity = VisualisationUserGameEntity.builder()
-              .sessionId(sessionId)
-              .gameType(gameType)
-              .userId(userId)
-              .drawId(drawId)
-              .combinations(combinationsJson)
-              .cellRewards(cellRewardsJson)
-              .status("START")
-              .build();
-          var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
-          var winNumbers = gameBuy.getGameData().getWinNumbers();
-          Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
-          return visualisationUserGameService.save(entity)
-              .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
-              .then(saveWinNumbers)
-              .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+    return paymentRulesService.getRulesByMnemonic(gameType)
+        .collectList()
+        .flatMap(rulesList -> {
+          int progressBarTarget = rulesList.stream()
+              .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
+              .filter(Objects::nonNull)
+              .findFirst()
+              .orElse(0);
+          return generateCellRewards(gameBuy, gameType)
+              .flatMap(cellRewardsList -> {
+                String cellRewardsJson;
+                try {
+                  cellRewardsJson = om.writeValueAsString(cellRewardsList);
+                } catch (JsonProcessingException e) {
+                  return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
+                }
+                var entity = VisualisationUserGameEntity.builder()
+                    .sessionId(sessionId)
+                    .gameType(gameType)
+                    .userId(userId)
+                    .drawId(drawId)
+                    .combinations(combinationsJson)
+                    .cellRewards(cellRewardsJson)
+                    .status("START")
+                    .build();
+                var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
+                var winNumbers = gameBuy.getGameData().getWinNumbers();
+                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
+                return visualisationUserGameService.save(entity)
+                    .then(visualisationRedisService.initSession(
+                        sessionId,
+                        userId,
+                        progressBarTarget,
+                        ticketRedisData
+                    ))
+                    .then(saveWinNumbers)
+                    .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+              });
         })
-        .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",
-            sessionId, userId, drawId));
+        .doOnSuccess(s -> log.debug(
+            "Created visualization session: sessionId={}, userId={}, drawId={}",
+            sessionId, userId, drawId
+        ));
   }
 
   private List<VisualisationRedisService.TicketRedisData> buildTicketRedisData(
