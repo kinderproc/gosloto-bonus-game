@@ -59,9 +59,13 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
     }
 
     @Override
-    public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.STEP.equals(
-                bonusGameSettingsService.getSpecType(game));
+    protected BonusGameSettingsService getBonusGameSettingsService() {
+        return bonusGameSettingsService;
+    }
+
+    @Override
+    protected BonusGameSpecType getExpectedSpec() {
+        return BonusGameSpecType.STEP;
     }
 
     @Override

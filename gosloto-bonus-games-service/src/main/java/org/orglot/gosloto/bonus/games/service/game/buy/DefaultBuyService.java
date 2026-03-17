@@ -100,10 +100,7 @@ public class DefaultBuyService {
           if (StringUtils.isNotBlank(validate)) {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
-              String mnemonic = gameBuy.getGameType();
-              if (mnemonic.endsWith("_INTERVAL")) {
-                  mnemonic = mnemonic.substring(0, mnemonic.length() - "_INTERVAL".length());
-              }
+            String mnemonic = bonusGameSettingsService.getBaseGameType(gameBuy.getGameType());
           return paymentRulesService.getRulesByMnemonic(mnemonic)
               .filter(rule -> Objects.equals(rule.getMode(), gameBuy.getMode()))
               .next()

@@ -69,9 +69,13 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     }
 
     @Override
-    public boolean supportedGame(BonusGameType game) {
-        return BonusGameSpecType.LOTTERY.equals(
-                bonusGameSettingsService.getSpecType(game));
+    protected BonusGameSettingsService getBonusGameSettingsService() {
+        return bonusGameSettingsService;
+    }
+
+    @Override
+    protected BonusGameSpecType getExpectedSpec() {
+        return BonusGameSpecType.LOTTERY;
     }
 
     @Override
