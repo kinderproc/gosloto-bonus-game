@@ -30,7 +30,9 @@ import org.orglot.bonus.games.model.response.LotteryTicket;
 import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PaymentRule;
+import org.orglot.bonus.games.model.response.PlayRewardData;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
@@ -290,6 +292,28 @@ public class GrpcMapper {
                 .toList())
         .numbers(bonusGamePlayStatusGrpc.getTicketNumbers().hasData() ?
             toIntegerList(bonusGamePlayStatusGrpc.getTicketNumbers().getData()) : null)
+        .progressBar(bonusGamePlayStatusGrpc.getProgressBar().hasValue() ?
+            bonusGamePlayStatusGrpc.getProgressBar().getValue() : null)
+        .filledSteps(bonusGamePlayStatusGrpc.getFilledSteps().hasValue() ?
+            bonusGamePlayStatusGrpc.getFilledSteps().getValue() : null)
+        .tickets(bonusGamePlayStatusGrpc.getTicketsList().isEmpty() ? null :
+            bonusGamePlayStatusGrpc.getTicketsList().stream()
+            .map(t -> PlayTicketData.builder()
+                .barCode(t.getBarCode().hasValue() ? t.getBarCode().getValue() : null)
+                .prizeNumber(t.getPrizeNumber().hasValue() ? t.getPrizeNumber().getValue() : null)
+                .build())
+            .toList())
+        .rewards(bonusGamePlayStatusGrpc.getRewardsList().isEmpty() ? null : bonusGamePlayStatusGrpc.getRewardsList().stream()
+            .map(r -> PlayRewardData.builder()
+                .id(r.getId().hasValue() ? r.getId().getValue() : null)
+                .url(r.getUrl().hasValue() ? r.getUrl().getValue() : null)
+                .value(r.getValue().hasValue() ? r.getValue().getValue() : null)
+                .prizeSubType(r.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(r.getPrizeSubType().getValue()) : null)
+                .type(r.getType().hasValue() ? PrizeType.valueOf(r.getType().getValue()) : null)
+                .description(r.getDescription().hasValue() ? r.getDescription().getValue() : null)
+                .name(r.getName().hasValue() ? r.getName().getValue() : null)
+                .build())
+            .toList())
         .build();
   }
 

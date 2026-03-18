@@ -61,10 +61,6 @@ public class BonusGamePlayStatus {
      * Награда
      */
     private List<PlayRewardData> rewards;
-    /**
-     * Число билета на которое выпал новый приз после закрытия прогресс-бара
-     */
-    private Integer prizeNumber;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;

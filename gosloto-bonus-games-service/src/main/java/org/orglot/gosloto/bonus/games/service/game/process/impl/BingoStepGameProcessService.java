@@ -197,7 +197,17 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       var closedTotal = tuple.getT2();
       var allTickets = tuple.getT3();
       var totalMarked = allTickets.stream()
-          .mapToInt(t -> countSetBits(t.selectedNumbers()))
+          .mapToInt(t -> {
+            int count = 0;
+            var selected = t.selectedNumbers();
+            var prizes = t.prizeNumbers();
+            for (int i = 0; i < selected.length; i++) {
+              if (selected[i] == 1 && prizes[i] == 0) {
+                count++;
+              }
+            }
+            return count;
+          })
           .sum();
       var progress = totalMarked - closedTotal;
       var barClosed = targetCount > 0 && progress >= targetCount;

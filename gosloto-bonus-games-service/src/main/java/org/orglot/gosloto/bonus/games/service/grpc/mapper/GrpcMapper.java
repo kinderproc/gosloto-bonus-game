@@ -50,6 +50,7 @@ import org.orglot.gosloto.bonus.games.grpc.NullableTicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.NullableTicketsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PaymentRuleGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PaymentRulesResponse;
+import org.orglot.gosloto.bonus.games.grpc.PlayTicketDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
@@ -352,6 +353,53 @@ public class GrpcMapper {
             bonusGameBuyStatusGrpc.setTicketNumbers(NullableIntegerList.newBuilder()
                 .setNull(NullValue.NULL_VALUE)
                 .build()
+            );
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getProgressBar())) {
+            bonusGameBuyStatusGrpc.setProgressBar(NullableInt.newBuilder()
+                .setValue(bonusGamePlayStatus.getProgressBar()).build());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getFilledSteps())) {
+            bonusGameBuyStatusGrpc.setFilledSteps(NullableInt.newBuilder()
+                .setValue(bonusGamePlayStatus.getFilledSteps()).build());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getTickets())) {
+            bonusGameBuyStatusGrpc.addAllTickets(bonusGamePlayStatus.getTickets().stream()
+                .map(t -> {
+                    var tb = PlayTicketDataGrpc.newBuilder()
+                        .setBarCode(NullableString.newBuilder().setValue(t.getBarCode()).build());
+                    if (Objects.nonNull(t.getPrizeNumber())) {
+                        tb.setPrizeNumber(NullableInt.newBuilder()
+                            .setValue(t.getPrizeNumber()).build());
+                    }
+                    return tb.build();
+                })
+                .toList());
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getRewards())) {
+            bonusGameBuyStatusGrpc.addAllRewards(
+                bonusGamePlayStatus.getRewards().stream()
+                    .map(r -> RewardGrpc.newBuilder()
+                        .setId(r.getId() != null ? NullableLong.newBuilder().setValue(r.getId()).build() :
+                            NullableLong.newBuilder().build())
+                        .setUrl(r.getUrl() != null ? NullableString.newBuilder().setValue(r.getUrl()).build() :
+                            NullableString.newBuilder().build())
+                        .setValue(r.getValue() != null ? NullableInt.newBuilder().setValue(r.getValue()).build() :
+                            NullableInt.newBuilder().build())
+                        .setPrizeSubType(r.getPrizeSubType() != null ?
+                            NullableString.newBuilder().setValue(r.getPrizeSubType().name()).build() : NullableString.newBuilder().build())
+                        .setType(r.getType() != null ? NullableString.newBuilder().setValue(r.getType().name()).build() :
+                            NullableString.newBuilder().build())
+                        .setDescription(r.getDescription() != null ? NullableString.newBuilder().setValue(r.getDescription()).build() :
+                            NullableString.newBuilder().build())
+                        .setName(r.getName() != null ? NullableString.newBuilder().setValue(r.getName()).build() :
+                            NullableString.newBuilder().build())
+                        .build())
+                    .toList()
             );
         }
 

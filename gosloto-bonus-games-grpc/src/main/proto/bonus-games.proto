@@ -177,6 +177,11 @@ message BonusGamePlayStatusGrpc {
   map<int32, int32> scale = 5;
   repeated ConsumableGrpc consumables = 6;
   NullableIntegerList ticketNumbers = 7;
+  NullableInt progressBar = 8;
+  NullableInt filledSteps = 9;
+  repeated PlayTicketDataGrpc tickets = 10;
+  repeated RewardGrpc rewards = 11;
+  NullableInt prizeNumber = 12;
 }
 
 message BonusGameCompleteRequest {
@@ -297,6 +302,11 @@ message PaymentRuleGrpc {
   string paymentValue = 4;
   repeated int64 winRewardRuleIds = 5;
   repeated int64 loseRewardRuleIds = 6;
+}
+
+message PlayTicketDataGrpc {
+  NullableString barCode = 1;
+  NullableInt prizeNumber = 2;
 }
 
 service GrpcBonusGameService {
