@@ -143,11 +143,16 @@ public class VisualisationRedisService {
 
   public Mono<Void> saveDrawNumbers(String gameType, Long drawId, List<Integer> winNumbers) {
     var key = drawNumbersKey(gameType, drawId);
-    var values = winNumbers.stream().map(String::valueOf).toArray(String[]::new);
-    return visualisationRedisTemplate.opsForList()
-        .rightPushAll(key, values)
-        .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL)))
-        .then();
+    return visualisationRedisTemplate.hasKey(key)
+        .flatMap(exists -> {
+          if (exists) {
+            return Mono.empty();
+          }
+          var values = winNumbers.stream().map(String::valueOf).toArray(String[]::new);
+          return visualisationRedisTemplate.opsForList().rightPushAll(key, values)
+              .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL)))
+              .then();
+        });
   }
 
   public Mono<Integer> getProgressBarTarget(String sessionId) {
