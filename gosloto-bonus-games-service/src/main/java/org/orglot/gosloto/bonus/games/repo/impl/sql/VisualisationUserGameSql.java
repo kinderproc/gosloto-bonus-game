@@ -67,12 +67,12 @@ public class VisualisationUserGameSql {
             CASE
                 WHEN coupon->>'barCode' = :barCode THEN
                     jsonb_set(coupon, '{cells}',
-                        coupon->'cells' || :newCell::jsonb
+                        coupon->'cells' || CAST(:newCell AS jsonb)
                     )
                 ELSE coupon
             END
         ) FROM jsonb_array_elements(cell_rewards) AS coupon
     )
-    WHERE session_id = :sessionId::uuid
+    WHERE session_id = CAST(:sessionId AS uuid)
     """;
 }
