@@ -31,6 +31,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -58,7 +59,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                      AppProperties appProperties,
                                      VisualisationUserGameService visualisationUserGameService,
                                      VisualisationRedisService visualisationRedisService) {
-    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties);
+    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties, logRepository);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
     this.logRepository = logRepository;
@@ -70,18 +71,31 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   @Override
-  public boolean supportedGame(BonusGameType game) {
-    return BonusGameSpecType.BINGO_STEP.equals(bonusGameSettingsService.getSpecType(game));
+  protected BonusGameSettingsService getBonusGameSettingsService() {
+    return bonusGameSettingsService;
+  }
+
+  @Override
+  protected BonusGameSpecType getExpectedSpec() {
+    return BonusGameSpecType.BINGO_STEP;
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
     return super.buyGame(gameBuy);
   }
 
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
-    return null;
+  protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
+    return Mono.error(new UnsupportedOperationException(
+        "BingoStepGameProcessService does not support completeBonusGame"));
   }
 
   public Mono<BonusGamePlayStatus> playVisualization(VisualisationUserGameEntity session,
@@ -261,7 +275,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                 if (reward.getType().equals(PrizeType.EMPTY)) {
                   return Mono.just(new ProgressBarResult(null, null));
                 }
-                return visualisationUserGameService.addCellReward(sessionId, chosenNumber.barCode(),
+                return addCellReward(vizSession, chosenNumber.barCode(),
                         chosenNumber.number(), rewardRuleId, "PROGRESS_BAR")
                     .then(visualisationRedisService.setPrizeNumberBit(sessionId, userId,
                         chosenNumber.barCode(), chosenNumber.index()))
@@ -285,14 +299,14 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         if (foundCell != null) {
           Long rewardRuleId = ((Number) foundCell.get("reward_rule_id")).longValue();
           var bc = barCode;
-          rewards.add(visualisationUserGameService.markCellRewardCollected(sessionId, bc, number)
-                  .then(rewardService.getRandomRewardByRandomId(rewardRuleId))
-                  .flatMap(reward -> {
-                    if (reward.getType().equals(PrizeType.EMPTY)) {
-                      return Mono.empty();
-                    }
-                    return Mono.just(toPlayReward(reward));
-                  })
+          rewards.add(markCellRewardCollected(visualisationUserGame, bc, number)
+              .then(rewardService.getRandomRewardByRandomId(rewardRuleId))
+              .flatMap(reward -> {
+                if (reward.getType().equals(PrizeType.EMPTY)) {
+                  return Mono.empty();
+                }
+                return Mono.just(toPlayReward(reward));
+              })
           );
         }
       }
@@ -389,6 +403,59 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     return visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
         .thenReturn(BonusGamePlayStatus.error("fraud.detected"));
+  }
+
+  private Mono<Void> addCellReward(VisualisationUserGameEntity vizSession,
+                                   String barCode, Integer number,
+                                   Long rewardRuleId, String rewardSource) {
+    ObjectMapper om = new ObjectMapper();
+    try {
+      List<Map<String, Object>> cellRewardsList = om.readValue(vizSession.getCellRewards(), new TypeReference<>() {
+      });
+      for (var coupon : cellRewardsList) {
+        if (barCode.equals(coupon.get("barCode"))) {
+          var cells = (List<Map<String, Object>>) coupon.get("cells");
+          Map<String, Object> newCell = new LinkedHashMap<>();
+          newCell.put("number", number);
+          newCell.put("reward_rule_id", rewardRuleId);
+          newCell.put("reward_source", rewardSource);
+          newCell.put("is_collected", false);
+          cells.add(newCell);
+          break;
+        }
+      }
+      String updatedJson = om.writeValueAsString(cellRewardsList);
+      vizSession.setCellRewards(updatedJson);
+      return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
+    } catch (Exception e) {
+      return Mono.error(new RuntimeException("Failed to add cell reward", e));
+    }
+  }
+
+  private Mono<Void> markCellRewardCollected(VisualisationUserGameEntity vizSession,
+                                             String barCode, Integer number) {
+    ObjectMapper om = new ObjectMapper();
+    try {
+      List<Map<String, Object>> cellRewardsList = om.readValue(vizSession.getCellRewards(), new TypeReference<>() {
+          });
+      for (var coupon : cellRewardsList) {
+        if (barCode.equals(coupon.get("barCode"))) {
+          var cells = (List<Map<String, Object>>) coupon.get("cells");
+          for (var cell : cells) {
+            if (number.equals(cell.get("number")) && Boolean.FALSE.equals(cell.get("is_collected"))) {
+              cell.put("is_collected", true);
+              break;
+            }
+          }
+          break;
+        }
+      }
+      String updatedJson = om.writeValueAsString(cellRewardsList);
+      vizSession.setCellRewards(updatedJson);
+      return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
+    } catch (Exception e) {
+      return Mono.error(new RuntimeException("Failed to mark collected", e));
+    }
   }
 
   private int countSetBits(int[] bits) {

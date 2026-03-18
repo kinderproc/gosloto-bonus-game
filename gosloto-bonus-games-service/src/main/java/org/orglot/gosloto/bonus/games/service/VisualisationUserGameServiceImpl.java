@@ -38,12 +38,7 @@ public class VisualisationUserGameServiceImpl implements VisualisationUserGameSe
   }
 
   @Override
-  public Mono<Void> markCellRewardCollected(String sessionId, String barCode, Integer number) {
-    return visualisationUserGameRepository.markCellRewardCollected(sessionId, barCode, number);
-  }
-
-  @Override
-  public Mono<Void> addCellReward(String sessionId, String barCode, Integer number, Long rewardRuleId, String reward) {
-    return visualisationUserGameRepository.addCellReward(sessionId, barCode, number, rewardRuleId, reward);
+  public Mono<Void> updateCellRewards(String sessionId, String cellRewards) {
+    return visualisationUserGameRepository.updateCellRewards(sessionId, cellRewards);
   }
 }

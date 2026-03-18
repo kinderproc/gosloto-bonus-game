@@ -39,40 +39,9 @@ public class VisualisationUserGameSql {
     where session_id = :sessionId::uuid and status IN ('START', 'IN_PROGRESS')
     """;
 
-  public static final String MARK_CELL_REWARD_COLLECTED = """
-    update "bonus-games".visualization_user_games
-    SET cell_rewards = (
-        SELECT jsonb_agg(
-            CASE
-                WHEN coupon->>'barCode' = :barCode THEN
-                    jsonb_set(coupon, '{cells}',
-                        (SELECT jsonb_agg(
-                            CASE
-                                WHEN (cell->>'number')::int = :number AND cell->>'is_collected' = 'false'
-                                THEN jsonb_set(cell, '{is_collected}', 'true') ELSE cell
-                            END
-                        ) FROM jsonb_array_elements(coupon->'cells') AS cell)
-                    )
-                ELSE coupon
-            END
-        ) FROM jsonb_array_elements(cell_rewards) AS coupon
-    )
-    WHERE session_id = :sessionId::uuid
-    """;
-
-  public static final String ADD_CELL_REWARD = """
-    update "bonus-games".visualization_user_games
-    SET cell_rewards = (
-        SELECT jsonb_agg(
-            CASE
-                WHEN coupon->>'barCode' = :barCode THEN
-                    jsonb_set(coupon, '{cells}',
-                        coupon->'cells' || CAST(:newCell AS jsonb)
-                    )
-                ELSE coupon
-            END
-        ) FROM jsonb_array_elements(cell_rewards) AS coupon
-    )
+  public static final String UPDATE_CELL_REWARDS = """
+    UPDATE "bonus-games".visualization_user_games
+    SET cell_rewards = CAST(:cellRewards AS jsonb)
     WHERE session_id = CAST(:sessionId AS uuid)
     """;
 }

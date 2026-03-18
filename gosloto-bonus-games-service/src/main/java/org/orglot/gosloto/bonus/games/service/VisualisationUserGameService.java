@@ -27,7 +27,6 @@ public interface VisualisationUserGameService {
 
   Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId);
 
-  Mono<Void> markCellRewardCollected(String sessionId, String barCode, Integer number);
+  Mono<Void> updateCellRewards(String sessionId, String cellRewardsJson);
 
-  Mono<Void> addCellReward(String sessionId, String barCode, Integer number, Long rewardRuleId, String reward);
 }

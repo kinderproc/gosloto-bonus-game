@@ -1,7 +1,5 @@
 package org.orglot.gosloto.bonus.games.repo.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
@@ -12,8 +10,6 @@ import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
 import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -98,34 +94,11 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
   }
 
   @Override
-  public Mono<Void> markCellRewardCollected(String sessionId, String barCode, Integer number) {
-    return databaseClient.sql(VisualisationUserGameSql.MARK_CELL_REWARD_COLLECTED)
+  public Mono<Void> updateCellRewards(String sessionId, String cellRewards) {
+    return databaseClient.sql(VisualisationUserGameSql.UPDATE_CELL_REWARDS)
         .bind("sessionId", sessionId)
-        .bind("barCode", barCode)
-        .bind("number", number)
+        .bind("cellRewards", cellRewards)
         .then()
-        .doOnError(e -> log.error("error when markCellRewardCollected: {}", e.getMessage()));
-  }
-
-  @Override
-  public Mono<Void> addCellReward(String sessionId, String barCode, Integer number,
-                                  Long rewardRuleId, String reward) {
-    ObjectMapper om = new ObjectMapper();
-    try {
-      Map<String, Object> cell = new LinkedHashMap<>();
-      cell.put("number", number);
-      cell.put("reward_rule_id", rewardRuleId);
-      cell.put("reward_source", reward);
-      cell.put("is_collected", false);
-      String newCellJson = om.writeValueAsString(cell);
-      return databaseClient.sql(VisualisationUserGameSql.ADD_CELL_REWARD)
-          .bind("sessionId", sessionId)
-          .bind("barCode", barCode)
-          .bind("cell", newCellJson)
-          .then()
-          .doOnError(e -> log.error("error when addCellReward: {}", e.getMessage()));
-    } catch (JsonProcessingException e) {
-      return Mono.error(new RuntimeException("Failed to serialize cell reward", e));
-    }
+        .doOnError(e -> log.error("error when updateCellRewards: {}", e.getMessage()));
   }
 }
