@@ -28,6 +28,7 @@ import org.orglot.gosloto.bonus.games.model.BonusGameConfig;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.bonus.games.service.game.process.impl.BingoStepGameProcessService;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -58,6 +59,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   private final BetJsonParser betJsonParser;
   private final ConsumablesService consumablesService;
   private final RewardService rewardService;
+  private final VisualisationUserGameService visualisationUserGameService;
 
   public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
     return Flux.fromIterable(AVAILABLE_GAMES)
@@ -215,6 +217,9 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   }
 
   public Mono<BonusGamePlayStatus> play(BonusGamePlay playRequest) {
+    if (playRequest.getStep() != null || playRequest.getNumber() != null || playRequest.getBarcodes() != null) {
+      return playVisualization(playRequest);
+    }
     log.debug("playBonusGame: sessionUUID={}, userId={}", playRequest.getSessionUUID(), playRequest.getUserId());
     return userSessionService.findByUUIDAndUserId(playRequest.getSessionUUID(), playRequest.getUserId())
         .flatMap(userSession -> {
@@ -223,9 +228,6 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .filter(h -> h.supportedGame(game))
               .findFirst()
               .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-          if (playRequest.getStep() != null || playRequest.getNumber() != null || playRequest.getBarcodes() != null) {
-            return handler.play(userSession, playRequest.getStep(), playRequest.getNumber(), playRequest.getBarcodes());
-          }
           return handler.play(userSession, playRequest.getModeNumber());
         })
         .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
@@ -351,4 +353,25 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
   }
 
+  private Mono<BonusGamePlayStatus> playVisualization(BonusGamePlay playRequest) {
+    var sessionId = playRequest.getSessionUUID().toString();
+    return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
+        .flatMap(vizSession -> {
+          if (!vizSession.getUserId().equals(playRequest.getUserId())) {
+            return Mono.just(BonusGamePlayStatus.error("session not found"));
+          }
+          var game = BonusGameType.valueOf(vizSession.getGameType());
+          var handler = bonusGameProcessHandlers.stream()
+              .filter(h -> h.supportedGame(game))
+              .findFirst()
+              .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+          return ((BingoStepGameProcessService) handler)
+              .playVisualization(vizSession,
+                  playRequest.getStep(),
+                  playRequest.getNumber(),
+                  playRequest.getBarcodes());
+        })
+        .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
+        .doOnError(error -> log.error("Error when playVisualization: {}", error.getMessage()));
+  }
 }

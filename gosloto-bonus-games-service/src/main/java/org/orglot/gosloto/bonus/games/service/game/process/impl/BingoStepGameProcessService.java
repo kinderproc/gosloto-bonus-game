@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
@@ -81,20 +80,15 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   @Override
-  public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer step, Integer number, List<String> barcodes) {
-    return playVisualization(session, step, number, barcodes);
-  }
-
-  @Override
   public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
     return null;
   }
 
-  public Mono<BonusGamePlayStatus> playVisualization(@NonNull UserSession session,
+  public Mono<BonusGamePlayStatus> playVisualization(VisualisationUserGameEntity session,
                                                      Integer step,
                                                      Integer number,
                                                      List<String> barcodes) {
-    var sessionId = session.getUuid().toString();
+    var sessionId = session.getSessionId();
     var userId = session.getUserId();
     return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
         .switchIfEmpty(Mono.defer(() -> {
