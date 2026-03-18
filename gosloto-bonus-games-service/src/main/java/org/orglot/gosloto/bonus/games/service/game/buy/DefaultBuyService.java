@@ -12,6 +12,7 @@ import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.Mode;
+import org.orglot.gosloto.bonus.games.model.PaymentKind;
 import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
@@ -39,25 +40,28 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.ACTION_TYPE_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.ACTION_TYPE_VALUE;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.BONUS_WALLET_DEFAULT;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.CONSUMABLE_ID_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.DESCRIPTION_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.GAME_MNEMONIC_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.GAME_TYPE_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.MOBILE_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.PAYMENT_ID_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.PAYMENT_KIND_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.PRICE_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.PRODUCT_CODE_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.REASON_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.REASON_VALUE;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.SESSION_ID_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_KEY;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_VALUE;
+import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TRANSACTION_PATH_GAMES;
+
 @Slf4j
 @Service
 public class DefaultBuyService {
-
-  private static final String TRANSACTION_PATH = "bonus-games";
-  private static final String REASON = "ZBONUS_SHOP";
-  private static final String TERMINAL = "1035";
-  private static final String ACTION_TYPE = "PAY";
-  private static final String PRICE_KEY = "price";
-  private static final String MOBILE_KEY = "mobile";
-  private static final String REASON_KEY = "reason";
-  private static final String PRODUCT_CODE_KEY = "productCode";
-  private static final String DESCRIPTION_KEY = "description";
-  private static final String TERMINAL_KEY = "terminal";
-  private static final String ACTION_TYPE_KEY = "action";
-  private static final String GAME_TYPE_KEY = "game_type";
-  private static final String MNEMONIC_KEY = "game_mnemonic";
-  private static final String PAYMENT_KIND_KEY = "payment_kind";
-  private static final String PAYMENT_ID_KEY = "payment_id";
 
   protected final BonusGameSettingsService bonusGameSettingsService;
   protected final UserSessionService userSessionService;
@@ -104,7 +108,7 @@ public class DefaultBuyService {
               .filter(rule -> Objects.equals(rule.getMode(), gameBuy.getMode()))
               .next()
               .flatMap(rule -> {
-                if ("CURRENCY".equals(rule.getPaymentKind()) && StringUtils.isBlank(rule.getPaymentId())) {
+                if (PaymentKind.CURRENCY.name().equals(rule.getPaymentKind()) && StringUtils.isBlank(rule.getPaymentId())) {
                   return Mono.just(BonusGameBuyStatus.error("payment_id is required for CURRENCY games"));
                 }
                 return userSessionService.findByUserIdAndGameTypeAndPayment(
@@ -138,22 +142,24 @@ public class DefaultBuyService {
                                                                                Double price) {
     UUID sessionUuid = UUID.randomUUID();
     long finalPrice = Math.round(price);
-    long creditValue = "BONUS".equals(rule.getPaymentKind()) ? finalPrice * 100 : finalPrice;
+    long creditValue = PaymentKind.BONUS.name().equals(rule.getPaymentKind()) ?
+        finalPrice * 100 :
+        finalPrice;
     Map<String, String> details = new HashMap<>();
     details.put(MOBILE_KEY, buy.getMobile());
-    details.put(REASON_KEY, REASON);
+    details.put(REASON_KEY, REASON_VALUE);
     details.put(DESCRIPTION_KEY, "Purchase " + buy.getGameType());
     details.put(PRODUCT_CODE_KEY, appProperties.getProductCode());
-    details.put(TERMINAL_KEY, TERMINAL);
-    details.put(ACTION_TYPE_KEY, ACTION_TYPE);
+    details.put(TERMINAL_KEY, TERMINAL_VALUE);
+    details.put(ACTION_TYPE_KEY, ACTION_TYPE_VALUE);
     details.put(PRICE_KEY, String.valueOf(creditValue));
     details.put(GAME_TYPE_KEY, buy.getGameType());
-    details.put(MNEMONIC_KEY, buy.getGameType());
+    details.put(GAME_MNEMONIC_KEY, buy.getGameType());
     details.put(PAYMENT_KIND_KEY, rule.getPaymentKind());
-    details.put(PAYMENT_ID_KEY, rule.getPaymentId() != null ? rule.getPaymentId() : "BONUS_WALLET");
+    details.put(PAYMENT_ID_KEY, rule.getPaymentId() != null ? rule.getPaymentId() : BONUS_WALLET_DEFAULT);
     var creditRequest = TransactionalCreditRequestDto.builder()
         .transactionId(sessionUuid.toString())
-        .transactionPath(TRANSACTION_PATH)
+        .transactionPath(TRANSACTION_PATH_GAMES)
         .transactionDetails(details)
         .userId(buy.getUserId())
         .createIfNotExists(true)
@@ -183,6 +189,8 @@ public class DefaultBuyService {
     var bonusGameType = BonusGameType.valueOf(buy.getGameType());
     var randomIds = prizeService.getRandomIds(bonusGameType, buy.getMode(), buy.getPrice(), true);
     var platformOs = resolvePlatformOs(buy.getDevicePlatform());
+    var platform = platformOs.getLeft();
+    var os = platformOs.getRight();
     BonusGameBuyDto buyDto = new BonusGameBuyDto()
         .setUserId(buy.getUserId())
         .setGameType(buy.getGameType())
@@ -192,8 +200,8 @@ public class DefaultBuyService {
         .setBonusGameBuy(buyDto)
         .setNewUUID(sessionUuid)
         .setSapTransactionId(sessionUuid.toString())
-        .setPlatform(platformOs.getLeft())
-        .setOs(platformOs.getRight())
+        .setPlatform(platform)
+        .setOs(os)
         .setRewardsIds(randomIds)
         .setPrice(price)
         .setMultiplier(buy.getGameData() != null ? buy.getGameData().getMultiplier() : 1.0)
@@ -217,8 +225,8 @@ public class DefaultBuyService {
                           bet,
                           sessionUuid.toString(),
                           rewards.stream().map(Reward::getValue).toList(),
-                          platformOs.getLeft(),
-                          platformOs.getRight()
+                          platform,
+                          os
                       )
                       .doOnNext(uuid -> logRepository.log(new NewBonusGameSessionMessage(
                           buy.getGameType(),
@@ -237,26 +245,28 @@ public class DefaultBuyService {
                                                       String paymentKind, String paymentId,
                                                       Double price, String mobile, Long userId, String gameType) {
     long finalPrice = Math.round(price);
-    long creditValue = "BONUS".equals(paymentKind) ? finalPrice * 100 : finalPrice;
+    long creditValue = PaymentKind.BONUS.name().equals(paymentKind) ?
+        finalPrice * 100 :
+        finalPrice;
     Map<String, String> details = new HashMap<>();
-    details.put("mobile", mobile != null ? mobile : "");
-    details.put("price", String.valueOf(creditValue));
-    details.put("game_type", gameType);
-    details.put("payment_kind", paymentKind);
-    details.put("payment_id", paymentId != null ? paymentId : "BONUS_WALLET");
-    details.put("reason", REASON);
-    details.put("description", "Purchase consumable " + gameType);
-    details.put("productCode", appProperties.getProductCode());
-    details.put("terminal", TERMINAL);
-    details.put("action", ACTION_TYPE);
-    details.put("game_mnemonic", gameType);
-    details.put("session_id", sessionUuid.toString());
+    details.put(MOBILE_KEY, mobile);
+    details.put(PRICE_KEY, String.valueOf(creditValue));
+    details.put(GAME_TYPE_KEY, gameType);
+    details.put(PAYMENT_KIND_KEY, paymentKind);
+    details.put(PAYMENT_ID_KEY, paymentId != null ? paymentId : BONUS_WALLET_DEFAULT);
+    details.put(REASON_KEY, REASON_VALUE);
+    details.put(DESCRIPTION_KEY, "Purchase consumable " + gameType);
+    details.put(PRODUCT_CODE_KEY, appProperties.getProductCode());
+    details.put(TERMINAL_KEY, TERMINAL_VALUE);
+    details.put(ACTION_TYPE_KEY, ACTION_TYPE_VALUE);
+    details.put(GAME_MNEMONIC_KEY, gameType);
+    details.put(SESSION_ID_KEY, sessionUuid.toString());
     if (consumableUuid != null) {
-      details.put("consumable_id", consumableUuid);
+      details.put(CONSUMABLE_ID_KEY, consumableUuid);
     }
     var creditRequest = TransactionalCreditRequestDto.builder()
         .transactionId(transactionId.toString())
-        .transactionPath(TRANSACTION_PATH)
+        .transactionPath(TRANSACTION_PATH_GAMES)
         .transactionDetails(details)
         .userId(userId)
         .createIfNotExists(true)
