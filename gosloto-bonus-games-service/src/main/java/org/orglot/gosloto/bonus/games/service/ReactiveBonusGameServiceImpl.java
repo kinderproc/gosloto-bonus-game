@@ -267,7 +267,23 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                   })
               );
         })
-        .defaultIfEmpty(GameCompleteResult.error("session not found"))
+        .switchIfEmpty(Mono.defer(() -> {
+          var sessionId = sessionUUID.toString();
+          return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
+              .flatMap(vizSession -> {
+                if (!vizSession.getUserId().equals(userId)) {
+                  return Mono.just(GameCompleteResult.error("session.user.mismatch"));
+                }
+                var game = BonusGameType.valueOf(vizSession.getGameType());
+                var handler = bonusGameProcessHandlers.stream()
+                    .filter(h -> h.supportedGame(game))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+                return ((BingoStepGameProcessService) handler)
+                    .completeVisualization(vizSession, userId, mobile);
+              })
+              .defaultIfEmpty(GameCompleteResult.error("session not found"));
+        }))
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
 
