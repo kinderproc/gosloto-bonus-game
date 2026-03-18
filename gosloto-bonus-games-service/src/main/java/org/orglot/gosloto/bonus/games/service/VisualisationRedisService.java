@@ -141,17 +141,13 @@ public class VisualisationRedisService {
     return Mono.when(lock, progress, ticketsMono);
   }
 
-  public Mono<Void> saveDrawWinNumbers(String gameType, Long drawId,
-                                       List<Integer> winNumbers) {
-    var key = "vg:draw:" + gameType + ":" + drawId + ":numbers";
-    try {
-      var json = objectMapper.writeValueAsString(winNumbers);
-      return visualisationRedisTemplate.opsForValue()
-          .set(key, json, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL))
-          .then();
-    } catch (JsonProcessingException e) {
-      return Mono.error(new RuntimeException("Failed to serialize win numbers", e));
-    }
+  public Mono<Void> saveDrawNumbers(String gameType, Long drawId, List<Integer> winNumbers) {
+    var key = drawNumbersKey(gameType, drawId);
+    var values = winNumbers.stream().map(String::valueOf).toArray(String[]::new);
+    return visualisationRedisTemplate.opsForList()
+        .rightPushAll(key, values)
+        .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL)))
+        .then();
   }
 
   public Mono<Integer> getProgressBarTarget(String sessionId) {
@@ -162,7 +158,7 @@ public class VisualisationRedisService {
   }
 
   public Mono<Integer> getDrawPosition(String gameType, Long drawId, Integer number) {
-    var key = drawMembersKey(gameType, drawId);
+    var key = drawNumbersKey(gameType, drawId);
     return visualisationRedisTemplate.opsForList()
         .indexOf(key, String.valueOf(number))
         .map(pos -> pos != null ? pos.intValue() + 1 : -1)
@@ -256,8 +252,8 @@ public class VisualisationRedisService {
     return "vg:sess:" + sessionId + ":user:" + userId + ":ticket:*";
   }
 
-  private String drawMembersKey(String gameType, Long drawId) {
-    return "vg:draw:" + gameType + ":" + drawId + ":members";
+  private String drawNumbersKey(String gameType, Long drawId) {
+    return "vg:draw:" + gameType + ":" + drawId + ":numbers";
   }
 
   public record TicketRedisData(String barCode, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {

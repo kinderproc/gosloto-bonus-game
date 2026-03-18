@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -150,48 +151,50 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   private Mono<Void> recoverRedisFromDb(VisualisationUserGameEntity session, Long userId) {
     var sessionId = session.getSessionId();
     ObjectMapper om = new ObjectMapper();
-    try {
-      List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
-      });
-      List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {
-      });
-      Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
-      for (var couponRewards : cellRewardsList) {
-        String barCode = (String) couponRewards.get("barCode");
-        List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
-        if (cells != null) {
-          Set<Integer> prizeNums = cells.stream()
-              .map(cell -> (Integer) cell.get("number"))
-              .collect(Collectors.toSet());
-          prizeNumbersByBarcode.put(barCode, prizeNums);
-        }
-      }
-      List<VisualisationRedisService.TicketRedisData> tickets = combinations.stream()
-          .map(combination -> {
-            var barCode = String.valueOf(combination.get("barCode"));
-            List<Integer> numbersList = (List<Integer>) combination.get("numbers");
-            var ticketNumbers = numbersList.stream()
-                .mapToInt(Integer::intValue)
-                .toArray();
-            Set<Integer> prizes = prizeNumbersByBarcode
-                .getOrDefault(barCode, Set.of());
-            int[] prizeNumbers = new int[ticketNumbers.length];
-            for (int i = 0; i < ticketNumbers.length; i++) {
-              prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
+    return Mono.fromCallable(() -> {
+          List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
+          });
+          List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {
+          });
+          Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
+          for (var couponRewards : cellRewardsList) {
+            String barCode = (String) couponRewards.get("barCode");
+            List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
+            if (cells != null) {
+              Set<Integer> prizeNums = cells.stream()
+                  .map(cell -> (Integer) cell.get("number"))
+                  .collect(Collectors.toSet());
+              prizeNumbersByBarcode.put(barCode, prizeNums);
             }
-            return new VisualisationRedisService.TicketRedisData(
-                barCode,
-                new int[0],
-                ticketNumbers,
-                prizeNumbers
-            );
-          })
-          .toList();
-      return visualisationRedisService.initSession(sessionId, userId, 0, tickets);
-    } catch (Exception e) {
-      log.error("Failed to parse combinations or cell rewards for session {}: {}", sessionId, e.getMessage());
-      return Mono.error(new RuntimeException("Failed to recover Redis state", e));
-    }
+          }
+          return combinations.stream()
+              .map(combination -> {
+                var barCode = String.valueOf(combination.get("barCode"));
+                List<Integer> numbersList = (List<Integer>) combination.get("numbers");
+                var ticketNumbers = numbersList.stream()
+                    .mapToInt(Integer::intValue)
+                    .toArray();
+                Set<Integer> prizes = prizeNumbersByBarcode.getOrDefault(barCode, Set.of());
+                int[] prizeNumbers = new int[ticketNumbers.length];
+                for (int i = 0; i < ticketNumbers.length; i++) {
+                  prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
+                }
+                return new VisualisationRedisService.TicketRedisData(barCode, new int[0], ticketNumbers, prizeNumbers);
+              })
+              .toList();
+        })
+        .flatMap(tickets ->
+            paymentRulesService.getRulesByMnemonic(session.getGameType())
+                .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
+                .filter(Objects::nonNull)
+                .next()
+                .defaultIfEmpty(0)
+                .flatMap(progressBarTarget ->
+                    visualisationRedisService.initSession(sessionId, userId, progressBarTarget, tickets)
+                )
+        )
+        .doOnError(e -> log.error("Failed to parse combinations/cellRewards for session {}: {}", sessionId, e.getMessage()))
+        .onErrorMap(e -> new RuntimeException("Failed to recover Redis state", e));
   }
 
   private Mono<BonusGameBuyStatus> createNewSession(BonusGameBuy gameBuy,
@@ -232,33 +235,49 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     } catch (JsonProcessingException e) {
       return Mono.error(new RuntimeException("Failed to serialize combinations", e));
     }
-    return generateCellRewards(gameBuy, gameType)
-        .flatMap(cellRewardsList -> {
-          String cellRewardsJson;
-          try {
-            cellRewardsJson = om.writeValueAsString(cellRewardsList);
-          } catch (JsonProcessingException e) {
-            return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
-          }
-          var entity = VisualisationUserGameEntity.builder()
-              .sessionId(sessionId)
-              .gameType(gameType)
-              .userId(userId)
-              .drawId(drawId)
-              .combinations(combinationsJson)
-              .cellRewards(cellRewardsJson)
-              .status("START")
-              .build();
-          var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
-          var winNumbers = gameBuy.getGameData().getWinNumbers();
-          Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
-          return visualisationUserGameService.save(entity)
-              .then(visualisationRedisService.initSession(sessionId, userId, 0, ticketRedisData))
-              .then(saveWinNumbers)
-              .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+    return paymentRulesService.getRulesByMnemonic(gameType)
+        .collectList()
+        .flatMap(rulesList -> {
+          int progressBarTarget = rulesList.stream()
+              .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
+              .filter(Objects::nonNull)
+              .findFirst()
+              .orElse(0);
+          return generateCellRewards(gameBuy, gameType)
+              .flatMap(cellRewardsList -> {
+                String cellRewardsJson;
+                try {
+                  cellRewardsJson = om.writeValueAsString(cellRewardsList);
+                } catch (JsonProcessingException e) {
+                  return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
+                }
+                var entity = VisualisationUserGameEntity.builder()
+                    .sessionId(sessionId)
+                    .gameType(gameType)
+                    .userId(userId)
+                    .drawId(drawId)
+                    .combinations(combinationsJson)
+                    .cellRewards(cellRewardsJson)
+                    .status("START")
+                    .build();
+                var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
+                var winNumbers = gameBuy.getGameData().getWinNumbers();
+                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawNumbers(gameType, drawId, winNumbers);
+                return visualisationUserGameService.save(entity)
+                    .then(visualisationRedisService.initSession(
+                        sessionId,
+                        userId,
+                        progressBarTarget,
+                        ticketRedisData
+                    ))
+                    .then(saveWinNumbers)
+                    .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+              });
         })
-        .doOnSuccess(s -> log.debug("Created visualization session: sessionId={}, userId={}, drawId={}",
-            sessionId, userId, drawId));
+        .doOnSuccess(s -> log.debug(
+            "Created visualization session: sessionId={}, userId={}, drawId={}",
+            sessionId, userId, drawId
+        ));
   }
 
   private List<VisualisationRedisService.TicketRedisData> buildTicketRedisData(
