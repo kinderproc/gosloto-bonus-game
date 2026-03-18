@@ -113,7 +113,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           Mono<Void> updateStatus = "START".equals(visualisationUserGame.getStatus()) ?
               visualisationUserGameService.updateStatus(visualisationUserGame.getId(), "IN_PROGRESS") : Mono.empty();
           return updateStatus.then(Mono.defer(() -> {
-            if (step == null && number == null) {
+            if (step == 0 && number == null) {
               return handleInitialization(sessionId, userId);
             }
             if (number == null) {
