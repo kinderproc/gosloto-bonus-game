@@ -59,7 +59,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                      AppProperties appProperties,
                                      VisualisationUserGameService visualisationUserGameService,
                                      VisualisationRedisService visualisationRedisService) {
-    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties, logRepository);
+    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
     this.logRepository = logRepository;
@@ -71,31 +71,18 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   @Override
-  protected BonusGameSettingsService getBonusGameSettingsService() {
-    return bonusGameSettingsService;
-  }
-
-  @Override
-  protected BonusGameSpecType getExpectedSpec() {
-    return BonusGameSpecType.BINGO_STEP;
+  public boolean supportedGame(BonusGameType game) {
+    return BonusGameSpecType.BINGO_STEP.equals(bonusGameSettingsService.getSpecType(game));
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-    if (isIntervalGame(gameBuy.getGameType())) {
-      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
-    }
     return super.buyGame(gameBuy);
   }
 
   @Override
-  protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
-                                                         Boolean isWin,
-                                                         int score,
-                                                         int avscore,
-                                                         String mobile) {
-    return Mono.error(new UnsupportedOperationException(
-        "BingoStepGameProcessService does not support completeBonusGame"));
+  public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
+    return null;
   }
 
   public Mono<BonusGamePlayStatus> playVisualization(VisualisationUserGameEntity session,
