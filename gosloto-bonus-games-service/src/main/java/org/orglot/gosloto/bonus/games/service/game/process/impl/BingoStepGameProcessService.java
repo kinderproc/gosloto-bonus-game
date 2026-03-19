@@ -162,7 +162,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               if (accrualResp.getRewards() != null && !accrualResp.getRewards().isEmpty()) {
                 rewards = accrualResp.getRewards().stream()
                     .map(r -> Reward.builder()
-                        .id(Long.parseLong(r.getObjectId()))
+                        .id(r.getObjectId() != null ? Long.parseLong(r.getObjectId()) : 0L)
                         .url(r.getImageBasic())
                         .value((int) r.getCount())
                         .prizeSubType(PrizeSubType.valueOf(r.getSubType()))
@@ -178,12 +178,18 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               return Mono.just(GameCompleteResult.builder()
                   .status(PlayStatusResponse.SUCCESS)
                   .rewards(rewards)
+                  .consumables(List.of())
                   .totalPrize(totalPrize)
                   .build());
             })))
         .onErrorResume(error -> {
           log.error("Error when completeVisualization: {}", error.getMessage());
-          return Mono.just(GameCompleteResult.error("complete.error"));
+          return Mono.just(GameCompleteResult.builder()
+              .status(PlayStatusResponse.ERROR)
+              .error("complete.with.error")
+              .totalPrize(0)
+              .consumables(List.of())
+              .build());
         });
   }
 
