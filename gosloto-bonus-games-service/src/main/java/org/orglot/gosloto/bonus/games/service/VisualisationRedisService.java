@@ -87,20 +87,24 @@ public class VisualisationRedisService {
   }
 
   public Mono<Void> setProgressBarTarget(String sessionId, int targetValue) {
-    var key = progressBarKey(sessionId);
+    var key = "vg:sess:" + sessionId + ":progress_bar_target";
     return visualisationRedisTemplate.opsForHash()
-        .put(key, "target", String.valueOf(targetValue))
+        .putAll(key, Map.of(
+            "target", String.valueOf(targetValue),
+            "closed_total", "0"
+        ))
         .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(PROGRESS_BAR_TTL)))
         .then();
   }
 
   public Mono<Void> initTicket(String sessionId, Long userId, TicketRedisData ticket) {
-    String key = ticketKey(sessionId, userId, ticket.barCode());
+    var key = ticketKey(sessionId, userId, ticket.barCode());
     try {
+      int[] selectedNumbers = ticket.selectedNumbers().length > 0 ? ticket.selectedNumbers() :
+          new int[ticket.ticketNumbers().length];
       return visualisationRedisTemplate.opsForHash()
           .putAll(key, Map.of(
-              "step", String.valueOf(ticket.step()),
-              "selected_numbers", objectMapper.writeValueAsString(ticket.selectedNumbers()),
+              "selected_numbers", objectMapper.writeValueAsString(selectedNumbers),
               "ticket_numbers", objectMapper.writeValueAsString(ticket.ticketNumbers()),
               "prize_numbers", objectMapper.writeValueAsString(ticket.prizeNumbers())
           ))
@@ -122,17 +126,18 @@ public class VisualisationRedisService {
     return Mono.when(lock, progress, ticketsMono);
   }
 
-  public Mono<Void> saveDrawWinNumbers(String gameType, Long drawId,
-                                       List<Integer> winNumbers) {
-    var key = "vg:draw:" + gameType + ":" + drawId + ":numbers";
-    try {
-      var json = objectMapper.writeValueAsString(winNumbers);
-      return visualisationRedisTemplate.opsForValue()
-          .set(key, json, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL))
-          .then();
-    } catch (JsonProcessingException e) {
-      return Mono.error(new RuntimeException("Failed to serialize win numbers", e));
-    }
+  public Mono<Void> saveDrawNumbers(String gameType, Long drawId, List<Integer> winNumbers) {
+    var key = drawNumbersKey(gameType, drawId);
+    return visualisationRedisTemplate.hasKey(key)
+        .flatMap(exists -> {
+          if (exists) {
+            return Mono.empty();
+          }
+          var values = winNumbers.stream().map(String::valueOf).toArray(String[]::new);
+          return visualisationRedisTemplate.opsForList().rightPushAll(key, values)
+              .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL)))
+              .then();
+        });
   }
 
   private String sessionLockKey(String sessionId, Long userId) {
@@ -147,6 +152,10 @@ public class VisualisationRedisService {
     return "vg:sess:" + sessionId + ":progress_bar_target";
   }
 
+  private String drawNumbersKey(String gameType, Long drawId) {
+    return "vg:draw:" + gameType + ":" + drawId + ":numbers";
+  }
+
   private String ticketKey(String sessionId, Long userId, String barCode) {
     return "vg:sess:" + sessionId + ":user:" + userId + ":ticket:" + barCode;
   }
@@ -155,6 +164,6 @@ public class VisualisationRedisService {
     return "vg:sess:" + sessionId + ":user:" + userId + ":ticket:*";
   }
 
-  public record TicketRedisData(String barCode, int step, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
+  public record TicketRedisData(String barCode, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
   }
 }

@@ -179,7 +179,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                 for (int i = 0; i < ticketNumbers.length; i++) {
                   prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
                 }
-                return new VisualisationRedisService.TicketRedisData(barCode, 0, new int[0], ticketNumbers, prizeNumbers);
+                return new VisualisationRedisService.TicketRedisData(barCode, new int[0], ticketNumbers, prizeNumbers);
               })
               .toList();
         })
@@ -262,7 +262,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     .build();
                 var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
                 var winNumbers = gameBuy.getGameData().getWinNumbers();
-                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
+                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawNumbers(gameType, drawId, winNumbers);
                 return visualisationUserGameService.save(entity)
                     .then(visualisationRedisService.initSession(
                         sessionId,
@@ -306,7 +306,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           }
           return new VisualisationRedisService.TicketRedisData(
               barCode,
-              0,
               new int[0],
               ticketNumbers,
               prizeNumbers
