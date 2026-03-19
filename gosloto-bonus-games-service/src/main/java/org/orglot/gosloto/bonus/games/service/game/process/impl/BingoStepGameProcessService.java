@@ -160,7 +160,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                 return setNumberBitsInRedis(sessionId, userId, number, barcodes, vizSession)
                     .flatMap(fraudDetected -> {
                       if (fraudDetected) {
-                        log.warn("Fraud: SETBIT returned 1 for number {}", number);
+                        log.warn("Fraud: bit already 1 for number {}", number);
                         return resetSessionOnFraud(vizSession, userId);
                       }
                       return processProgressAndPrizes(
@@ -194,8 +194,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               }
             }
             return count;
-          })
-          .sum();
+          }).sum();
       var progress = totalMarked - closedTotal;
       var barClosed = targetCount > 0 && progress >= targetCount;
       Mono<ProgressBarResult> progressBarResult;
@@ -214,9 +213,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         var barResult = results.getT1();
         var cellResult = results.getT2();
         var ticketDataList = barcodes.stream()
-            .map(bc -> {
-              var builder = PlayTicketData.builder().barCode(bc);
-              if (barResult.barCode() != null && bc.equals(barResult.barCode()) && barResult.prizeNumber() != null) {
+            .map(barCode -> {
+              var builder = PlayTicketData.builder().barCode(barCode);
+              if (barResult.barCode() != null && barCode.equals(barResult.barCode()) && barResult.prizeNumber() != null) {
                 builder.prizeNumber(barResult.prizeNumber());
               }
               return builder.build();
@@ -314,7 +313,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           .collectList()
           .map(CellPrizeResult::new);
     } catch (Exception e) {
-      log.error("Failed to parse cell_rewards: {}", e.getMessage());
+      log.error("Failed to parse cell rewards: {}", e.getMessage());
       return Mono.just(new CellPrizeResult(List.of()));
     }
   }
@@ -330,7 +329,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         continue;
       }
       var found = cells.stream()
-          .filter(c -> number.equals(c.get("number")) && Boolean.FALSE.equals(c.get("is_collected")))
+          .filter(cell -> number.equals(cell.get("number")) && Boolean.FALSE.equals(cell.get("is_collected")))
           .findFirst()
           .orElse(null);
       if (found != null) {
@@ -453,14 +452,6 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     } catch (Exception e) {
       return Mono.error(new RuntimeException("Failed to mark collected", e));
     }
-  }
-
-  private int countSetBits(int[] bits) {
-    int count = 0;
-    for (int bit : bits) {
-      if (bit == 1) count++;
-    }
-    return count;
   }
 
   private PlayRewardData toPlayReward(Reward reward) {
