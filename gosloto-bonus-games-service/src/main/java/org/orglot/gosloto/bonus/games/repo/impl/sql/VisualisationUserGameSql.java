@@ -16,7 +16,7 @@ public class VisualisationUserGameSql {
   public static final String EXISTS_BY_USER_AND_DRAW = """
         select exists(
             select 1 from "bonus-games".visualization_user_games
-            where user_id = :userId AND draw_id = :drawId AND status != 'SUCCESS'
+            where user_id = :userId AND draw_id = :drawId
         ) AS exists_flag
         """;
 

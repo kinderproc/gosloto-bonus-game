@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BingoStepGameBuyService extends DefaultBuyService {
 
-  private static final int SESSION_EXPIRATION_DAYS = 30;
+  private static final int SESSION_EXPIRATION_DAYS = 42;
 
   @Value("${app.visualization.cell-rewards.min-count:3}")
   private int cellRewardsMinCount;
