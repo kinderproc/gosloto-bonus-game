@@ -29,7 +29,7 @@
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
     <lettuce.version>6.3.2.RELEASE</lettuce.version>
     <flatten-maven-plugin.version>1.7.2</flatten-maven-plugin.version>
-    <revision>1.2.11.0</revision>
+    <revision>1.2.11.1</revision>
   </properties>
   <dependencyManagement>
     <dependencies>
