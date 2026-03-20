@@ -142,7 +142,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    */
   @Override
   public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.playStatus(org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
+    return bonusGameService.playStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
         .map(GrpcMapper::toBonusGamePlayStatus)
         .defaultIfEmpty(BonusGamePlayStatus.empty())
         .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
@@ -192,7 +193,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
   @Deprecated
   @Override
   public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.transferStatus(org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
+    return bonusGameService.transferStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
         .map(GrpcMapper::toBonusGameTransferStatus)
         .defaultIfEmpty(BonusGameTransferStatus.empty())
         .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
