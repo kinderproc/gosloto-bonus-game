@@ -23,6 +23,7 @@ message RewardGrpc {
   NullableString type = 5;
   NullableString description = 6;
   NullableString name = 7;
+  repeated RewardGrpc possibleRewards = 8;
 }
 
 message ScalePositionWithPuzzleItemGrpc {

@@ -201,6 +201,7 @@ public class GrpcMapper {
                         .setDescription(StringUtils.isBlank(mode.getDescription()) ?
                                 NullableString.getDefaultInstance() :
                                 NullableString.newBuilder().setValue(mode.getDescription()).build())
+                        .setRewards(toRewardsGrpc(mode.getRewards()))
                         .build())
                 .collect(Collectors.toList());
     }
@@ -515,6 +516,9 @@ public class GrpcMapper {
     }
 
     public static RewardsGrpc toRewardsGrpc(List<Reward> rewards) {
+        if (rewards == null || rewards.isEmpty()) {
+            return RewardsGrpc.getDefaultInstance();
+        }
         return RewardsGrpc.newBuilder().addAllReward(toRewardGrpcList(rewards)).build();
     }
 
@@ -557,6 +561,15 @@ public class GrpcMapper {
             r.setName(NullableString.newBuilder().setValue(reward.getName()).build());
         } else {
             r.setName(NullableString.getDefaultInstance());
+        }
+        List<Reward> possibleRewards = reward.getPossibleRewards();
+        if (possibleRewards != null && !possibleRewards.isEmpty()) {
+            r.addAllPossibleRewards(
+                possibleRewards.stream()
+                    .filter(Objects::nonNull)
+                    .map(GrpcMapper::toRewardGrpc)
+                    .toList()
+            );
         }
         return r.build();
     }

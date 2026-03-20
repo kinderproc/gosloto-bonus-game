@@ -6,6 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.orglot.bonus.games.model.PrizeSubType;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Дополнительная награда
  */
@@ -42,4 +46,16 @@ public class Reward {
      * Наименование
      */
     private String name;
+    /**
+     * Возможные вложенные награды внутри основной структуры награды
+     */
+    private List<Reward> possibleRewards = new ArrayList<>();
+
+    public void setPossibleRewards(List<Reward> rewards) {
+        this.possibleRewards = (rewards != null) ? rewards : new ArrayList<>();
+    }
+
+    public List<Reward> getPossibleRewards() {
+        return possibleRewards == null ? Collections.emptyList() : possibleRewards;
+    }
 }

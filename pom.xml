@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>1.2.6.6</version>
+  <version>${revision}</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
@@ -28,6 +28,8 @@
     <reactive.grpc.version>1.2.4</reactive.grpc.version>
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
     <lettuce.version>6.3.2.RELEASE</lettuce.version>
+    <flatten-maven-plugin.version>1.7.2</flatten-maven-plugin.version>
+    <revision>1.2.10.5</revision>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -101,6 +103,27 @@
           </sourceDirectories>
         </configuration>
       </plugin>
+        <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>flatten-maven-plugin</artifactId>
+            <version>${flatten-maven-plugin.version}</version>
+            <executions>
+                <execution>
+                    <id>flatten</id>
+                    <phase>process-resources</phase>
+                    <goals>
+                        <goal>flatten</goal>
+                    </goals>
+                </execution>
+                <execution>
+                    <id>flatten.clean</id>
+                    <phase>clean</phase>
+                    <goals>
+                        <goal>clean</goal>
+                    </goals>
+                </execution>
+            </executions>
+        </plugin>
     </plugins>
   </build>
 </project>
