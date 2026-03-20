@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.NonNull;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
@@ -25,7 +25,7 @@ public interface ReactiveBonusGameService {
 
   Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, Long userId);
 
-  Mono<BonusGamePlayStatus> play(BonusGamePlay playRequest);
+  Mono<BonusGamePlayStatus> play(BonusGamePlayRequest playRequest);
 
   Mono<BonusGamePlayStatus> playStatus(@NonNull UUID sessionUUID, @NonNull Long userId);
 
