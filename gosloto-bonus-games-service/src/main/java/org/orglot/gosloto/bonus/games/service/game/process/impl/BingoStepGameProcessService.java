@@ -57,6 +57,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private final VisualisationRedisService visualisationRedisService;
   private final PaymentRulesService paymentRulesService;
   private final Random random;
+  private final ObjectMapper objectMapper;
 
   public BingoStepGameProcessService(UserSessionService userSessionService,
                                      BonusGameSettingsService bonusGameSettingsService,
@@ -77,6 +78,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     this.visualisationRedisService = visualisationRedisService;
     this.paymentRulesService = paymentRulesService;
     this.random = new Random();
+    this.objectMapper = new ObjectMapper();
   }
 
   @Override
@@ -129,10 +131,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                         String mobile) {
     var sessionId = vizSession.getSessionId();
     var gameType = vizSession.getGameType();
-    ObjectMapper om = new ObjectMapper();
     List<Long> rewardRuleIds;
     try {
-      List<Map<String, Object>> cellRewardsList = om.readValue(
+      List<Map<String, Object>> cellRewardsList = objectMapper.readValue(
           vizSession.getCellRewards(), new TypeReference<>() {
           });
       rewardRuleIds = cellRewardsList.stream()
@@ -397,9 +398,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                VisualisationUserGameEntity visualisationUserGame,
                                                Integer number,
                                                List<String> barcodes) {
-    ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> cellRewardsList = om.readValue(
+      List<Map<String, Object>> cellRewardsList = objectMapper.readValue(
           visualisationUserGame.getCellRewards(), new TypeReference<>() {
           });
       List<Mono<PlayRewardData>> rewards = new ArrayList<>();
@@ -455,9 +455,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private boolean validateNumberInCombinations(VisualisationUserGameEntity visualisationUserGame,
                                                Integer number,
                                                List<String> barcodes) {
-    ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> combinations = om.readValue(visualisationUserGame.getCombinations(), new TypeReference<>() {
+      List<Map<String, Object>> combinations = objectMapper.readValue(visualisationUserGame.getCombinations(),
+          new TypeReference<>() {
       });
       return combinations.stream()
           .filter(c -> barcodes.contains(String.valueOf(c.get("barCode"))))
@@ -476,9 +476,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                              Integer number,
                                              List<String> barcodes,
                                              VisualisationUserGameEntity visualisationUserGame) {
-    ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> combinations = om.readValue(visualisationUserGame.getCombinations(), new TypeReference<>() {
+      List<Map<String, Object>> combinations = objectMapper.readValue(visualisationUserGame.getCombinations(),
+          new TypeReference<>() {
       });
       List<Mono<Boolean>> operations = new ArrayList<>();
       for (var combo : combinations) {
@@ -517,9 +517,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private Mono<Void> addCellReward(VisualisationUserGameEntity vizSession,
                                    String barCode, Integer number,
                                    Long rewardRuleId, String rewardSource) {
-    ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> cellRewardsList = om.readValue(vizSession.getCellRewards(), new TypeReference<>() {
+      List<Map<String, Object>> cellRewardsList = objectMapper.readValue(vizSession.getCellRewards(),
+          new TypeReference<>() {
       });
       for (var coupon : cellRewardsList) {
         if (barCode.equals(coupon.get("barCode"))) {
@@ -533,7 +533,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           break;
         }
       }
-      String updatedJson = om.writeValueAsString(cellRewardsList);
+      String updatedJson = objectMapper.writeValueAsString(cellRewardsList);
       vizSession.setCellRewards(updatedJson);
       return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
     } catch (Exception e) {
@@ -543,9 +543,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
   private Mono<Void> markCellRewardCollected(VisualisationUserGameEntity vizSession,
                                              String barCode, Integer number) {
-    ObjectMapper om = new ObjectMapper();
     try {
-      List<Map<String, Object>> cellRewardsList = om.readValue(vizSession.getCellRewards(), new TypeReference<>() {
+      List<Map<String, Object>> cellRewardsList = objectMapper.readValue(vizSession.getCellRewards(), new TypeReference<>() {
       });
       for (var coupon : cellRewardsList) {
         if (barCode.equals(coupon.get("barCode"))) {
@@ -559,7 +558,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           break;
         }
       }
-      String updatedJson = om.writeValueAsString(cellRewardsList);
+      String updatedJson = objectMapper.writeValueAsString(cellRewardsList);
       vizSession.setCellRewards(updatedJson);
       return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
     } catch (Exception e) {
