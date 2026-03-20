@@ -4,6 +4,7 @@ gradle/
 
 ### STS ###
 .apt_generated
+.flattened-pom.xml
 .classpath
 .factorypath
 .project

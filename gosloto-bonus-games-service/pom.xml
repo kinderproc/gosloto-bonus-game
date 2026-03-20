@@ -5,7 +5,7 @@
   <parent>
     <groupId>org.orglot</groupId>
     <artifactId>gosloto-bonus-games</artifactId>
-    <version>1.2.11.0</version>
+      <version>${revision}</version>
   </parent>
   <artifactId>gosloto-bonus-games-service</artifactId>
   <dependencies>
