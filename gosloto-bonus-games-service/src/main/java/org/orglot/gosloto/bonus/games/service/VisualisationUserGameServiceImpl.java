@@ -33,8 +33,8 @@ public class VisualisationUserGameServiceImpl implements VisualisationUserGameSe
   }
 
   @Override
-  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId) {
-    return visualisationUserGameRepository.findBySessionIdAndActiveStatus(sessionId);
+  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId) {
+    return visualisationUserGameRepository.findBySessionIdAndActiveStatus(sessionId, userId);
   }
 
   @Override

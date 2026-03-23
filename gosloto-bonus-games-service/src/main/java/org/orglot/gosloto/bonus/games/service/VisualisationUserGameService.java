@@ -25,7 +25,7 @@ public interface VisualisationUserGameService {
    */
   Mono<Void> updateStatus(Long id, String status);
 
-  Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId);
+  Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId);
 
   Mono<Void> updateCellRewards(String sessionId, String cellRewardsJson);
 

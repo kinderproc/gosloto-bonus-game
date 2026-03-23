@@ -75,9 +75,10 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
   }
 
   @Override
-  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId) {
+  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId) {
     return databaseClient.sql(VisualisationUserGameSql.FIND_BY_SESSION_AND_ACTIVE_STATUS)
         .bind("sessionId", sessionId)
+        .bind("userId", userId)
         .map((row, meta) -> VisualisationUserGameEntity.builder()
             .id(row.get("id", Long.class))
             .sessionId(Objects.requireNonNull(row.get("session_id", UUID.class)).toString())

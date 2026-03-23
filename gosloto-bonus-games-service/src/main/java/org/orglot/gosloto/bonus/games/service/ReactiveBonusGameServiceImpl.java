@@ -355,11 +355,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
 
   private Mono<BonusGamePlayStatus> playVisualization(BonusGamePlayRequest playRequest) {
     var sessionId = playRequest.getSessionUUID().toString();
-    return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
+    return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId, playRequest.getUserId())
         .flatMap(vizSession -> {
-          if (!vizSession.getUserId().equals(playRequest.getUserId())) {
-            return Mono.just(BonusGamePlayStatus.error("session not found"));
-          }
           var game = BonusGameType.valueOf(vizSession.getGameType());
           var handler = bonusGameProcessHandlers.stream()
               .filter(h -> h.supportedGame(game))
