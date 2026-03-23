@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,9 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.games.mapper.JsonMapper;
+import org.orglot.gosloto.bonus.games.model.CellReward;
+import org.orglot.gosloto.bonus.games.model.CouponCellRewards;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
@@ -128,30 +132,21 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
   public Mono<GameCompleteResult> completeVisualization(VisualisationUserGameEntity vizSession,
                                                         Long userId,
-                                                        String mobile) {
+                                                        String mobile) throws JsonProcessingException {
     var sessionId = vizSession.getSessionId();
     var gameType = vizSession.getGameType();
     List<Long> rewardRuleIds;
-    try {
-      List<Map<String, Object>> cellRewardsList = objectMapper.readValue(
-          vizSession.getCellRewards(), new TypeReference<>() {
-          });
-      rewardRuleIds = cellRewardsList.stream()
-          .flatMap(coupon -> {
-            var cells = (List<Map<String, Object>>) coupon.get("cells");
-            if (cells == null) {
-              return Stream.empty();
-            }
-            return cells.stream()
-                .filter(cell -> Boolean.TRUE.equals(cell.get("is_collected")))
-                .map(cell -> ((Number) cell.get("reward_rule_id")).longValue());
-          })
-          .toList();
-
-    } catch (Exception e) {
-      log.error("Failed to parse cell rewards for complete: {}", e.getMessage());
-      return Mono.just(GameCompleteResult.error("cell rewards parse error"));
-    }
+    List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+        vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+        });
+    rewardRuleIds = cellRewardsList.stream()
+        .flatMap(coupon -> {
+          if (coupon.getCells() == null) return Stream.empty();
+          return coupon.getCells().stream()
+              .filter(cell -> Boolean.TRUE.equals(cell.getIsCollected()))
+              .map(CellReward::getRewardRuleId);
+        })
+        .toList();
     List<Integer> ruleIdsAsInt = rewardRuleIds.stream()
         .map(Long::intValue)
         .toList();
