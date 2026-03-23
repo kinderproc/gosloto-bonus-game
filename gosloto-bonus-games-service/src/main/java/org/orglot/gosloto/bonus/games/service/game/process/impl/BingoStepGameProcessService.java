@@ -15,6 +15,9 @@ import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.mapper.JsonMapper;
+import org.orglot.gosloto.bonus.games.model.CellReward;
+import org.orglot.gosloto.bonus.games.model.CouponCellRewards;
+import org.orglot.gosloto.bonus.games.model.CouponCombination;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
@@ -31,9 +34,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 @Slf4j
@@ -114,10 +115,11 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
   private List<String> extractBarcodes(VisualisationUserGameEntity vizSession) {
     try {
-      List<Map<String, Object>> combinations = JsonMapper.MAPPER.readValue(vizSession.getCombinations(), new TypeReference<>() {
+      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+          vizSession.getCombinations(), new TypeReference<List<CouponCombination>>() {
           });
       return combinations.stream()
-          .map(c -> String.valueOf(c.get("barCode")))
+          .map(CouponCombination::getBarCode)
           .toList();
     } catch (Exception e) {
       log.error("Failed to extract barcodes: {}", e.getMessage());
@@ -295,17 +297,16 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                Integer number,
                                                List<String> barcodes) {
     try {
-      List<Map<String, Object>> cellRewardsList = JsonMapper.MAPPER.readValue(
-          visualisationUserGame.getCellRewards(), new TypeReference<>() {
+      var cellRewardsList = JsonMapper.MAPPER.readValue(
+          visualisationUserGame.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
           });
       List<Mono<PlayRewardData>> rewards = new ArrayList<>();
       for (var barCode : barcodes) {
         var foundCell = findCellReward(cellRewardsList, barCode, number);
         if (foundCell != null) {
-          Long rewardRuleId = ((Number) foundCell.get("reward_rule_id")).longValue();
           var bc = barCode;
           rewards.add(markCellRewardCollected(visualisationUserGame, bc, number)
-              .then(rewardService.getRandomRewardByRandomId(rewardRuleId))
+              .then(rewardService.getRandomRewardByRandomId(foundCell.getRewardRuleId()))
               .flatMap(reward -> {
                 if (reward.getType().equals(PrizeType.EMPTY)) {
                   return Mono.empty();
@@ -327,23 +328,19 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     }
   }
 
-  private Map<String, Object> findCellReward(List<Map<String, Object>> cellRewardsList,
-                                             String barCode, Integer number) {
-    for (var couponRewards : cellRewardsList) {
-      if (!barCode.equals(couponRewards.get("barCode"))) {
+  private CellReward findCellReward(List<CouponCellRewards> cellRewardsList,
+                                    String barCode, Integer number) {
+    for (var coupon : cellRewardsList) {
+      if (!barCode.equals(coupon.getBarCode())) {
         continue;
       }
-      List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
-      if (cells == null) {
+      if (coupon.getCells() == null) {
         continue;
       }
-      var found = cells.stream()
-          .filter(cell -> number.equals(cell.get("number")) && Boolean.FALSE.equals(cell.get("is_collected")))
+      return coupon.getCells().stream()
+          .filter(c -> number.equals(c.getNumber()) && Boolean.FALSE.equals(c.getIsCollected()))
           .findFirst()
           .orElse(null);
-      if (found != null) {
-        return found;
-      }
     }
     return null;
   }
@@ -352,14 +349,12 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                Integer number,
                                                List<String> barcodes) {
     try {
-      List<Map<String, Object>> combinations = JsonMapper.MAPPER.readValue(visualisationUserGame.getCombinations(), new TypeReference<>() {
-      });
-      return combinations.stream()
-          .filter(c -> barcodes.contains(String.valueOf(c.get("barCode"))))
-          .anyMatch(c -> {
-            List<Integer> numbers = (List<Integer>) c.get("numbers");
-            return numbers != null && numbers.contains(number);
+      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+          visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
           });
+      return combinations.stream()
+          .filter(c -> barcodes.contains(c.getBarCode()))
+          .anyMatch(c -> c.getNumbers() != null && c.getNumbers().contains(number));
     } catch (Exception e) {
       log.error("Failed to parse combinations: {}", e.getMessage());
       return false;
@@ -372,20 +367,20 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                              List<String> barcodes,
                                              VisualisationUserGameEntity visualisationUserGame) {
     try {
-      List<Map<String, Object>> combinations = JsonMapper.MAPPER.readValue(visualisationUserGame.getCombinations(), new TypeReference<>() {
-      });
+      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+          visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
+          });
       List<Mono<Boolean>> operations = new ArrayList<>();
       for (var combo : combinations) {
-        String barCode = String.valueOf(combo.get("barCode"));
-        if (!barcodes.contains(barCode)) {
+        if (!barcodes.contains(combo.getBarCode())) {
           continue;
         }
-        List<Integer> numbers = (List<Integer>) combo.get("numbers");
-        if (numbers == null || !numbers.contains(number)) {
+        if (combo.getNumbers() == null || !combo.getNumbers().contains(number)) {
           continue;
         }
-        int index = numbers.indexOf(number);
-        operations.add(visualisationRedisService.setSelectedNumberBit(sessionId, userId, barCode, index));
+        int index = combo.getNumbers().indexOf(number);
+        operations.add(visualisationRedisService.setSelectedNumberBit(
+            sessionId, userId, combo.getBarCode(), index));
       }
       if (operations.isEmpty()) {
         return Mono.just(true);
@@ -412,17 +407,13 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                    String barCode, Integer number,
                                    Long rewardRuleId, String rewardSource) {
     try {
-      List<Map<String, Object>> cellRewardsList = JsonMapper.MAPPER.readValue(vizSession.getCellRewards(), new TypeReference<>() {
-      });
+      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+          vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+          });
       for (var coupon : cellRewardsList) {
-        if (barCode.equals(coupon.get("barCode"))) {
-          var cells = (List<Map<String, Object>>) coupon.get("cells");
-          Map<String, Object> newCell = new LinkedHashMap<>();
-          newCell.put("number", number);
-          newCell.put("reward_rule_id", rewardRuleId);
-          newCell.put("reward_source", rewardSource);
-          newCell.put("is_collected", false);
-          cells.add(newCell);
+        if (barCode.equals(coupon.getBarCode())) {
+          var newCell = new CellReward(number, rewardRuleId, rewardSource, false);
+          coupon.getCells().add(newCell);
           break;
         }
       }
@@ -437,14 +428,15 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private Mono<Void> markCellRewardCollected(VisualisationUserGameEntity vizSession,
                                              String barCode, Integer number) {
     try {
-      List<Map<String, Object>> cellRewardsList = JsonMapper.MAPPER.readValue(vizSession.getCellRewards(), new TypeReference<>() {
+      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+          vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
           });
       for (var coupon : cellRewardsList) {
-        if (barCode.equals(coupon.get("barCode"))) {
-          var cells = (List<Map<String, Object>>) coupon.get("cells");
-          for (var cell : cells) {
-            if (number.equals(cell.get("number")) && Boolean.FALSE.equals(cell.get("is_collected"))) {
-              cell.put("is_collected", true);
+        if (barCode.equals(coupon.getBarCode())) {
+          if (coupon.getCells() == null) break;
+          for (var cell : coupon.getCells()) {
+            if (number.equals(cell.getNumber()) && Boolean.FALSE.equals(cell.getIsCollected())) {
+              cell.setIsCollected(true);
               break;
             }
           }
