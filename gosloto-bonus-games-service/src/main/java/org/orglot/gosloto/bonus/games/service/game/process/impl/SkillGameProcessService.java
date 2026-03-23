@@ -109,10 +109,12 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
     var price = BetDataService.getBetPrice(bet, modes);
     double prize = price;
     if (score != 0 || avscore != 0) {
+      var scoreResult = (double) score / (double) avscore;
+      var validatedScoreResult = scoreResult > 1 ? 1 : scoreResult;
       if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
-        prize = (double) score / (double) avscore * prize;
+        prize = validatedScoreResult * prize;
       } else {
-        prize = ((double) score / (double) avscore >= 1) ? prize : NO_WIN;
+        prize = validatedScoreResult == 1 ? prize : NO_WIN;
       }
     } else if (Objects.nonNull(isWin)) {
       prize = isWin ? prize : NO_WIN;

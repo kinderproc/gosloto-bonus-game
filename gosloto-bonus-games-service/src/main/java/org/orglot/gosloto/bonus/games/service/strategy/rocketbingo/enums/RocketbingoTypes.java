@@ -9,19 +9,20 @@ import java.util.List;
 @RequiredArgsConstructor
 @Getter
 public enum RocketbingoTypes {
+  DIAGONAL_T1(getDiagonal(), 6),
+  DIAGONAL_T2(getDiagonal(), 15),
   DIAGONAL_T3(getDiagonal(), 28),
   DIAGONAL_T4(getDiagonal(), 35),
   STRAIGHT_T1(getStraight(), 6),
   STRAIGHT_T2(getStraight(), 15),
   STRAIGHT_T3(getStraight(), 28),
   STRAIGHT_T4(getStraight(), 35),
+  MEDIUM_T1(getMedium(), 6),
   MEDIUM_T2(getMedium(), 15),
   MEDIUM_T3(getMedium(), 28),
   MEDIUM_T4(getMedium(), 35),
-  FRAME_T2(getFrame(), 35),
   FRAME_T3(getFrame(), 35),
   FRAME_T4(getFrame(), 35),
-  FRAME_M28(getFrame(), 35),
   WITHOUT(Collections.emptyList(), 0);
 
   private final List<List<Integer>> winningNumbers;
