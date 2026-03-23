@@ -58,6 +58,16 @@ public class VisualisationRedisService {
     return Mono.when(refreshLock, refreshProgress, refreshTickets);
   }
 
+  public Mono<Void> refreshSessionTTL(String sessionId, Long userId, List<String> barcodes) {
+    Mono<Boolean> refreshProgress = visualisationRedisTemplate.expire(
+        "vg:sess:" + sessionId + ":progress_bar_target", Duration.ofSeconds(PROGRESS_BAR_TTL));
+    Mono<Void> refreshTickets = Flux.fromIterable(barcodes)
+        .flatMap(bc -> visualisationRedisTemplate.expire(
+            ticketKey(sessionId, userId, bc), Duration.ofSeconds(TICKET_TTL)))
+        .then();
+    return Mono.when(refreshProgress, refreshTickets);
+  }
+
   public Mono<Void> cleanupSession(String sessionId, Long userId) {
     var delLock = visualisationRedisTemplate.delete(sessionLockKey(sessionId, userId));
     var delProgress = visualisationRedisTemplate.delete(progressBarKey(sessionId));

@@ -91,14 +91,11 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                      List<String> barcodes) {
     var sessionId = session.getSessionId();
     var userId = session.getUserId();
-    return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
-        .switchIfEmpty(Mono.defer(() -> {
-          log.warn("Visualization session not found: {}", sessionId);
-          return Mono.error(new RuntimeException("session.not.found"));
-        }))
-        .flatMap(visualisationUserGame -> {
-          Mono<Void> updateStatus = "START".equals(visualisationUserGame.getStatus()) ?
-              visualisationUserGameService.updateStatus(visualisationUserGame.getId(), "IN_PROGRESS") : Mono.empty();
+    var allBarcodes = extractBarcodes(session);
+    return visualisationRedisService.refreshSessionTTL(sessionId, userId, allBarcodes)
+        .then(Mono.defer(() -> {
+          var updateStatus = "START".equals(session.getStatus()) ?
+              visualisationUserGameService.updateStatus(session.getId(), "IN_PROGRESS") : Mono.empty();
           return updateStatus.then(Mono.defer(() -> {
             if (step == 0 && number == null) {
               return handleInitialization(sessionId, userId);
@@ -106,13 +103,27 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
             if (number == null) {
               return Mono.just(BonusGamePlayStatus.error("number.required"));
             }
-            return handleNumberClick(sessionId, userId, visualisationUserGame, step, number, barcodes);
+            return handleNumberClick(sessionId, userId, session, step, number, barcodes);
           }));
-        })
+        }))
         .onErrorResume(e -> {
           log.error("Error in playVisualization: {}", e.getMessage());
           return Mono.just(BonusGamePlayStatus.error(e.getMessage()));
         });
+  }
+
+  private List<String> extractBarcodes(VisualisationUserGameEntity vizSession) {
+    ObjectMapper om = new ObjectMapper();
+    try {
+      List<Map<String, Object>> combinations = om.readValue(vizSession.getCombinations(), new TypeReference<>() {
+          });
+      return combinations.stream()
+          .map(c -> String.valueOf(c.get("barCode")))
+          .toList();
+    } catch (Exception e) {
+      log.error("Failed to extract barcodes: {}", e.getMessage());
+      return List.of();
+    }
   }
 
   private Mono<BonusGamePlayStatus> handleInitialization(String sessionId, Long userId) {
