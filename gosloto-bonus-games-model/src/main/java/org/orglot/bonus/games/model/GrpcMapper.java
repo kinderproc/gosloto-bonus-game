@@ -673,7 +673,7 @@ public class GrpcMapper {
         .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
         .setSelection(toNullableInteger(coupon.getSelection()))
-        .setBarcode(toNullableLong(coupon.getBarcode()))
+        .setBarcode(toNullableString(coupon.getBarcode()))
         .build();
   }
 

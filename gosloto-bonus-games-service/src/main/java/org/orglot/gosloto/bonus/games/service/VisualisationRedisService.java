@@ -89,7 +89,7 @@ public class VisualisationRedisService {
   public Mono<Void> setProgressBarTarget(String sessionId, int targetValue) {
     var key = "vg:sess:" + sessionId + ":progress_bar_target";
     return visualisationRedisTemplate.opsForHash()
-        .putAll(key, Map.of(
+        .putAll(progressBarKey(sessionId), Map.of(
             "target", String.valueOf(targetValue),
             "closed_total", "0"
         ))

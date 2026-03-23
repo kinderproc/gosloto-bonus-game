@@ -21,7 +21,7 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
 
   @Override
   public Mono<VisualisationUserGameEntity> getVisualisationUserGameSession(Long userId, String gameType) {
-    return databaseClient.sql(VisualisationUserGameSql.FIND_BY_USER)
+    return databaseClient.sql(VisualisationUserGameSql.FIND_ACTIVE_SESSION_BY_USER)
         .bind("userId", userId)
         .bind("gameType", gameType)
         .map((row, meta) -> VisualisationUserGameEntity.builder()
