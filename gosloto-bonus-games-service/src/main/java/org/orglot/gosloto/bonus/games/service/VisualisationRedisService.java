@@ -60,7 +60,7 @@ public class VisualisationRedisService {
 
   public Mono<Void> refreshSessionTTL(String sessionId, Long userId, List<String> barcodes) {
     Mono<Boolean> refreshProgress = visualisationRedisTemplate.expire(
-        "vg:sess:" + sessionId + ":progress_bar_target", Duration.ofSeconds(PROGRESS_BAR_TTL));
+        progressBarKey(sessionId), Duration.ofSeconds(PROGRESS_BAR_TTL));
     Mono<Void> refreshTickets = Flux.fromIterable(barcodes)
         .flatMap(bc -> visualisationRedisTemplate.expire(
             ticketKey(sessionId, userId, bc), Duration.ofSeconds(TICKET_TTL)))
@@ -97,27 +97,24 @@ public class VisualisationRedisService {
   }
 
   public Mono<Void> setProgressBarTarget(String sessionId, int targetValue) {
-    var key = "vg:sess:" + sessionId + ":progress_bar_target";
     return visualisationRedisTemplate.opsForHash()
-        .putAll(key, Map.of(
+        .putAll(progressBarKey(sessionId), Map.of(
             "target", String.valueOf(targetValue),
             "closed_total", "0"
         ))
-        .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(PROGRESS_BAR_TTL)))
+        .then(visualisationRedisTemplate.expire(progressBarKey(sessionId), Duration.ofSeconds(PROGRESS_BAR_TTL)))
         .then();
   }
 
   public Mono<Integer> getClosedTotal(String sessionId) {
-    var key = "vg:sess:" + sessionId + ":progress_bar_target";
-    return visualisationRedisTemplate.opsForHash().get(key, "closed_total")
+    return visualisationRedisTemplate.opsForHash().get(progressBarKey(sessionId), "closed_total")
         .map(val -> Integer.parseInt(val.toString()))
         .defaultIfEmpty(0);
   }
 
   public Mono<Void> setClosedTotal(String sessionId, int totalMarked) {
-    var key = "vg:sess:" + sessionId + ":progress_bar_target";
     return visualisationRedisTemplate.opsForHash()
-        .put(key, "closed_total", String.valueOf(totalMarked))
+        .put(progressBarKey(sessionId), "closed_total", String.valueOf(totalMarked))
         .then();
   }
 
@@ -166,8 +163,7 @@ public class VisualisationRedisService {
   }
 
   public Mono<Integer> getProgressBarTarget(String sessionId) {
-    var key = "vg:sess:" + sessionId + ":progress_bar_target";
-    return visualisationRedisTemplate.opsForHash().get(key, "target")
+    return visualisationRedisTemplate.opsForHash().get(progressBarKey(sessionId), "target")
         .map(target -> Integer.parseInt(target.toString()))
         .defaultIfEmpty(0);
   }

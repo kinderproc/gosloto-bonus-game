@@ -106,7 +106,7 @@ message PriceAndScaleOfModeGrpc {
   map<int32, int32> scale = 2;
 }
 
-message BonusGameBuyRequest {
+message BonusGameBuyRequestGrpc {
   int64 userId = 1;
   string mobile = 2;
   string gameType = 3;
@@ -313,7 +313,7 @@ service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGames(google.protobuf.Empty) returns (stream google.protobuf.StringValue);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
-  rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
+  rpc buy(BonusGameBuyRequestGrpc) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
   rpc play(BonusGamePlayRequest) returns (BonusGamePlayStatusGrpc);
   rpc playStatus(BonusGamePlayRequest) returns(BonusGamePlayStatusGrpc);

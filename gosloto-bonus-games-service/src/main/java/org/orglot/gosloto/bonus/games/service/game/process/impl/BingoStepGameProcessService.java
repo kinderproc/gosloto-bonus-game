@@ -116,17 +116,19 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   private List<String> extractBarcodes(VisualisationUserGameEntity vizSession) {
+    List<CouponCombination> combinations;
     try {
-      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+      combinations = JsonMapper.MAPPER.readValue(
           vizSession.getCombinations(), new TypeReference<List<CouponCombination>>() {
           });
-      return combinations.stream()
-          .map(CouponCombination::getBarCode)
-          .toList();
     } catch (Exception e) {
       log.error("Failed to extract barcodes: {}", e.getMessage());
       return List.of();
     }
+    return combinations.stream()
+        .map(CouponCombination::getBarCode)
+        .toList();
+
   }
 
   private Mono<BonusGamePlayStatus> handleInitialization(String sessionId, Long userId) {
@@ -238,8 +240,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   private Mono<Void> handleProgressBarClosed(String sessionId, Long userId, VisualisationUserGameEntity vizSession,
-                                                          List<String> barcodes,
-                                                          List<VisualisationRedisService.TicketRedisData> allTickets) {
+                                             List<String> barcodes,
+                                             List<VisualisationRedisService.TicketRedisData> allTickets) {
     var matchingTickets = allTickets.stream()
         .filter(t -> barcodes.contains(t.barCode()))
         .toList();
@@ -288,36 +290,38 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                VisualisationUserGameEntity visualisationUserGame,
                                                Integer number,
                                                List<String> barcodes) {
+    List<CouponCellRewards> cellRewardsList;
     try {
-      var cellRewardsList = JsonMapper.MAPPER.readValue(
+      cellRewardsList = JsonMapper.MAPPER.readValue(
           visualisationUserGame.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
           });
-      List<Mono<PlayRewardData>> rewards = new ArrayList<>();
-      for (var barCode : barcodes) {
-        var foundCell = findCellReward(cellRewardsList, barCode, number);
-        if (foundCell != null) {
-          var bc = barCode;
-          rewards.add(markCellRewardCollected(visualisationUserGame, bc, number)
-              .then(rewardService.getRandomRewardByRandomId(foundCell.getRewardRuleId()))
-              .flatMap(reward -> {
-                if (reward.getType().equals(PrizeType.EMPTY)) {
-                  return Mono.empty();
-                }
-                return Mono.just(toPlayReward(reward));
-              })
-          );
-        }
-      }
-      if (rewards.isEmpty()) {
-        return Mono.just(new CellPrizeResult(List.of()));
-      }
-      return Flux.merge(rewards)
-          .collectList()
-          .map(CellPrizeResult::new);
     } catch (Exception e) {
       log.error("Failed to parse cell rewards: {}", e.getMessage());
       return Mono.just(new CellPrizeResult(List.of()));
     }
+    List<Mono<PlayRewardData>> rewards = new ArrayList<>();
+    for (var barCode : barcodes) {
+      var foundCell = findCellReward(cellRewardsList, barCode, number);
+      if (foundCell != null) {
+        var bc = barCode;
+        rewards.add(markCellRewardCollected(visualisationUserGame, bc, number)
+            .then(rewardService.getRandomRewardByRandomId(foundCell.getRewardRuleId()))
+            .flatMap(reward -> {
+              if (reward.getType().equals(PrizeType.EMPTY)) {
+                return Mono.empty();
+              }
+              return Mono.just(toPlayReward(reward));
+            })
+        );
+      }
+    }
+    if (rewards.isEmpty()) {
+      return Mono.just(new CellPrizeResult(List.of()));
+    }
+    return Flux.merge(rewards)
+        .collectList()
+        .map(CellPrizeResult::new);
+
   }
 
   private CellReward findCellReward(List<CouponCellRewards> cellRewardsList,
@@ -340,17 +344,18 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private boolean validateNumberInCombinations(VisualisationUserGameEntity visualisationUserGame,
                                                Integer number,
                                                List<String> barcodes) {
+    List<CouponCombination> combinations;
     try {
-      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+      combinations = JsonMapper.MAPPER.readValue(
           visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
           });
-      return combinations.stream()
-          .filter(c -> barcodes.contains(c.getBarCode()))
-          .anyMatch(c -> c.getNumbers() != null && c.getNumbers().contains(number));
     } catch (Exception e) {
       log.error("Failed to parse combinations: {}", e.getMessage());
       return false;
     }
+    return combinations.stream()
+        .filter(c -> barcodes.contains(c.getBarCode()))
+        .anyMatch(c -> c.getNumbers() != null && c.getNumbers().contains(number));
   }
 
   private Mono<Boolean> setNumberBitsInRedis(String sessionId,
@@ -358,38 +363,39 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                              Integer number,
                                              List<String> barcodes,
                                              VisualisationUserGameEntity visualisationUserGame) {
+    List<CouponCombination> combinations;
     try {
-      List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+      combinations = JsonMapper.MAPPER.readValue(
           visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
           });
-      List<Mono<Boolean>> operations = new ArrayList<>();
-      for (var combo : combinations) {
-        if (!barcodes.contains(combo.getBarCode())) {
-          continue;
-        }
-        if (combo.getNumbers() == null || !combo.getNumbers().contains(number)) {
-          continue;
-        }
-        int index = combo.getNumbers().indexOf(number);
-        operations.add(visualisationRedisService.setSelectedNumberBit(
-            sessionId, userId, combo.getBarCode(), index));
-      }
-      if (operations.isEmpty()) {
-        return Mono.just(true);
-      }
-      return Flux.merge(operations)
-          .filter(alreadySet -> alreadySet)
-          .hasElements();
     } catch (Exception e) {
       log.error("Failed to parse combinations for redis write: {}", e.getMessage());
       return Mono.just(true);
     }
+    List<Mono<Boolean>> operations = new ArrayList<>();
+    for (var combo : combinations) {
+      if (!barcodes.contains(combo.getBarCode())) {
+        continue;
+      }
+      if (combo.getNumbers() == null || !combo.getNumbers().contains(number)) {
+        continue;
+      }
+      int index = combo.getNumbers().indexOf(number);
+      operations.add(visualisationRedisService.setSelectedNumberBit(
+          sessionId, userId, combo.getBarCode(), index));
+    }
+    if (operations.isEmpty()) {
+      return Mono.just(true);
+    }
+    return Flux.merge(operations)
+        .filter(alreadySet -> alreadySet)
+        .hasElements();
+
   }
 
   private Mono<BonusGamePlayStatus> resetSessionOnFraud(VisualisationUserGameEntity vizSession,
                                                         Long userId) {
     var sessionId = vizSession.getSessionId();
-    log.warn("Fraud detected, resetting session {}", sessionId);
     return visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
         .thenReturn(BonusGamePlayStatus.error("fraud.detected"));
@@ -418,10 +424,15 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   private Map<String, List<Integer>> extractPrizeNumbers(VisualisationUserGameEntity vizSession) {
+    List<CouponCellRewards> cellRewardsList;
     try {
-      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+      cellRewardsList = JsonMapper.MAPPER.readValue(
           vizSession.getCellRewards(), new TypeReference<>() {
           });
+    } catch (Exception e) {
+      log.error("Failed to extract prize numbers: {}", e.getMessage());
+      return Map.of();
+    }
       return cellRewardsList.stream()
           .collect(Collectors.toMap(
               CouponCellRewards::getBarCode,
@@ -429,16 +440,14 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                   .map(CellReward::getNumber)
                   .toList() : List.of()
           ));
-    } catch (Exception e) {
-      log.error("Failed to extract prize numbers: {}", e.getMessage());
-      return Map.of();
-    }
   }
 
   private Mono<Void> markCellRewardCollected(VisualisationUserGameEntity vizSession,
                                              String barCode, Integer number) {
+    List<CouponCellRewards> cellRewardsList;
+    String updatedJson;
     try {
-      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+      cellRewardsList = JsonMapper.MAPPER.readValue(
           vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
           });
       for (var coupon : cellRewardsList) {
@@ -453,12 +462,12 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           break;
         }
       }
-      String updatedJson = JsonMapper.MAPPER.writeValueAsString(cellRewardsList);
+      updatedJson = JsonMapper.MAPPER.writeValueAsString(cellRewardsList);
       vizSession.setCellRewards(updatedJson);
-      return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
     } catch (Exception e) {
       return Mono.error(new RuntimeException("Failed to mark collected", e));
     }
+    return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
   }
 
   private PlayRewardData toPlayReward(Reward reward) {

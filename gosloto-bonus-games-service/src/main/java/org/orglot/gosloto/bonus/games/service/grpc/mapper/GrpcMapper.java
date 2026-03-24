@@ -29,7 +29,7 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyCouponRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyDataRequest;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCollectionItem;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
@@ -220,7 +220,7 @@ public class GrpcMapper {
                 .collect(Collectors.toList());
     }
 
-    public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequest request) {
+    public static BonusGameBuy toBonusGameBuy(BonusGameBuyRequestGrpc request) {
         NullableBonusGameBuyDataRequest gameData = request.getGameData();
         return BonusGameBuy.builder()
                 .gameType(request.getGameType())

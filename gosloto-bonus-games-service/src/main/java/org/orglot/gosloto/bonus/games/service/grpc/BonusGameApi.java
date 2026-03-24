@@ -8,7 +8,7 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
@@ -82,7 +82,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGameBuyStatusGrpc> buy(BonusGameBuyRequest request) {
+    public Mono<BonusGameBuyStatusGrpc> buy(BonusGameBuyRequestGrpc request) {
         return reactiveBonusGameServiceImpl.buyGame(GrpcMapper.toBonusGameBuy(request))
                 .map(GrpcMapper::toBonusGameBuyStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGameBuyStatusGrpc.getDefaultInstance()))

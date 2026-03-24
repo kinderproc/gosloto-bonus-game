@@ -25,8 +25,14 @@ public interface VisualisationUserGameService {
    */
   Mono<Void> updateStatus(Long id, String status);
 
+  /**
+   * Получение активной (незавершенной) сессии юзера
+   */
   Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId);
 
+  /**
+   * Обновление поля с данными о призах
+   */
   Mono<Void> updateCellRewards(String sessionId, String cellRewardsJson);
 
 }
