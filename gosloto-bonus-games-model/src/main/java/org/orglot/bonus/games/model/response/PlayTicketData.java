@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -12,5 +14,5 @@ import lombok.NoArgsConstructor;
 public class PlayTicketData {
 
   private String barCode;
-  private Integer prizeNumber;
+  private List<Integer> prizeNumbers;
 }

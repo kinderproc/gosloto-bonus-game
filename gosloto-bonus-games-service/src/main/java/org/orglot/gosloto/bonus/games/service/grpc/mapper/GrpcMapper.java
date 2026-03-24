@@ -370,9 +370,8 @@ public class GrpcMapper {
                 .map(t -> {
                     var tb = PlayTicketDataGrpc.newBuilder()
                         .setBarCode(NullableString.newBuilder().setValue(t.getBarCode()).build());
-                    if (Objects.nonNull(t.getPrizeNumber())) {
-                        tb.setPrizeNumber(NullableInt.newBuilder()
-                            .setValue(t.getPrizeNumber()).build());
+                    if (Objects.nonNull(t.getPrizeNumbers())) {
+                        tb.addAllPrizeNumbers(t.getPrizeNumbers());
                     }
                     return tb.build();
                 })

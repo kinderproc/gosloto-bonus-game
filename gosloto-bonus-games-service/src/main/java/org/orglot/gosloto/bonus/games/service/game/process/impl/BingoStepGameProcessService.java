@@ -35,7 +35,9 @@ import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -209,50 +211,40 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           }).sum();
       var progress = totalMarked - closedTotal;
       var barClosed = targetCount > 0 && progress >= targetCount;
-      Mono<ProgressBarResult> progressBarResult;
-      if (barClosed) {
-        progressBarResult = visualisationRedisService.setClosedTotal(sessionId, totalMarked)
-            .then(handleProgressBarClosed(sessionId, userId, vizSession, barcodes, allTickets));
-      } else {
-        progressBarResult = Mono.just(new ProgressBarResult(null, null));
-      }
-      Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes);
       int filledSteps = barClosed ? 0 : progress;
-      return Mono.zip(
-          progressBarResult,
-          cellPrize
-      ).map(results -> {
-        var barResult = results.getT1();
-        var cellResult = results.getT2();
-        var ticketDataList = barcodes.stream()
-            .map(barCode -> {
-              var builder = PlayTicketData.builder().barCode(barCode);
-              if (barResult.barCode() != null && barCode.equals(barResult.barCode()) && barResult.prizeNumber() != null) {
-                builder.prizeNumber(barResult.prizeNumber());
-              }
-              return builder.build();
-            })
-            .toList();
-        List<PlayRewardData> allRewards = new ArrayList<>(cellResult.rewards());
-        return BonusGamePlayStatus.builder()
-            .status(PlayStatusResponse.IN_PROGRESS)
-            .progressBar(targetCount)
-            .filledSteps(filledSteps)
-            .tickets(ticketDataList)
-            .rewards(allRewards.isEmpty() ? null : allRewards)
-            .build();
-      });
+      var progressBarMono = barClosed ? visualisationRedisService.setClosedTotal(sessionId, totalMarked)
+          .then(handleProgressBarClosed(sessionId, userId, vizSession, barcodes, allTickets)) : Mono.empty();
+      Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes);
+      return progressBarMono
+          .then(cellPrize.defaultIfEmpty(new CellPrizeResult(List.of())))
+          .map(cellResult -> {
+            var prizeNumbersByBarcode = extractPrizeNumbers(vizSession);
+            var ticketDataList = barcodes.stream()
+                .map(barCode -> PlayTicketData.builder()
+                    .barCode(barCode)
+                    .prizeNumbers(prizeNumbersByBarcode.getOrDefault(barCode, List.of()))
+                    .build())
+                .toList();
+            List<PlayRewardData> allRewards = new ArrayList<>(cellResult.rewards());
+            return BonusGamePlayStatus.builder()
+                .status(PlayStatusResponse.IN_PROGRESS)
+                .progressBar(targetCount)
+                .filledSteps(filledSteps)
+                .tickets(ticketDataList)
+                .rewards(allRewards.isEmpty() ? null : allRewards)
+                .build();
+          });
     });
   }
 
-  private Mono<ProgressBarResult> handleProgressBarClosed(String sessionId, Long userId, VisualisationUserGameEntity vizSession,
+  private Mono<Void> handleProgressBarClosed(String sessionId, Long userId, VisualisationUserGameEntity vizSession,
                                                           List<String> barcodes,
                                                           List<VisualisationRedisService.TicketRedisData> allTickets) {
     var matchingTickets = allTickets.stream()
         .filter(t -> barcodes.contains(t.barCode()))
         .toList();
     if (matchingTickets.isEmpty()) {
-      return Mono.just(new ProgressBarResult(null, null));
+      return Mono.empty();
     }
     var chosenTicket = matchingTickets.get(random.nextInt(matchingTickets.size()));
     List<FreeNumber> freeNumbers = new ArrayList<>();
@@ -265,7 +257,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       }
     }
     if (freeNumbers.isEmpty()) {
-      return Mono.just(new ProgressBarResult(null, null));
+      return Mono.empty();
     }
     var chosenNumber = freeNumbers.get(random.nextInt(freeNumbers.size()));
     return paymentRulesService.getRulesByMnemonic(vizSession.getGameType())
@@ -275,21 +267,21 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               .flatMap(r -> r.getVisualisationRewardRuleIds().stream())
               .toList();
           if (allRewardRuleIds.isEmpty()) {
-            return Mono.just(new ProgressBarResult(null, null));
+            return Mono.empty();
           }
           var rewardRuleId = allRewardRuleIds.get(random.nextInt(allRewardRuleIds.size()));
           return rewardService.getRandomRewardByRandomId(rewardRuleId)
               .flatMap(reward -> {
                 if (reward.getType().equals(PrizeType.EMPTY)) {
-                  return Mono.just(new ProgressBarResult(null, null));
+                  return Mono.empty();
                 }
                 return addCellReward(vizSession, chosenNumber.barCode(),
-                        chosenNumber.number(), rewardRuleId, "PROGRESS_BAR")
-                    .then(visualisationRedisService.setPrizeNumberBit(sessionId, userId,
-                        chosenNumber.barCode(), chosenNumber.index()))
-                    .thenReturn(new ProgressBarResult(chosenNumber.barCode(), chosenNumber.number()));
+                    chosenNumber.number(), rewardRuleId, "PROGRESS_BAR")
+                    .then(visualisationRedisService.setPrizeNumberBit(
+                        sessionId, userId, chosenNumber.barCode(), chosenNumber.index()));
               });
-        });
+        })
+        .then();
   }
 
   private Mono<CellPrizeResult> checkCellPrize(String sessionId,
@@ -422,6 +414,24 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedJson);
     } catch (Exception e) {
       return Mono.error(new RuntimeException("Failed to add cell reward", e));
+    }
+  }
+
+  private Map<String, List<Integer>> extractPrizeNumbers(VisualisationUserGameEntity vizSession) {
+    try {
+      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+          vizSession.getCellRewards(), new TypeReference<>() {
+          });
+      return cellRewardsList.stream()
+          .collect(Collectors.toMap(
+              CouponCellRewards::getBarCode,
+              coupon -> coupon.getCells() != null ? coupon.getCells().stream()
+                  .map(CellReward::getNumber)
+                  .toList() : List.of()
+          ));
+    } catch (Exception e) {
+      log.error("Failed to extract prize numbers: {}", e.getMessage());
+      return Map.of();
     }
   }
 

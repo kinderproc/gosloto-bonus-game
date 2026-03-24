@@ -306,7 +306,7 @@ message PaymentRuleGrpc {
 
 message PlayTicketDataGrpc {
   NullableString barCode = 1;
-  NullableInt prizeNumber = 2;
+  repeated int32 prizeNumbers = 2;
 }
 
 service GrpcBonusGameService {
