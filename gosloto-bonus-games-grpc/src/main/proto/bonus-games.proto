@@ -106,7 +106,7 @@ message PriceAndScaleOfModeGrpc {
   map<int32, int32> scale = 2;
 }
 
-message BonusGameBuyRequestGrpc {
+message BonusGameBuyRequest {
   int64 userId = 1;
   string mobile = 2;
   string gameType = 3;
@@ -160,7 +160,7 @@ message BonusGameBuyStatusRequest {
   string uuid = 2;
 }
 
-message BonusGamePlayRequest {
+message BonusGamePlayRequestGrpc {
   int64 userId = 1;
   string uuid = 2;
   NullableInt mode = 3;
@@ -313,13 +313,13 @@ service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGames(google.protobuf.Empty) returns (stream google.protobuf.StringValue);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
-  rpc buy(BonusGameBuyRequestGrpc) returns(BonusGameBuyStatusGrpc);
+  rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
-  rpc play(BonusGamePlayRequest) returns (BonusGamePlayStatusGrpc);
-  rpc playStatus(BonusGamePlayRequest) returns(BonusGamePlayStatusGrpc);
+  rpc play(BonusGamePlayRequestGrpc) returns (BonusGamePlayStatusGrpc);
+  rpc playStatus(BonusGamePlayRequestGrpc) returns(BonusGamePlayStatusGrpc);
   rpc complete(BonusGameCompleteRequest) returns(GameCompleteResultGrpc);
   rpc getUserCollection(GetUserCollectionRequest) returns(GetUserCollectionResponse);
-  rpc transferStatus(BonusGamePlayRequest) returns(BonusGameTransferStatusGrpc);
+  rpc transferStatus(BonusGamePlayRequestGrpc) returns(BonusGameTransferStatusGrpc);
   rpc calculateAvailablePuzzleReward(CalculateAvailablePuzzleRewardRequest) returns (CalculateAvailablePuzzleRewardResponse);
   rpc getPaymentRules(google.protobuf.StringValue) returns (PaymentRulesResponse);
   rpc savePaymentRules(SavePaymentRulesRequest) returns (google.protobuf.Empty);

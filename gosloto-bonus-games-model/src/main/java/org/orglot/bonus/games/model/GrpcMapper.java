@@ -42,7 +42,7 @@ import org.orglot.bonus.games.model.response.UserPuzzleWithCollectedCount;
 import org.orglot.bonus.games.model.response.config.ModeTypeGameConfig;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyCouponRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyDataRequest;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
@@ -206,8 +206,8 @@ public class GrpcMapper {
         .collect(Collectors.toList());
   }
 
-  public BonusGameBuyRequestGrpc toBonusGameBuyRequest(BonusGameBuy gameBuy) {
-    BonusGameBuyRequestGrpc.Builder builder = BonusGameBuyRequestGrpc.newBuilder()
+  public BonusGameBuyRequest toBonusGameBuyRequest(BonusGameBuy gameBuy) {
+    BonusGameBuyRequest.Builder builder = BonusGameBuyRequest.newBuilder()
         .setGameType(gameBuy.getGameType())
         .setMobile(gameBuy.getMobile())
         .setUserId(gameBuy.getUserId())
@@ -256,8 +256,8 @@ public class GrpcMapper {
         .build();
   }
 
-  public org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest toBonusGamePlayRequest(BonusGamePlayRequest gamePlay) {
-    var builder = org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest.newBuilder()
+  public org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc toBonusGamePlayRequest(BonusGamePlayRequest gamePlay) {
+    var builder = org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder()
         .setUuid(gamePlay.getSessionUUID().toString())
         .setUserId(gamePlay.getUserId())
         .setMode(Objects.nonNull(gamePlay.getModeNumber()) ? NullableInt.newBuilder().setValue(gamePlay.getModeNumber()).build() :

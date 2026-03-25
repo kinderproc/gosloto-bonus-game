@@ -8,12 +8,12 @@ import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.gosloto.bonus.games.exception.ApiGrpcBonusGameException;
 import org.orglot.gosloto.bonus.games.exception.GrpcBonusGameExceptionHandler;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequestGrpc;
+import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
@@ -82,7 +82,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGameBuyStatusGrpc> buy(BonusGameBuyRequestGrpc request) {
+    public Mono<BonusGameBuyStatusGrpc> buy(BonusGameBuyRequest request) {
         return reactiveBonusGameServiceImpl.buyGame(GrpcMapper.toBonusGameBuy(request))
                 .map(GrpcMapper::toBonusGameBuyStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGameBuyStatusGrpc.getDefaultInstance()))
@@ -100,7 +100,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGamePlayStatusGrpc> play(BonusGamePlayRequest request) {
+    public Mono<BonusGamePlayStatusGrpc> play(BonusGamePlayRequestGrpc request) {
         return reactiveBonusGameServiceImpl.play(GrpcMapper.toBonusGamePlay(request))
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
@@ -109,7 +109,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGamePlayStatusGrpc> playStatus(BonusGamePlayRequest request) {
+    public Mono<BonusGamePlayStatusGrpc> playStatus(BonusGamePlayRequestGrpc request) {
         return reactiveBonusGameServiceImpl.playStatus(UUID.fromString(request.getUuid()), request.getUserId())
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
@@ -142,7 +142,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Deprecated
     @Override
-    public Mono<BonusGameTransferStatusGrpc> transferStatus(BonusGamePlayRequest request) {
+    public Mono<BonusGameTransferStatusGrpc> transferStatus(BonusGamePlayRequestGrpc request) {
         return reactiveBonusGameServiceImpl.transferStatus(UUID.fromString(request.getUuid()), request.getUserId())
                 .map(GrpcMapper::toBonusGameTransferStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGameTransferStatusGrpc.getDefaultInstance()))
