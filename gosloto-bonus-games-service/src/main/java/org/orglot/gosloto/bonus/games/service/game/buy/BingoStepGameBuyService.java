@@ -215,7 +215,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                   log.warn("Draw already played for user={}, drawId={}", userId, drawId);
                   return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
                 }
-                // START или IN_PROGRESS — возвращаем существующую сессию
                 return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
                     .map(session -> new BonusGameBuyStatus(
                         PurchaseStatus.SUCCESS,
