@@ -40,13 +40,12 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
   }
 
   @Override
-  public Mono<Boolean> existsByUserIdAndDrawId(Long userId, Long drawId) {
-    return databaseClient.sql(VisualisationUserGameSql.EXISTS_BY_USER_AND_DRAW)
+  public Mono<String> findStatusByUserIdAndDrawId(Long userId, Long drawId) {
+    return databaseClient.sql(VisualisationUserGameSql.FIND_STATUS_BY_USER_AND_DRAW)
         .bind("userId", userId)
         .bind("drawId", drawId)
-        .map((row, meta) -> Boolean.TRUE.equals(row.get("exists_flag", Boolean.class)))
+        .map((row, meta) -> row.get("status", String.class))
         .one()
-        .defaultIfEmpty(false)
         .doOnError(e -> log.debug("error when existsByUserIdAndDrawId {}", e.getMessage()));
   }
 

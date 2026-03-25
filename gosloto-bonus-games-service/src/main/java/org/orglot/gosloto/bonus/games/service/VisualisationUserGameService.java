@@ -13,7 +13,7 @@ public interface VisualisationUserGameService {
   /**
    * Проверка наличия сессии по идентификатору пользователя и номеру тиража
    */
-  Mono<Boolean> existsByUserIdAndDrawId(Long userId, Long drawId);
+  Mono<String> findStatusByUserIdAndDrawId(Long userId, Long drawId);
 
   /**
    * Сохранение сессию

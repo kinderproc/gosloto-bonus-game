@@ -24,7 +24,7 @@ public interface VisualisationUserGameRepository {
    * @param drawId идентификатор сессии
    * @return Признак наличия сессии
    */
-  Mono<Boolean> existsByUserIdAndDrawId(Long userId, Long drawId);
+  Mono<String> findStatusByUserIdAndDrawId(Long userId, Long drawId);
 
   /**
    * Сохранение сессии визуализации

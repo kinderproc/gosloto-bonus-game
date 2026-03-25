@@ -209,14 +209,19 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             log.warn("Duplicate launch for gameType={}, userId={}", gameType, userId);
             return Mono.just(BonusGameBuyStatus.error("request.already.processing"));
           }
-          return visualisationUserGameService.existsByUserIdAndDrawId(userId, drawId)
-              .flatMap(exists -> {
-                if (exists) {
-                  log.warn("Duplicate session for user={}, drawId={}", userId, drawId);
+          return visualisationUserGameService.findStatusByUserIdAndDrawId(userId, drawId)
+              .flatMap(status -> {
+                if ("SUCCESS".equals(status)) {
+                  log.warn("Draw already played for user={}, drawId={}", userId, drawId);
                   return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
                 }
-                return doCreateSession(gameBuy, userId, gameType, drawId);
-              });
+                // START или IN_PROGRESS — возвращаем существующую сессию
+                return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                    .map(session -> new BonusGameBuyStatus(
+                        PurchaseStatus.SUCCESS,
+                        UUID.fromString(session.getSessionId())));
+              })
+              .switchIfEmpty(Mono.defer(() -> doCreateSession(gameBuy, userId, gameType, drawId)));
         })
         .doFinally(signal ->
             visualisationRedisService.releaseLaunchLock(gameType, userId)

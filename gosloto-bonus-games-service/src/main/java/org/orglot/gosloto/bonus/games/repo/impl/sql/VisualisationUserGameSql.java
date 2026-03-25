@@ -13,11 +13,11 @@ public class VisualisationUserGameSql {
         LIMIT 1
         """;
 
-  public static final String EXISTS_BY_USER_AND_DRAW = """
-        select exists(
-            select 1 from "bonus-games".visualization_user_games
-            where user_id = :userId AND draw_id = :drawId
-        ) AS exists_flag
+  public static final String FIND_STATUS_BY_USER_AND_DRAW = """
+        SELECT status FROM "bonus-games".visualization_user_games
+        WHERE user_id = :userId AND draw_id = :drawId
+        ORDER BY id DESC
+        LIMIT 1
         """;
 
   public static final String INSERT = """

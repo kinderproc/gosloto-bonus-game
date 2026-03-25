@@ -18,8 +18,8 @@ public class VisualisationUserGameServiceImpl implements VisualisationUserGameSe
   }
 
   @Override
-  public Mono<Boolean> existsByUserIdAndDrawId(Long userId, Long drawId) {
-    return visualisationUserGameRepository.existsByUserIdAndDrawId(userId, drawId);
+  public Mono<String> findStatusByUserIdAndDrawId(Long userId, Long drawId) {
+    return visualisationUserGameRepository.findStatusByUserIdAndDrawId(userId, drawId);
   }
 
   @Override
