@@ -101,7 +101,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               visualisationUserGameService.updateStatus(session.getId(), "IN_PROGRESS") : Mono.empty();
           return updateStatus.then(Mono.defer(() -> {
             if (step == 0 && number == null) {
-              return handleInitialization(sessionId, userId);
+              return handleInitialization(sessionId, userId, session);
             }
             if (number == null) {
               return Mono.just(BonusGamePlayStatus.error("number.required"));
@@ -131,7 +131,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
   }
 
-  private Mono<BonusGamePlayStatus> handleInitialization(String sessionId, Long userId) {
+  private Mono<BonusGamePlayStatus> handleInitialization(String sessionId, Long userId,
+                                                         VisualisationUserGameEntity vizSession) {
+    var prizeNumbersByBarcode = extractPrizeNumbers(vizSession);
     return visualisationRedisService.getProgressBarTarget(sessionId)
         .flatMap(targetCount ->
             visualisationRedisService.getSessionTickets(sessionId, userId)
@@ -142,6 +144,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                     .tickets(tickets.stream()
                         .map(t -> PlayTicketData.builder()
                             .barCode(t.barCode())
+                            .prizeNumbers(prizeNumbersByBarcode.getOrDefault(t.barCode(), List.of()))
                             .build())
                         .toList())
                     .build())
@@ -213,7 +216,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           }).sum();
       var progress = totalMarked - closedTotal;
       var barClosed = targetCount > 0 && progress >= targetCount;
-      int filledSteps = barClosed ? 0 : progress;
+      int filledSteps = barClosed ? targetCount : progress;
       var progressBarMono = barClosed ? visualisationRedisService.setClosedTotal(sessionId, totalMarked)
           .then(handleProgressBarClosed(sessionId, userId, vizSession, barcodes, allTickets)) : Mono.empty();
       Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes);
