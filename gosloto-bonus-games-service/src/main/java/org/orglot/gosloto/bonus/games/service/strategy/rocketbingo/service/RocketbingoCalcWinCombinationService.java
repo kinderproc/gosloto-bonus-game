@@ -62,11 +62,9 @@ public class RocketbingoCalcWinCombinationService implements
       var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
       boolean isWin = type != RocketbingoTypes.WITHOUT;
       int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
-      var multiplier = Optional.ofNullable(data.getMultiplier()).orElse(1.0);
-      var totalPrize = (int) Math.round(combPrize * multiplier);
       var result = new RocketbingoWinCalculateResult()
           .setWinCombination(calculateCombined)
-          .setPrize(totalPrize);
+          .setPrize(combPrize);
       results.add(result);
     }
 
