@@ -26,7 +26,7 @@ public class RuslottoCalcWinCombinationService implements
   /**
    * Метод берет полученную случайным образом категорию приза и определяет победил ли пользователь исходя из ее типа,
    * исходя из этого понимаем получит ли пользователь награду
-   * в процессоре определяется выигрышная комбинация, а полученная награда умножается на входной множитель
+   * в процессоре определяется выигрышная комбинация
    */
   @Override
   public Mono<RuslottoWinCalculateResult> calculate(RuslottoWinCombinationCalculateData data) {
@@ -35,11 +35,9 @@ public class RuslottoCalcWinCombinationService implements
     List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
 
     int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
-    var multiplier = Optional.ofNullable(data.getMultiplier()).orElse(1.0);
-    var totalPrize = (int) Math.round(combPrize * multiplier);
     var result = new RuslottoWinCalculateResult()
         .setWinCombination(winComb)
-        .setPrize(totalPrize);
+        .setPrize(combPrize);
     return Mono.just(result);
   }
 
