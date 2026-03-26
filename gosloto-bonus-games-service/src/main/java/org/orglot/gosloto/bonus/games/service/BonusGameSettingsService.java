@@ -20,12 +20,13 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static org.orglot.gosloto.bonus.games.service.game.constants.BonusGameConstants.INTERVAL_SUFFIX;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BonusGameSettingsService {
 
-  private static final String INTERVAL_SUFFIX = "_INTERVAL";
   private final List<BonusGameConfigRefreshBean> gameConfigs;
 
   public boolean hasScale(String gameType, Integer price) {

@@ -49,12 +49,11 @@ import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.R
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.REASON_VALUE;
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_KEY;
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_VALUE;
+import static org.orglot.gosloto.bonus.games.service.game.constants.BonusGameConstants.INTERVAL_SUFFIX;
 
 @Slf4j
 @RequiredArgsConstructor
 public abstract class AbstractBonusGameProcessHandler implements BonusGameProcessHandler {
-
-  private static final String INTERVAL_SUFFIX = "_INTERVAL";
 
   protected final UserSessionService userSessionService;
   protected final DefaultBuyService defaultBuyService;
@@ -169,66 +168,68 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         .switchIfEmpty(Mono.just(new RewardResponseDto()));
   }
 
-    protected boolean isIntervalGame(String gameType) {
-        return gameType != null && gameType.endsWith(INTERVAL_SUFFIX);
+  protected boolean isIntervalGame(String gameType) {
+    return gameType != null && gameType.endsWith(INTERVAL_SUFFIX);
+  }
+
+   @Override
+  public boolean supportedGame(BonusGameType game) {
+    BonusGameSpecType spec = getBonusGameSettingsService().getSpecType(game);
+    return spec == getExpectedSpec() || spec == BonusGameSpecType.INTERVAL;
+  }
+
+  protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy,
+    BonusGameSettingsService settingsService) {
+    String baseGameType = gameBuy.getGameType().substring(0,
+    gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
+    BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
+    var modes = settingsService.getModes(baseBonusType);
+    var mode1 = modes.stream()
+      .filter(m -> m.getNumber().equals(1))
+      .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException(
+          "Mode 1 not found for game " + baseGameType));
+      int price = mode1.getPrice();
+      gameBuy.setMode(1);
+      gameBuy.setPrice(price);
+      return defaultBuyService.buyGame(gameBuy, (double) price, false);
+  }
+
+  protected Mono<GameCompleteResult> buildIntervalCompleteResult(UserSession userSession) {
+    return userSessionService.endUserSession(userSession.getUuid(), List.of(PrizeService.NO_WIN))
+      .map(endedSession -> GameCompleteResult.builder()
+        .totalPrize(0)
+        .status(PlayStatusResponse.SUCCESS)
+        .build()
+      );
+  }
+
+  @Override
+  public final Mono<GameCompleteResult> completeBonusGame(UserSession userSession,
+                                                          Boolean isWin,
+                                                          int score,
+                                                          int avscore,
+                                                          String mobile) {
+    if (isIntervalGame(userSession.getGameType())) {
+      return buildIntervalCompleteResult(userSession)
+        .doOnNext(result ->
+          logRepository.log(new NewBonusGameSessionMessage(
+            userSession.getGameType(), null, 0,
+              NewBonusGameSessionMessage.SessionState.COMPLETED)
+          )
+        );
     }
+      return doCompleteBonusGame(userSession, isWin, score, avscore, mobile);
+  }
 
-    @Override
-    public boolean supportedGame(BonusGameType game) {
-        BonusGameSpecType spec = getBonusGameSettingsService().getSpecType(game);
-        return spec == getExpectedSpec() || spec == BonusGameSpecType.INTERVAL;
-    }
+  protected abstract Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                                  Boolean isWin,
+                                                                  int score,
+                                                                  int avscore,
+                                                                  String mobile);
 
-    protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy,
-                                                         BonusGameSettingsService settingsService) {
-        String baseGameType = gameBuy.getGameType().substring(0,
-                gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
-        BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
-        var modes = settingsService.getModes(baseBonusType);
-        var mode1 = modes.stream()
-                .filter(m -> m.getNumber().equals(1))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Mode 1 not found for game " + baseGameType));
-        int price = mode1.getPrice();
-        gameBuy.setMode(1);
-        gameBuy.setPrice(price);
-        return defaultBuyService.buyGame(gameBuy, (double) price, false);
-    }
+  protected abstract BonusGameSettingsService getBonusGameSettingsService();
 
-    protected Mono<GameCompleteResult> buildIntervalCompleteResult(UserSession userSession) {
-        return userSessionService.endUserSession(userSession.getUuid(), List.of(PrizeService.NO_WIN))
-                .map(endedSession -> GameCompleteResult.builder()
-                        .totalPrize(0)
-                        .status(PlayStatusResponse.SUCCESS)
-                        .build());
-    }
-
-    @Override
-    public final Mono<GameCompleteResult> completeBonusGame(UserSession userSession,
-                                                            Boolean isWin,
-                                                            int score,
-                                                            int avscore,
-                                                            String mobile) {
-        if (isIntervalGame(userSession.getGameType())) {
-            return buildIntervalCompleteResult(userSession)
-                    .doOnNext(result ->
-                            logRepository.log(new NewBonusGameSessionMessage(
-                                    userSession.getGameType(), null, 0,
-                                    NewBonusGameSessionMessage.SessionState.COMPLETED))
-                    );
-        }
-        return doCompleteBonusGame(userSession, isWin, score, avscore, mobile);
-    }
-
-    protected abstract Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
-                                                                    Boolean isWin,
-                                                                    int score,
-                                                                    int avscore,
-                                                                    String mobile);
-
-    protected abstract BonusGameSettingsService getBonusGameSettingsService();
-
-    protected abstract BonusGameSpecType getExpectedSpec();
+  protected abstract BonusGameSpecType getExpectedSpec();
 
 }
