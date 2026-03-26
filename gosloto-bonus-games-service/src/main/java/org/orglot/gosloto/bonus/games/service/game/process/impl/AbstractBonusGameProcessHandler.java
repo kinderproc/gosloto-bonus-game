@@ -83,11 +83,11 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         yield Mono.just(status);
       }
       default -> userSessionService.playUserSession(session.getUuid())
-        .map(updatedSession -> {
-          BonusGamePlayStatus status = new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid());
-          status.setNumbers(playedNumbers);
-          return status;
-        });
+          .map(updatedSession -> {
+            BonusGamePlayStatus status = new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid());
+            status.setNumbers(playedNumbers);
+            return status;
+          });
     };
   }
 
@@ -97,75 +97,75 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
     }
 
     String paymentKind = session.getPaymentKind() != null ?
-      session.getPaymentKind() :
-      PaymentKind.BONUS.name();
+        session.getPaymentKind() :
+        PaymentKind.BONUS.name();
     String paymentId = session.getPaymentId();
     long debitValue = PaymentKind.BONUS.name().equals(paymentKind) ?
-      prizeSum * 100L :
-      prizeSum;
+        prizeSum * 100L :
+        prizeSum;
     String gameType = session.getGameType();
     return paymentRulesService.getRulesByMnemonic(session.getGameType())
-      .filter(r -> {
-        try {
-          var bet = BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF);
-          Integer mode = BetDataService.getIntFromJsonString(bet.get("mode"));
-          return Objects.equals(r.getMode(), mode);
-        } catch (Exception e) {
-          log.error("Failed to parse bet data or extract mode for session {}: {}", session.getUuid(), e.getMessage());
-          return false;
-        }
-      })
-      .next()
-      .flatMap(rule -> {
-        List<Integer> ruleIds = null;
-        if (isWin != null) {
-          List<Long> ids = isWin ? rule.getWinRewardRuleIds() : rule.getLoseRewardRuleIds();
-          if (!CollectionUtils.isEmpty(ids)) {
-            ruleIds = ids.stream().map(Long::intValue).collect(Collectors.toList());
+        .filter(r -> {
+          try {
+            var bet = BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF);
+            Integer mode = BetDataService.getIntFromJsonString(bet.get("mode"));
+            return Objects.equals(r.getMode(), mode);
+          } catch (Exception e) {
+            log.error("Failed to parse bet data or extract mode for session {}: {}", session.getUuid(), e.getMessage());
+            return false;
           }
-        }
-        TransactionalDebitRequestDto.DebitDto debitDto = null;
-        if (debitValue > 0) {
-          debitDto = TransactionalDebitRequestDto.DebitDto.builder()
-            .type(paymentKind)
-            .currencyId(session.getPaymentId())
-            .value(debitValue)
-            .build();
-        }
-        if (debitDto == null && CollectionUtils.isEmpty(ruleIds)) {
-          return Mono.just(new RewardResponseDto());
-        }
-        Map<String, String> details = new HashMap<>();
-        details.put(MOBILE_KEY, mobile);
-        details.put(REASON_KEY, REASON_VALUE);
-        details.put(DESCRIPTION_KEY, "Win " + gameType);
-        details.put(PRODUCT_CODE_KEY, appProperties.getProductCode());
-        details.put(TERMINAL_KEY, TERMINAL_VALUE);
-        details.put(ACTION_TYPE_KEY, ACTION_TYPE_VALUE);
-        details.put(PRICE_KEY, String.valueOf(debitValue));
-        details.put(GAME_TYPE_KEY, gameType);
-        details.put(GAME_MNEMONIC_KEY, gameType);
-        details.put(PAYMENT_KIND_KEY, paymentKind);
-        details.put(PAYMENT_ID_KEY, paymentId != null ? paymentId : BONUS_WALLET_DEFAULT);
-        var request = TransactionalDebitRequestDto.builder()
-          .transactionId(session.getUuid().toString())
-          .transactionPath("bonus-games")
-          .transactionDetails(details)
-          .userId(session.getUserId())
-          .createIfNotExists(true)
-          .debit(debitDto)
-          .rewardRuleIds(ruleIds)
-          .build();
-        return accrualClient.transactionalOperations().debit(request)
-          .flatMap(resp -> {
-            if (resp.getError() != null) {
-              log.error("Debit operation returned error: {}", resp.getError());
-              return Mono.error(new RuntimeException("Debit failed: " + resp.getError().getMessage()));
+        })
+        .next()
+        .flatMap(rule -> {
+          List<Integer> ruleIds = null;
+          if (isWin != null) {
+            List<Long> ids = isWin ? rule.getWinRewardRuleIds() : rule.getLoseRewardRuleIds();
+            if (!CollectionUtils.isEmpty(ids)) {
+              ruleIds = ids.stream().map(Long::intValue).collect(Collectors.toList());
             }
-            return Mono.just(resp);
-          });
-      })
-      .switchIfEmpty(Mono.just(new RewardResponseDto()));
+          }
+          TransactionalDebitRequestDto.DebitDto debitDto = null;
+          if (debitValue > 0) {
+            debitDto = TransactionalDebitRequestDto.DebitDto.builder()
+                .type(paymentKind)
+                .currencyId(session.getPaymentId())
+                .value(debitValue)
+                .build();
+          }
+          if (debitDto == null && CollectionUtils.isEmpty(ruleIds)) {
+            return Mono.just(new RewardResponseDto());
+          }
+          Map<String, String> details = new HashMap<>();
+          details.put(MOBILE_KEY, mobile);
+          details.put(REASON_KEY, REASON_VALUE);
+          details.put(DESCRIPTION_KEY, "Win " + gameType);
+          details.put(PRODUCT_CODE_KEY, appProperties.getProductCode());
+          details.put(TERMINAL_KEY, TERMINAL_VALUE);
+          details.put(ACTION_TYPE_KEY, ACTION_TYPE_VALUE);
+          details.put(PRICE_KEY, String.valueOf(debitValue));
+          details.put(GAME_TYPE_KEY, gameType);
+          details.put(GAME_MNEMONIC_KEY, gameType);
+          details.put(PAYMENT_KIND_KEY, paymentKind);
+          details.put(PAYMENT_ID_KEY, paymentId != null ? paymentId : BONUS_WALLET_DEFAULT);
+          var request = TransactionalDebitRequestDto.builder()
+              .transactionId(session.getUuid().toString())
+              .transactionPath("bonus-games")
+              .transactionDetails(details)
+              .userId(session.getUserId())
+              .createIfNotExists(true)
+              .debit(debitDto)
+              .rewardRuleIds(ruleIds)
+              .build();
+          return accrualClient.transactionalOperations().debit(request)
+              .flatMap(resp -> {
+                if (resp.getError() != null) {
+                  log.error("Debit operation returned error: {}", resp.getError());
+                  return Mono.error(new RuntimeException("Debit failed: " + resp.getError().getMessage()));
+                }
+                return Mono.just(resp);
+              });
+        })
+        .switchIfEmpty(Mono.just(new RewardResponseDto()));
   }
 
   protected boolean isIntervalGame(String gameType) {
@@ -181,14 +181,14 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy,
                                                        BonusGameSettingsService settingsService) {
     String baseGameType = gameBuy.getGameType().substring(0,
-      gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
+        gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
     BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
     var modes = settingsService.getModes(baseBonusType);
     var mode1 = modes.stream()
-      .filter(m -> m.getNumber().equals(1))
-      .findFirst()
-      .orElseThrow(() -> new IllegalArgumentException(
-        "Mode 1 not found for game " + baseGameType));
+        .filter(m -> m.getNumber().equals(1))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException(
+            "Mode 1 not found for game " + baseGameType));
     int price = mode1.getPrice();
     gameBuy.setMode(1);
     gameBuy.setPrice(price);
@@ -197,11 +197,11 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
 
   protected Mono<GameCompleteResult> buildIntervalCompleteResult(UserSession userSession) {
     return userSessionService.endUserSession(userSession.getUuid(), List.of(PrizeService.NO_WIN))
-      .map(endedSession -> GameCompleteResult.builder()
-        .totalPrize(0)
-        .status(PlayStatusResponse.SUCCESS)
-        .build()
-      );
+        .map(endedSession -> GameCompleteResult.builder()
+            .totalPrize(0)
+            .status(PlayStatusResponse.SUCCESS)
+            .build()
+        );
   }
 
   @Override
@@ -212,12 +212,12 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
                                                           String mobile) {
     if (isIntervalGame(userSession.getGameType())) {
       return buildIntervalCompleteResult(userSession)
-        .doOnNext(result ->
-          logRepository.log(new NewBonusGameSessionMessage(
-            userSession.getGameType(), null, 0,
-            NewBonusGameSessionMessage.SessionState.COMPLETED)
-          )
-        );
+          .doOnNext(result ->
+              logRepository.log(new NewBonusGameSessionMessage(
+                  userSession.getGameType(), null, 0,
+                  NewBonusGameSessionMessage.SessionState.COMPLETED)
+              )
+          );
     }
     return doCompleteBonusGame(userSession, isWin, score, avscore, mobile);
   }

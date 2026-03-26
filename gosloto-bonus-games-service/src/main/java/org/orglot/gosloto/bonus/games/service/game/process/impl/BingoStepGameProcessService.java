@@ -30,7 +30,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                      PaymentRulesService paymentRulesService,
                                      AppProperties appProperties) {
     super(userSessionService, bingoStepGameBuyService, accrualClient,
-      paymentRulesService, appProperties, logRepository);
+        paymentRulesService, appProperties, logRepository);
     this.bonusGameSettingsService = bonusGameSettingsService;
   }
 
@@ -59,6 +59,6 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                          int avscore,
                                                          String mobile) {
     return Mono.error(new UnsupportedOperationException(
-      "BingoStepGameProcessService does not support completeBonusGame"));
+        "BingoStepGameProcessService does not support completeBonusGame"));
   }
 }

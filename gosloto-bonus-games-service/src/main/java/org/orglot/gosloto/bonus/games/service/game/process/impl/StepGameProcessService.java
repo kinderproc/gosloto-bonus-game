@@ -52,7 +52,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
                                 PaymentRulesService paymentRulesService,
                                 AppProperties appProperties) {
     super(userSessionService, defaultBuyService, accrualClient,
-      paymentRulesService, appProperties, logRepository);
+        paymentRulesService, appProperties, logRepository);
     this.prizeService = prizeService;
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
@@ -72,7 +72,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
     if (isIntervalGame(session.getGameType())) {
       return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
-        List.of(PrizeService.NO_WIN), session.getUuid()));
+          List.of(PrizeService.NO_WIN), session.getUuid()));
     }
     return switch (session.getSessionState()) {
       case COMPLETED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid()));
@@ -93,37 +93,37 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
   private Mono<BonusGamePlayStatus> firstPlay(@NonNull UserSession session, Integer modeNumber) {
     if (!List.of(FIRST_STEP, SECOND_STEP).contains(modeNumber)) {
       return Mono.just(BonusGamePlayStatus.error("firstPlay error, sessionUUID " +
-        session.getUuid() + " mode number " + modeNumber));
+          session.getUuid() + " mode number " + modeNumber));
     }
     return userSessionService.playUserSession(session.getUuid())
-      .flatMap(v -> playInternal(session, modeNumber));
+        .flatMap(v -> playInternal(session, modeNumber));
   }
 
   private Mono<BonusGamePlayStatus> playInternal(@NonNull UserSession session, Integer modeNumber) {
     if (isIntervalGame(session.getGameType())) {
       return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
-        List.of(PrizeService.NO_WIN), session.getUuid()));
+          List.of(PrizeService.NO_WIN), session.getUuid()));
     }
     if (FIRST_STEP.equals(modeNumber)) {
       return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
-        session.getPrize(), session.getUuid()));
+          session.getPrize(), session.getUuid()));
     }
     int lastPrize = calculateLastPrize(modeNumber, session);
     if (lastPrize == 0) {
       return Mono.just(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
-        List.of(NO_WIN), session.getUuid()));
+          List.of(NO_WIN), session.getUuid()));
     }
     var randomIds = prizeService.getRandomIds(BonusGameType.valueOf(session.getGameType()),
-      modeNumber, lastPrize, true);
+        modeNumber, lastPrize, true);
     return rewardService.getRandomRewardsByRandomIds(randomIds)
-      .collectList()
-      .flatMap(rewards -> {
-        var prizes = rewards.stream().map(Reward::getValue).toList();
-        return userSessionService.playUserSession(session.getUuid(),
-            prizes.stream().mapToInt(Integer::intValue).sum())
-          .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
-            prizes, session.getUuid()));
-      });
+        .collectList()
+        .flatMap(rewards -> {
+          var prizes = rewards.stream().map(Reward::getValue).toList();
+          return userSessionService.playUserSession(session.getUuid(),
+                  prizes.stream().mapToInt(Integer::intValue).sum())
+              .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,
+                  prizes, session.getUuid()));
+        });
   }
 
   @Override
@@ -133,38 +133,38 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
                                                          int avscore,
                                                          String mobile) {
     return Mono.just(userSession)
-      .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
-        .contains(session.getSessionState()))
-      .flatMap(session -> {
-        var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
-          (Objects.isNull(userSession.getPrize()) ? NO_WIN :
-            userSession.getPrize().stream().mapToInt(Integer::intValue).sum()) :
-          userSession.getLastPrize();
-        var reward = rewardService.getAndApplyRewards(userSession, mobile);
-        return executeDebit(session, prizeSum,
-          isWin != null ? isWin : prizeSum > 0, mobile)
-          .flatMap(debitResp -> userSessionService
-            .endUserSession(session.getUuid(), List.of(prizeSum))
-            .doOnNext(endUserSession -> logRepository.log(
-              new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
-                NewBonusGameSessionMessage.SessionState.COMPLETED)))
-            .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-              .rewards(rewards)
-              .totalPrize(prizeSum)
-              .status(PlayStatusResponse.SUCCESS)
-              .build()))
-          )
-          .onErrorResume(error -> {
-            log.error("Error when completeBonusGame with prize: {}", error.getMessage());
-            return Mono.just(GameCompleteResult.error(REFILL_ERROR));
-          });
-      })
-      .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-        .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
-        .status(PlayStatusResponse.SUCCESS)
-        .build())
-      )
-      .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+            .contains(session.getSessionState()))
+        .flatMap(session -> {
+          var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
+              (Objects.isNull(userSession.getPrize()) ? NO_WIN :
+                  userSession.getPrize().stream().mapToInt(Integer::intValue).sum()) :
+              userSession.getLastPrize();
+          var reward = rewardService.getAndApplyRewards(userSession, mobile);
+          return executeDebit(session, prizeSum,
+              isWin != null ? isWin : prizeSum > 0, mobile)
+              .flatMap(debitResp -> userSessionService
+                  .endUserSession(session.getUuid(), List.of(prizeSum))
+                  .doOnNext(endUserSession -> logRepository.log(
+                      new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
+                          NewBonusGameSessionMessage.SessionState.COMPLETED)))
+                  .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                      .rewards(rewards)
+                      .totalPrize(prizeSum)
+                      .status(PlayStatusResponse.SUCCESS)
+                      .build()))
+              )
+              .onErrorResume(error -> {
+                log.error("Error when completeBonusGame with prize: {}", error.getMessage());
+                return Mono.just(GameCompleteResult.error(REFILL_ERROR));
+              });
+        })
+        .switchIfEmpty(Mono.just(GameCompleteResult.builder()
+            .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+            .status(PlayStatusResponse.SUCCESS)
+            .build())
+        )
+        .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
 
   private int calculateLastPrize(Integer modeNumber, UserSession session) {
@@ -175,7 +175,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
         return session.getLastPrize();
       }
       log.warn("For more then second step on play last prize is null, user session {}, modeNumber {}",
-        session, modeNumber);
+          session, modeNumber);
       return NO_WIN;
     } else {
       log.warn("For status PLAYING error modeNumber, user session {}, modeNumber {}", session, modeNumber);

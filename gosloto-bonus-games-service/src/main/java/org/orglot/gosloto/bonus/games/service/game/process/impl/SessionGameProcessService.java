@@ -51,7 +51,7 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
                                    PaymentRulesService paymentRulesService,
                                    AppProperties appProperties) {
     super(userSessionService, sessionGameBuyService, accrualClient,
-      paymentRulesService, appProperties, logRepository);
+        paymentRulesService, appProperties, logRepository);
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.betJsonParser = betJsonParser;
@@ -86,42 +86,42 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
                                                          int avscore,
                                                          String mobile) {
     if (userSession.getSessionState() == SessionState.COMPLETED || userSession
-      .getSessionState() == SessionState.EXPIRED) {
+        .getSessionState() == SessionState.EXPIRED) {
       int total = (userSession.getPrize() == null) ? NO_WIN : userSession.getPrize()
-        .stream().mapToInt(Integer::intValue).sum();
+          .stream().mapToInt(Integer::intValue).sum();
       return Mono.just(GameCompleteResult.builder().totalPrize(total)
-        .status(PlayStatusResponse.SUCCESS).build());
+          .status(PlayStatusResponse.SUCCESS).build());
     }
     var prizeSum = (userSession.getPrize() == null) ? 0 : userSession.getPrize()
-      .stream().mapToInt(Integer::intValue).sum();
+        .stream().mapToInt(Integer::intValue).sum();
     var reward = rewardService.getAndApplyRewards(userSession, mobile);
     return executeDebit(userSession, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
-      .flatMap(debitResp -> userSessionService.endUserSession(userSession.getUuid())
-        .doOnNext(endUserSession ->
-          logRepository.log(new NewBonusGameSessionMessage(
-            userSession.getGameType(), null, prizeSum,
-            NewBonusGameSessionMessage.SessionState.COMPLETED
-          ))
+        .flatMap(debitResp -> userSessionService.endUserSession(userSession.getUuid())
+            .doOnNext(endUserSession ->
+                logRepository.log(new NewBonusGameSessionMessage(
+                    userSession.getGameType(), null, prizeSum,
+                    NewBonusGameSessionMessage.SessionState.COMPLETED
+                ))
+            )
+            .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                .rewards(rewards)
+                .totalPrize(prizeSum)
+                .status(PlayStatusResponse.SUCCESS)
+                .build()))
         )
-        .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-          .rewards(rewards)
-          .totalPrize(prizeSum)
-          .status(PlayStatusResponse.SUCCESS)
-          .build()))
-      )
-      .onErrorResume(error -> {
-        log.error("Error when completeBonusGame with prize: {}", error.getMessage());
-        return Mono.just(GameCompleteResult.error(REFILL_ERROR));
-      });
+        .onErrorResume(error -> {
+          log.error("Error when completeBonusGame with prize: {}", error.getMessage());
+          return Mono.just(GameCompleteResult.error(REFILL_ERROR));
+        });
   }
 
   @Override
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
     return super.play(session, modeNumber)
-      .flatMap(status ->
-        betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
-          .flatMap(used -> consumablesService
-            .fillAllConsumables(status, session.getGameType(), used))
-      );
+        .flatMap(status ->
+            betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
+                .flatMap(used -> consumablesService
+                    .fillAllConsumables(status, session.getGameType(), used))
+        );
   }
 }
