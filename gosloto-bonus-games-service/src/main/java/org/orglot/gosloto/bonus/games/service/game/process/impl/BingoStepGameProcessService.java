@@ -23,42 +23,42 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private final BonusGameSettingsService bonusGameSettingsService;
 
   public BingoStepGameProcessService(UserSessionService userSessionService,
-									 BonusGameSettingsService bonusGameSettingsService,
-									 BingoStepGameBuyService bingoStepGameBuyService,
-									 LogRepository logRepository,
-									 GrpcGoslotoAccrualClient accrualClient,
-									 PaymentRulesService paymentRulesService,
-									 AppProperties appProperties) {
-	super(userSessionService, bingoStepGameBuyService, accrualClient,
-	  paymentRulesService, appProperties, logRepository);
-	this.bonusGameSettingsService = bonusGameSettingsService;
+                                     BonusGameSettingsService bonusGameSettingsService,
+                                     BingoStepGameBuyService bingoStepGameBuyService,
+                                     LogRepository logRepository,
+                                     GrpcGoslotoAccrualClient accrualClient,
+                                     PaymentRulesService paymentRulesService,
+                                     AppProperties appProperties) {
+    super(userSessionService, bingoStepGameBuyService, accrualClient,
+      paymentRulesService, appProperties, logRepository);
+    this.bonusGameSettingsService = bonusGameSettingsService;
   }
 
   @Override
   protected BonusGameSettingsService getBonusGameSettingsService() {
-	return bonusGameSettingsService;
+    return bonusGameSettingsService;
   }
 
   @Override
   protected BonusGameSpecType getExpectedSpec() {
-	return BonusGameSpecType.BINGO_STEP;
+    return BonusGameSpecType.BINGO_STEP;
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
-	if (isIntervalGame(gameBuy.getGameType())) {
-	  return handleIntervalBuy(gameBuy, bonusGameSettingsService);
-	}
-	return super.buyGame(gameBuy);
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
+    return super.buyGame(gameBuy);
   }
 
   @Override
   protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
-														 Boolean isWin,
-														 int score,
-														 int avscore,
-														 String mobile) {
-	return Mono.error(new UnsupportedOperationException(
-	  "BingoStepGameProcessService does not support completeBonusGame"));
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
+    return Mono.error(new UnsupportedOperationException(
+      "BingoStepGameProcessService does not support completeBonusGame"));
   }
 }
