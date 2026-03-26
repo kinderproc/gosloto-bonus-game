@@ -34,7 +34,7 @@ public class VisualisationUserGameEntity {
   private Long userId;
 
   /**
-   * Номер тиража
+   * Идентификатор тиража
    */
   private Long drawId;
 

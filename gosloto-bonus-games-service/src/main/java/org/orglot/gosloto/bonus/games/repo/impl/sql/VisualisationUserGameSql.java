@@ -5,7 +5,7 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class VisualisationUserGameSql {
 
-  public static final String FIND_BY_USER = """
+  public static final String FIND_ACTIVE_SESSION_BY_USER = """
         SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date
         FROM "bonus-games".visualization_user_games
         WHERE game_type = :gameType AND user_id = :userId AND status != 'SUCCESS'
@@ -13,11 +13,11 @@ public class VisualisationUserGameSql {
         LIMIT 1
         """;
 
-  public static final String EXISTS_BY_USER_AND_DRAW = """
-        select exists(
-            select 1 from "bonus-games".visualization_user_games
-            where user_id = :userId AND draw_id = :drawId AND status != 'SUCCESS'
-        ) AS exists_flag
+  public static final String FIND_STATUS_BY_USER_AND_DRAW = """
+        SELECT status FROM "bonus-games".visualization_user_games
+        WHERE user_id = :userId AND draw_id = :drawId
+        ORDER BY id DESC
+        LIMIT 1
         """;
 
   public static final String INSERT = """

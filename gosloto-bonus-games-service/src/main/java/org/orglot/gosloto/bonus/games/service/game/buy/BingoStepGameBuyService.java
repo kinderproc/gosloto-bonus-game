@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service.game.buy;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
@@ -10,6 +9,10 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.mapper.JsonMapper;
+import org.orglot.gosloto.bonus.games.model.CellReward;
+import org.orglot.gosloto.bonus.games.model.CouponCellRewards;
+import org.orglot.gosloto.bonus.games.model.CouponCombination;
 import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
@@ -50,7 +53,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BingoStepGameBuyService extends DefaultBuyService {
 
-  private static final int SESSION_EXPIRATION_DAYS = 30;
+  private static final int SESSION_EXPIRATION_DAYS = 42;
 
   @Value("${app.visualization.cell-rewards.min-count:3}")
   private int cellRewardsMinCount;
@@ -111,7 +114,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .then(Mono.empty());
     }
 
-    return handleRedisState(existingSession, userId);
+    return handleState(existingSession, userId);
   }
 
   private boolean isSessionExpired(VisualisationUserGameEntity session) {
@@ -131,7 +134,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
         .doOnSuccess(v -> log.info("Session {} marked as expired, Redis cleaned", sessionId));
   }
 
-  private Mono<BonusGameBuyStatus> handleRedisState(VisualisationUserGameEntity session, Long userId) {
+  private Mono<BonusGameBuyStatus> handleState(VisualisationUserGameEntity session, Long userId) {
     var sessionId = session.getSessionId();
     var sessionUUID = UUID.fromString(sessionId);
     return visualisationRedisService.sessionLockExists(sessionId, userId)
@@ -141,7 +144,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             return visualisationRedisService.refreshSessionTTL(sessionId, userId)
                 .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
           } else {
-            log.info("Session {} not in Redis, recovering from DB", sessionId);
+            log.debug("Session {} not in Redis, recovering from DB", sessionId);
             return recoverRedisFromDb(session, userId)
                 .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
           }
@@ -150,36 +153,35 @@ public class BingoStepGameBuyService extends DefaultBuyService {
 
   private Mono<Void> recoverRedisFromDb(VisualisationUserGameEntity session, Long userId) {
     var sessionId = session.getSessionId();
-    ObjectMapper om = new ObjectMapper();
     return Mono.fromCallable(() -> {
-          List<Map<String, Object>> combinations = om.readValue(session.getCombinations(), new TypeReference<>() {
-          });
-          List<Map<String, Object>> cellRewardsList = om.readValue(session.getCellRewards(), new TypeReference<>() {
-          });
+          List<CouponCombination> combinations = JsonMapper.MAPPER.readValue(
+              session.getCombinations(), new TypeReference<List<CouponCombination>>() {
+              });
+          List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+              session.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+              });
           Map<String, Set<Integer>> prizeNumbersByBarcode = new HashMap<>();
-          for (var couponRewards : cellRewardsList) {
-            String barCode = (String) couponRewards.get("barCode");
-            List<Map<String, Object>> cells = (List<Map<String, Object>>) couponRewards.get("cells");
-            if (cells != null) {
-              Set<Integer> prizeNums = cells.stream()
-                  .map(cell -> (Integer) cell.get("number"))
+          for (var coupon : cellRewardsList) {
+            if (coupon.getCells() != null) {
+              Set<Integer> prizeNums = coupon.getCells().stream()
+                  .map(CellReward::getNumber)
                   .collect(Collectors.toSet());
-              prizeNumbersByBarcode.put(barCode, prizeNums);
+              prizeNumbersByBarcode.put(coupon.getBarCode(), prizeNums);
             }
           }
           return combinations.stream()
-              .map(combination -> {
-                var barCode = String.valueOf(combination.get("barCode"));
-                List<Integer> numbersList = (List<Integer>) combination.get("numbers");
-                var ticketNumbers = numbersList.stream()
+              .map(combo -> {
+                var ticketNumbers = combo.getNumbers().stream()
                     .mapToInt(Integer::intValue)
                     .toArray();
-                Set<Integer> prizes = prizeNumbersByBarcode.getOrDefault(barCode, Set.of());
+                Set<Integer> prizes = prizeNumbersByBarcode
+                    .getOrDefault(combo.getBarCode(), Set.of());
                 int[] prizeNumbers = new int[ticketNumbers.length];
                 for (int i = 0; i < ticketNumbers.length; i++) {
                   prizeNumbers[i] = prizes.contains(ticketNumbers[i]) ? 1 : 0;
                 }
-                return new VisualisationRedisService.TicketRedisData(barCode, 0, new int[0], ticketNumbers, prizeNumbers);
+                return new VisualisationRedisService.TicketRedisData(
+                    combo.getBarCode(), new int[0], ticketNumbers, prizeNumbers);
               })
               .toList();
         })
@@ -193,8 +195,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     visualisationRedisService.initSession(sessionId, userId, progressBarTarget, tickets)
                 )
         )
-        .doOnError(e -> log.error("Failed to parse combinations/cellRewards for session {}: {}", sessionId, e.getMessage()))
-        .onErrorMap(e -> new RuntimeException("Failed to recover Redis state", e));
+        .doOnError(e -> log.error("Failed to parse combinations/cellRewards for session {}: {}",
+            sessionId, e.getMessage()));
   }
 
   private Mono<BonusGameBuyStatus> createNewSession(BonusGameBuy gameBuy,
@@ -207,17 +209,24 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             log.warn("Duplicate launch for gameType={}, userId={}", gameType, userId);
             return Mono.just(BonusGameBuyStatus.error("request.already.processing"));
           }
-          return visualisationUserGameService.existsByUserIdAndDrawId(userId, drawId)
-              .flatMap(exists -> {
-                if (exists) {
-                  log.warn("Duplicate session for user={}, drawId={}", userId, drawId);
+          return visualisationUserGameService.findStatusByUserIdAndDrawId(userId, drawId)
+              .flatMap(status -> {
+                if ("SUCCESS".equals(status)) {
+                  log.warn("Draw already played for user={}, drawId={}", userId, drawId);
                   return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
                 }
-                return doCreateSession(gameBuy, userId, gameType, drawId);
-              });
+                return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                    .map(session -> new BonusGameBuyStatus(
+                        PurchaseStatus.SUCCESS,
+                        UUID.fromString(session.getSessionId())));
+              })
+              .switchIfEmpty(Mono.defer(() -> doCreateSession(gameBuy, userId, gameType, drawId)));
         })
         .doFinally(signal ->
-            visualisationRedisService.releaseLaunchLock(gameType, userId).subscribe()
+            visualisationRedisService.releaseLaunchLock(gameType, userId)
+                .doOnError(e ->
+                    log.error("Failed when releaseLaunchLock for gameType={}, userId={}: {}", gameType, userId, e.getMessage()))
+                .subscribe()
         );
   }
 
@@ -227,11 +236,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                                    Long drawId) {
     var sessionUUID = UUID.randomUUID();
     var sessionId = sessionUUID.toString();
-    var om = new ObjectMapper();
     var combinations = buildCombinations(gameBuy);
     String combinationsJson;
     try {
-      combinationsJson = om.writeValueAsString(combinations);
+      combinationsJson = JsonMapper.MAPPER.writeValueAsString(combinations);
     } catch (JsonProcessingException e) {
       return Mono.error(new RuntimeException("Failed to serialize combinations", e));
     }
@@ -247,7 +255,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .flatMap(cellRewardsList -> {
                 String cellRewardsJson;
                 try {
-                  cellRewardsJson = om.writeValueAsString(cellRewardsList);
+                  cellRewardsJson = JsonMapper.MAPPER.writeValueAsString(cellRewardsList);
                 } catch (JsonProcessingException e) {
                   return Mono.error(new RuntimeException("Failed to serialize cell_rewards", e));
                 }
@@ -262,7 +270,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     .build();
                 var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
                 var winNumbers = gameBuy.getGameData().getWinNumbers();
-                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawWinNumbers(gameType, drawId, winNumbers);
+                Mono<Void> saveWinNumbers = visualisationRedisService.saveDrawNumbers(gameType, drawId, winNumbers);
                 return visualisationUserGameService.save(entity)
                     .then(visualisationRedisService.initSession(
                         sessionId,
@@ -306,7 +314,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           }
           return new VisualisationRedisService.TicketRedisData(
               barCode,
-              0,
               new int[0],
               ticketNumbers,
               prizeNumbers

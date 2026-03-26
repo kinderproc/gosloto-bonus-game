@@ -19,5 +19,5 @@ public class BonusGameBuyCoupon {
   private List<Integer> extraCombination;
   private String parity;
   private Integer selection;
-  private Long barcode;
+  private String barcode;
 }

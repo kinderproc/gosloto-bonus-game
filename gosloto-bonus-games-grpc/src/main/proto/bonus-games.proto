@@ -138,7 +138,7 @@ message BonusGameBuyCouponRequest {
   repeated int32 extraCombination = 2;
   NullableString parity = 3;
   NullableInteger selection = 4;
-  NullableLong barcode = 5;
+  NullableString barcode = 5;
 }
 
 message BonusGameBuyStatusGrpc {
