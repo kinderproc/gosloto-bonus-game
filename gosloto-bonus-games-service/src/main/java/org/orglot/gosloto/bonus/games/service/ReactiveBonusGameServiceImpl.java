@@ -272,7 +272,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
           var sessionId = sessionUUID.toString();
           return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
               .flatMap(vizSession -> {
-                if (!vizSession.getUserId().equals(userId)) {
+                if (!vizSession.getUserId().equals(userId) || vizSession.getStatus().equals("START")) {
                   return Mono.just(GameCompleteResult.error("session.user.mismatch"));
                 }
                 var game = BonusGameType.valueOf(vizSession.getGameType());
