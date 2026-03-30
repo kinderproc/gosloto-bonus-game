@@ -45,7 +45,8 @@ public enum BonusGameType {
     SNAKE_INTERVAL,
     PINBALL_INTERVAL,
     MINESWEEPER_INTERVAL,
-    AEROHOCKEY_INTERVAL;
+    AEROHOCKEY_INTERVAL,
+    RUSLOTTO_PRIZES;
 
     private static final List<String> stringValues = Arrays.stream(BonusGameType.values()).map(BonusGameType::name).toList();
 
