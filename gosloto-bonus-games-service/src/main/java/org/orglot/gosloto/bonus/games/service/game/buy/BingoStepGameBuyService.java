@@ -246,6 +246,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     return paymentRulesService.getRulesByMnemonic(gameType)
         .collectList()
         .flatMap(rulesList -> {
+          var visualizationActive = rulesList.stream()
+              .anyMatch(r -> Boolean.TRUE.equals(r.getVisualizations()));
+          if (!visualizationActive) {
+            return Mono.just(new BonusGameBuyStatus("visualisation.not.active"));
+          }
           int progressBarTarget = rulesList.stream()
               .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
               .filter(Objects::nonNull)
