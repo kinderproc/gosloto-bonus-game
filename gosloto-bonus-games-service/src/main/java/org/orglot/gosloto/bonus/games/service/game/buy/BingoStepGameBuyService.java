@@ -8,6 +8,7 @@ import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.gosloto.bonus.games.mapper.JsonMapper;
 import org.orglot.gosloto.bonus.games.model.CellReward;
@@ -348,22 +349,21 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     return paymentRulesService.getRulesByMnemonic(gameType)
         .collectList()
         .flatMap(rulesList -> {
-          var rewardRuleIds = rulesList.stream()
+          var allRewardRuleIds = rulesList.stream()
               .flatMap(rule -> rule.getVisualisationRewardRuleIds().stream())
-              .findFirst()
-              .orElse(null);
-          if (rewardRuleIds == null) {
+              .toList();
+          if (allRewardRuleIds.isEmpty()) {
             return Mono.just(List.<Map<String, Object>>of());
           }
           return Flux.fromIterable(gameBuy.getGameData().getCoupons())
-              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, rewardRuleIds))
+              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, allRewardRuleIds))
               .collectList();
         })
         .defaultIfEmpty(List.of());
   }
 
   private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,
-                                                                 Long rewardRuleId) {
+                                                                 List<Long> rewardRuleIds) {
     var combination = coupon.getCombination();
     var barCode = coupon.getBarcode().toString();
     // Рандомим количество призовых чисел для этого билета
@@ -379,17 +379,21 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     Collections.shuffle(shuffled, random);
     var selectedNumbers = shuffled.subList(0, Math.min(prizeCount, shuffled.size()));
     return Flux.fromIterable(selectedNumbers)
-        .flatMap(number ->
-            rewardService.getRandomRewardByRandomId(rewardRuleId)
+        .flatMap(number -> {
+          var rewardRuleId = rewardRuleIds.get(random.nextInt(rewardRuleIds.size()));
+          return rewardService.getRandomRewardByRandomId(rewardRuleId)
                 .map(reward -> {
+                  if (reward.getType().equals(PrizeType.EMPTY)) {
+                    return Mono.empty();
+                  }
                   Map<String, Object> cell = new LinkedHashMap<>();
                   cell.put("number", number);
                   cell.put("reward_rule_id", rewardRuleId);
                   cell.put("reward_source", "START");
                   cell.put("is_collected", false);
                   return cell;
-                })
-        )
+                });
+        })
         .collectList()
         .map(cells -> {
           Map<String, Object> result = new LinkedHashMap<>();
