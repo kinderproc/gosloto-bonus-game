@@ -97,6 +97,10 @@ public enum PrizeType {
     GAITERS,
     BALL,
     /**
+     * Промокод
+     */
+    PROMOCODE,
+    /**
      * Без выигрыша
      */
     EMPTY;

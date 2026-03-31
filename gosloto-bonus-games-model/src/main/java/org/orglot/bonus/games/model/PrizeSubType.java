@@ -684,6 +684,8 @@ public enum PrizeSubType {
   GAITERS_4_4(PrizeType.GAITERS),
   GAITERS_4_5(PrizeType.GAITERS),
 
+  PROMOCODE1(PrizeType.PROMOCODE),
+
   BALL_1_1(PrizeType.BALL),
   BALL_1_2(PrizeType.BALL),
   BALL_1_3(PrizeType.BALL),
