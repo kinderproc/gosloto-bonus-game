@@ -205,11 +205,12 @@ public class PuzzleItemService {
    */
   private Flux<PuzzleItem> getAllPuzzleItemsFromRarityCaches() {
     return rarityService.findAllByDisplay(true)
-        .map(rarity -> String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId()))
-        .flatMap(rarityKey ->
-            Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
+      .flatMap(rarity -> {
+        var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId());
+        return Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
                 .flatMapMany(Flux::fromIterable)
-        )
+                .switchIfEmpty(loadAndCacheByRarity(rarity.getId()));
+          })
         .doOnComplete(() -> log.debug("Aggregated all puzzle items from rarity caches"));
   }
 
