@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -23,14 +24,20 @@ public class PaymentRulesRepositoryImpl implements PaymentRulesRepository {
   public Flux<PaymentRuleEntity> findAllByMnemonic(String mnemonic) {
     return databaseClient.sql(PaymentRulesSql.FIND_ALL_BY_MNEMONIC)
         .bind("mnemonic", mnemonic)
-        .map((row, meta) -> PaymentRuleEntity.builder()
+        .map((row, meta) -> {
+          Long[] visualizationIds = row.get("visualization_reward_rule_ids", Long[].class);
+          return PaymentRuleEntity.builder()
             .paymentId(row.get("payment_id", String.class))
             .mode(row.get("mode", Integer.class))
             .paymentKind(row.get("payment_kind", String.class))
             .paymentValue(row.get("payment_value", String.class))
             .winRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("win_reward_rule_ids"))))
             .loseRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("lose_reward_rule_ids"))))
-            .build())
+            .visualizations(row.get("visualizations", Boolean.class))
+            .visualisationRewardRuleIds(visualizationIds == null ? List.of() : Arrays.asList(visualizationIds))
+            .visualisationProgressBarSteps(row.get("visualization_progress_bar_steps", Integer.class))
+            .build();
+        })
         .all();
   }
 

@@ -644,10 +644,18 @@ public class GrpcMapper {
   }
 
   private static BonusGameBuyDataRequest toBonusGameBuyDataRequest(BonusGameBuyData gameData) {
-    return BonusGameBuyDataRequest.newBuilder()
-        .setMultiplier(gameData.getMultiplier())
-        .addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()))
-        .build();
+    BonusGameBuyDataRequest.Builder builder = BonusGameBuyDataRequest.newBuilder();
+    builder.setMultiplier(gameData.getMultiplier());
+    if (gameData.getCoupons() != null && !gameData.getCoupons().isEmpty()) {
+      builder.addAllCoupons(toBonusGameBuyCouponRequestList(gameData.getCoupons()));
+    }
+    if (gameData.getDrawId() != null) {
+      builder.setDrawId(NullableLong.newBuilder().setValue(gameData.getDrawId()).build());
+    }
+    if (gameData.getWinNumbers() != null && !gameData.getWinNumbers().isEmpty()) {
+      builder.addAllWinNumbers(gameData.getWinNumbers());
+    }
+    return builder.build();
   }
 
   private static List<BonusGameBuyCouponRequest> toBonusGameBuyCouponRequestList(List<BonusGameBuyCoupon> coupons) {
@@ -665,6 +673,7 @@ public class GrpcMapper {
         .addAllExtraCombination(coupon.getExtraCombination())
         .setParity(toNullableString(coupon.getParity()))
         .setSelection(toNullableInteger(coupon.getSelection()))
+        .setBarcode(toNullableString(coupon.getBarcode()))
         .build();
   }
 
@@ -717,6 +726,12 @@ public class GrpcMapper {
     return Objects.nonNull(integer) ?
         NullableInteger.newBuilder().setValue(integer).build() :
         NullableInteger.newBuilder().setNull(NullValue.NULL_VALUE).build();
+  }
+
+  private static NullableLong toNullableLong(Long value) {
+    return Objects.nonNull(value) ?
+        NullableLong.newBuilder().setValue(value).build() :
+        NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build();
   }
 
   public static PuzzleModel toPuzzleModel(org.orglot.gosloto.reward.grpc.Puzzle grpc) {

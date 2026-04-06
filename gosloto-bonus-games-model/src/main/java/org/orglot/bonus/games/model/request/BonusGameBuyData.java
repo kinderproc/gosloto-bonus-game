@@ -23,4 +23,8 @@ public class BonusGameBuyData {
 
   @NotEmpty
   private List<BonusGameBuyCoupon> coupons;
+
+  private Long drawId;
+
+  private List<Integer> winNumbers;
 }

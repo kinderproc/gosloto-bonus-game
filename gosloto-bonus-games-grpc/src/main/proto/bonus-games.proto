@@ -129,6 +129,8 @@ message NullableBonusGameBuyDataRequest {
 message BonusGameBuyDataRequest {
   double multiplier = 1;
   repeated BonusGameBuyCouponRequest coupons = 2;
+  NullableLong drawId = 3;
+  repeated int32 winNumbers = 4;
 }
 
 message BonusGameBuyCouponRequest {
@@ -136,6 +138,7 @@ message BonusGameBuyCouponRequest {
   repeated int32 extraCombination = 2;
   NullableString parity = 3;
   NullableInteger selection = 4;
+  NullableString barcode = 5;
 }
 
 message BonusGameBuyStatusGrpc {
