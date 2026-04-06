@@ -1,10 +1,14 @@
 package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
+import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
+import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
@@ -34,14 +38,20 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler {
+
+  private static final String REASON = "ZBONUS_SHOP";
+  private static final String TERMINAL = "1035";
+  private static final String ACTION_TYPE = "PAY";
 
   private final BonusGameSettingsService bonusGameSettingsService;
   private final LogRepository logRepository;
@@ -113,6 +123,98 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           log.error("Error in playVisualization: {}", e.getMessage());
           return Mono.just(BonusGamePlayStatus.error(e.getMessage()));
         });
+  }
+
+  public Mono<GameCompleteResult> completeVisualization(VisualisationUserGameEntity vizSession,
+                                                        Long userId,
+                                                        String mobile) throws JsonProcessingException {
+    var sessionId = vizSession.getSessionId();
+    var gameType = vizSession.getGameType();
+    List<Long> rewardRuleIds;
+    List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+        vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+        });
+    rewardRuleIds = cellRewardsList.stream()
+        .flatMap(coupon -> {
+          if (coupon.getCells() == null) return Stream.empty();
+          return coupon.getCells().stream()
+              .filter(cell -> Boolean.TRUE.equals(cell.getIsCollected()))
+              .map(CellReward::getRewardRuleId);
+        })
+        .toList();
+    List<Integer> ruleIdsAsInt = rewardRuleIds.stream()
+        .map(Long::intValue)
+        .toList();
+    var accrualMono = executeDebit(mobile, gameType, sessionId, userId, ruleIdsAsInt);
+    return accrualMono.flatMap(accrualResp -> visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
+            .then(visualisationRedisService.cleanupSession(sessionId, userId))
+            .then(Mono.defer(() -> {
+              List<Reward> rewards = List.of();
+              if (accrualResp.getRewards() != null && !accrualResp.getRewards().isEmpty()) {
+                rewards = accrualResp.getRewards().stream()
+                    .map(r -> Reward.builder()
+                        .id(r.getObjectId() != null ? Long.parseLong(r.getObjectId()) : 0L)
+                        .url(r.getImageBasic())
+                        .value((int) r.getCount())
+                        .prizeSubType(PrizeSubType.valueOf(r.getSubType()))
+                        .type(PrizeType.valueOf(r.getType()))
+                        .description(r.getDescription())
+                        .name(r.getName())
+                        .build())
+                    .toList();
+              }
+              int totalPrize = rewards.stream()
+                  .mapToInt(Reward::getValue)
+                  .sum();
+              return Mono.just(GameCompleteResult.builder()
+                  .status(PlayStatusResponse.SUCCESS)
+                  .rewards(rewards)
+                  .consumables(List.of())
+                  .totalPrize(totalPrize)
+                  .build());
+            })))
+        .onErrorResume(error -> {
+          log.error("Error when completeVisualization: {}", error.getMessage());
+          return Mono.just(GameCompleteResult.builder()
+              .status(PlayStatusResponse.ERROR)
+              .error("complete.with.error")
+              .totalPrize(0)
+              .consumables(List.of())
+              .build());
+        });
+  }
+
+  private Mono<RewardResponseDto> executeDebit(String mobile, String gameType, String sessionId, Long userId, List<Integer> ruleIds) {
+    if (!ruleIds.isEmpty()) {
+      Map<String, String> details = new HashMap<>();
+      details.put("mobile", mobile != null ? mobile : "");
+      details.put("reason", REASON);
+      details.put("description", "Win " + gameType);
+      details.put("productCode", appProperties.getProductCode());
+      details.put("terminal", TERMINAL);
+      details.put("action", ACTION_TYPE);
+      details.put("game_type", gameType);
+      details.put("game_mnemonic", gameType);
+      details.put("payment_kind", "BONUS_WALLET");
+      details.put("payment_id", "BONUS_WALLET");
+      var request = TransactionalDebitRequestDto.builder()
+          .transactionId(sessionId)
+          .transactionPath("bonus-games")
+          .transactionDetails(details)
+          .userId(userId)
+          .createIfNotExists(true)
+          .rewardRuleIds(ruleIds)
+          .build();
+      return accrualClient.transactionalOperations().debit(request)
+          .flatMap(resp -> {
+            if (resp.getError() != null) {
+              return Mono.error(new RuntimeException("Debit failed: " + resp.getError().getMessage()));
+            }
+            return Mono.just(resp);
+          });
+    } else {
+      return Mono.just(new RewardResponseDto());
+    }
   }
 
   private List<String> extractBarcodes(VisualisationUserGameEntity vizSession) {

@@ -1,5 +1,6 @@
 package org.orglot.gosloto.bonus.games.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.protobuf.NullValue;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -267,7 +268,27 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
                   })
               );
         })
-        .defaultIfEmpty(GameCompleteResult.error("session not found"))
+        .switchIfEmpty(Mono.defer(() -> {
+          var sessionId = sessionUUID.toString();
+          return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId)
+              .flatMap(vizSession -> {
+                if (!vizSession.getUserId().equals(userId) || vizSession.getStatus().equals("START")) {
+                  return Mono.just(GameCompleteResult.error("session.user.mismatch"));
+                }
+                var game = BonusGameType.valueOf(vizSession.getGameType());
+                var handler = bonusGameProcessHandlers.stream()
+                    .filter(h -> h.supportedGame(game))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+                try {
+                  return ((BingoStepGameProcessService) handler)
+                      .completeVisualization(vizSession, userId, mobile);
+                } catch (JsonProcessingException e) {
+                  throw new RuntimeException(e);
+                }
+              })
+              .defaultIfEmpty(GameCompleteResult.error("session not found"));
+        }))
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
 
