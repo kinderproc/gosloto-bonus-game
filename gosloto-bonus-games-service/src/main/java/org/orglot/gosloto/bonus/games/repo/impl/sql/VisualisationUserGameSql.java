@@ -32,4 +32,16 @@ public class VisualisationUserGameSql {
         set status = :status
         where id = :id
         """;
+
+  public static final String FIND_BY_SESSION_AND_ACTIVE_STATUS = """
+    select id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date
+    from "bonus-games".visualization_user_games
+    where session_id = :sessionId::uuid and user_id = :userId and status IN ('START', 'IN_PROGRESS')
+    """;
+
+  public static final String UPDATE_CELL_REWARDS = """
+    UPDATE "bonus-games".visualization_user_games
+    SET cell_rewards = CAST(:cellRewards AS jsonb)
+    WHERE session_id = CAST(:sessionId AS uuid)
+    """;
 }

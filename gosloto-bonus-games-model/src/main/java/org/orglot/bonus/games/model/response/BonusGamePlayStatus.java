@@ -45,6 +45,22 @@ public class BonusGamePlayStatus {
      * Выигрышные числа
      */
     private List<Integer> numbers;
+    /**
+     * Количество шагов прогресс-бара
+     */
+    private Integer progressBar;
+    /**
+     * Общий прогресс
+     */
+    private Integer filledSteps;
+    /**
+     * Массив билетов с актуальным состоянием прогресс-бара
+     */
+    private List<PlayTicketData> tickets;
+    /**
+     * Награда
+     */
+    private List<PlayRewardData> rewards;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;

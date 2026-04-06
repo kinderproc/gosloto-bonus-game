@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.client.operations.main;
 
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -30,7 +30,7 @@ public interface BonusGameOperations {
     @Deprecated
     Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, long userId);
 
-    Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay);
+    Mono<BonusGamePlayStatus> play(BonusGamePlayRequest gamePlay);
 
     Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId);
 

@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -19,7 +19,6 @@ import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
@@ -127,7 +126,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    * @return результаты запуска игры, либо информация об ошибке при запуске
    */
   @Override
-  public Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay) {
+  public Mono<BonusGamePlayStatus> play(BonusGamePlayRequest gamePlay) {
     return bonusGameService.play(GrpcMapper.toBonusGamePlayRequest(gamePlay))
         .map(GrpcMapper::toBonusGamePlayStatus)
         .defaultIfEmpty(BonusGamePlayStatus.empty())
@@ -143,7 +142,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    */
   @Override
   public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.playStatus(BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
+    return bonusGameService.playStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
         .map(GrpcMapper::toBonusGamePlayStatus)
         .defaultIfEmpty(BonusGamePlayStatus.empty())
         .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
@@ -193,7 +193,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
   @Deprecated
   @Override
   public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
+    return bonusGameService.transferStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
         .map(GrpcMapper::toBonusGameTransferStatus)
         .defaultIfEmpty(BonusGameTransferStatus.empty())
         .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));

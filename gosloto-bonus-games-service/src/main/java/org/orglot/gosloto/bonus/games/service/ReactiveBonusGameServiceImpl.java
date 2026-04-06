@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
@@ -27,6 +28,7 @@ import org.orglot.gosloto.bonus.games.model.BonusGameConfig;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.bonus.games.service.game.process.impl.BingoStepGameProcessService;
 import org.orglot.gosloto.bonus.games.service.strategy.model.BetCoupon;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -57,6 +59,7 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
   private final BetJsonParser betJsonParser;
   private final ConsumablesService consumablesService;
   private final RewardService rewardService;
+  private final VisualisationUserGameService visualisationUserGameService;
 
   public Flux<GameTypeResponseGrpc> getAvailableBonusGames() {
     return Flux.fromIterable(AVAILABLE_GAMES)
@@ -148,11 +151,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
         .then(buildWithGameConfig(game.name(), userId, includeRewards));
   }
 
-  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(
-    UserSession userSession,
-    BonusGameType game,
-    Boolean includeRewards
-  ) {
+  private Mono<BonusGameConfigOrLastSession> processExistAndNotExpiredUserSession(UserSession userSession, BonusGameType game,
+                                                                                  Boolean includeRewards) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
     var price = BetDataService.getIntFromJsonString(bet.get(BetDataService.PRICE));
@@ -216,16 +216,19 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     };
   }
 
-  public Mono<BonusGamePlayStatus> play(@NonNull UUID sessionUUID, @NonNull Long userId, Integer modeNumber) {
-    log.debug("playBonusGame: sessionUUID={}, userId={}", sessionUUID, userId);
-    return userSessionService.findByUUIDAndUserId(sessionUUID, userId)
+  public Mono<BonusGamePlayStatus> play(BonusGamePlayRequest playRequest) {
+    if (playRequest.getStep() != null || playRequest.getNumber() != null || playRequest.getBarcodes() != null) {
+      return playVisualization(playRequest);
+    }
+    log.debug("playBonusGame: sessionUUID={}, userId={}", playRequest.getSessionUUID(), playRequest.getUserId());
+    return userSessionService.findByUUIDAndUserId(playRequest.getSessionUUID(), playRequest.getUserId())
         .flatMap(userSession -> {
           var game = BonusGameType.valueOf(userSession.getGameType());
           var handler = bonusGameProcessHandlers.stream()
               .filter(h -> h.supportedGame(game))
               .findFirst()
               .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
-          return handler.play(userSession, modeNumber);
+          return handler.play(userSession, playRequest.getModeNumber());
         })
         .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
         .doOnError(error -> log.error("Error when playBonusGame: {}", error.getMessage()));
@@ -350,4 +353,22 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
     }
   }
 
+  private Mono<BonusGamePlayStatus> playVisualization(BonusGamePlayRequest playRequest) {
+    var sessionId = playRequest.getSessionUUID().toString();
+    return visualisationUserGameService.findBySessionIdAndActiveStatus(sessionId, playRequest.getUserId())
+        .flatMap(vizSession -> {
+          var game = BonusGameType.valueOf(vizSession.getGameType());
+          var handler = bonusGameProcessHandlers.stream()
+              .filter(h -> h.supportedGame(game))
+              .findFirst()
+              .orElseThrow(() -> new RuntimeException("Game type is not supported" + game));
+          return ((BingoStepGameProcessService) handler)
+              .playVisualization(vizSession,
+                  playRequest.getStep(),
+                  playRequest.getNumber(),
+                  playRequest.getBarcodes());
+        })
+        .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
+        .doOnError(error -> log.error("Error when playVisualization: {}", error.getMessage()));
+  }
 }

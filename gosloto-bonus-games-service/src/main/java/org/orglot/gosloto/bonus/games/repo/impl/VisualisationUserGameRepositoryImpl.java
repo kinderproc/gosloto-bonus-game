@@ -11,6 +11,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.Date;
 import java.util.Objects;
+import java.util.UUID;
 
 @Repository
 @Slf4j
@@ -70,5 +71,34 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
         .bind("status", status)
         .then()
         .doOnError(e -> log.debug("error when updateStatus visualization_user_games {}", e.getMessage()));
+  }
+
+  @Override
+  public Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId) {
+    return databaseClient.sql(VisualisationUserGameSql.FIND_BY_SESSION_AND_ACTIVE_STATUS)
+        .bind("sessionId", sessionId)
+        .bind("userId", userId)
+        .map((row, meta) -> VisualisationUserGameEntity.builder()
+            .id(row.get("id", Long.class))
+            .sessionId(Objects.requireNonNull(row.get("session_id", UUID.class)).toString())
+            .gameType(row.get("game_type", String.class))
+            .userId(row.get("user_id", Long.class))
+            .drawId(row.get("draw_id", Long.class))
+            .combinations(row.get("combinations", String.class))
+            .cellRewards(row.get("cell_rewards", String.class))
+            .status(row.get("status", String.class))
+            .createdDate(row.get("created_date", Date.class))
+            .build())
+        .one()
+        .doOnError(e -> log.error("error when findBySessionIdAndActiveStatus: {}", e.getMessage()));
+  }
+
+  @Override
+  public Mono<Void> updateCellRewards(String sessionId, String cellRewards) {
+    return databaseClient.sql(VisualisationUserGameSql.UPDATE_CELL_REWARDS)
+        .bind("sessionId", sessionId)
+        .bind("cellRewards", cellRewards)
+        .then()
+        .doOnError(e -> log.error("error when updateCellRewards: {}", e.getMessage()));
   }
 }

@@ -13,7 +13,7 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.request.BonusGameBuyData;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
 import org.orglot.bonus.games.model.response.BonusGameCollectionItem;
@@ -30,7 +30,9 @@ import org.orglot.bonus.games.model.response.LotteryTicket;
 import org.orglot.bonus.games.model.response.LotteryTicketData;
 import org.orglot.bonus.games.model.response.LotteryTicketDataCombination;
 import org.orglot.bonus.games.model.response.PaymentRule;
+import org.orglot.bonus.games.model.response.PlayRewardData;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
+import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
@@ -45,7 +47,6 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.ConsumableGrpc;
@@ -255,13 +256,26 @@ public class GrpcMapper {
         .build();
   }
 
-  public BonusGamePlayRequest toBonusGamePlayRequest(BonusGamePlay gamePlay) {
-    return BonusGamePlayRequest.newBuilder()
+  public org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc toBonusGamePlayRequest(BonusGamePlayRequest gamePlay) {
+    var builder = org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder()
         .setUuid(gamePlay.getSessionUUID().toString())
         .setUserId(gamePlay.getUserId())
         .setMode(Objects.nonNull(gamePlay.getModeNumber()) ? NullableInt.newBuilder().setValue(gamePlay.getModeNumber()).build() :
-            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build())
-        .build();
+            NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    if (Objects.nonNull(gamePlay.getStep())) {
+      builder.setStep(NullableInt.newBuilder().setValue(gamePlay.getStep()).build());
+    } else {
+      builder.setStep(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+    if (Objects.nonNull(gamePlay.getNumber())) {
+      builder.setNumber(NullableInt.newBuilder().setValue(gamePlay.getNumber()).build());
+    } else {
+      builder.setNumber(NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
+    }
+    if (gamePlay.getBarcodes() != null) {
+      builder.addAllBarcodes(gamePlay.getBarcodes());
+    }
+    return builder.build();
   }
 
   public BonusGamePlayStatus toBonusGamePlayStatus(BonusGamePlayStatusGrpc bonusGamePlayStatusGrpc) {
@@ -277,6 +291,28 @@ public class GrpcMapper {
                 .toList())
         .numbers(bonusGamePlayStatusGrpc.getTicketNumbers().hasData() ?
             toIntegerList(bonusGamePlayStatusGrpc.getTicketNumbers().getData()) : null)
+        .progressBar(bonusGamePlayStatusGrpc.getProgressBar().hasValue() ?
+            bonusGamePlayStatusGrpc.getProgressBar().getValue() : null)
+        .filledSteps(bonusGamePlayStatusGrpc.getFilledSteps().hasValue() ?
+            bonusGamePlayStatusGrpc.getFilledSteps().getValue() : null)
+        .tickets(bonusGamePlayStatusGrpc.getTicketsList().isEmpty() ? null :
+            bonusGamePlayStatusGrpc.getTicketsList().stream()
+                .map(t -> PlayTicketData.builder()
+                    .barCode(t.getBarCode().hasValue() ? t.getBarCode().getValue() : null)
+                    .prizeNumbers(t.getPrizeNumbersList().isEmpty() ? null : t.getPrizeNumbersList())
+                    .build())
+                .toList())
+        .rewards(bonusGamePlayStatusGrpc.getRewardsList().isEmpty() ? null : bonusGamePlayStatusGrpc.getRewardsList().stream()
+            .map(r -> PlayRewardData.builder()
+                .id(r.getId().hasValue() ? r.getId().getValue() : null)
+                .url(r.getUrl().hasValue() ? r.getUrl().getValue() : null)
+                .value(r.getValue().hasValue() ? r.getValue().getValue() : null)
+                .prizeSubType(r.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(r.getPrizeSubType().getValue()) : null)
+                .type(r.getType().hasValue() ? PrizeType.valueOf(r.getType().getValue()) : null)
+                .description(r.getDescription().hasValue() ? r.getDescription().getValue() : null)
+                .name(r.getName().hasValue() ? r.getName().getValue() : null)
+                .build())
+            .toList())
         .build();
   }
 

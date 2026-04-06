@@ -42,4 +42,22 @@ public interface VisualisationUserGameRepository {
    * @return пустой результат при успешном выполнении
    */
   Mono<Void> updateStatus(Long id, String status);
+
+  /**
+   * Получение активной (незавершенной) сессии юзера
+   *
+   * @param sessionId Номер сессии
+   * @param userId идентификатор пользователя
+   * @return Данные о сессии
+   */
+  Mono<VisualisationUserGameEntity> findBySessionIdAndActiveStatus(String sessionId, Long userId);
+
+  /**
+   * Обновление поля с данными о призах
+   *
+   * @param sessionId Номер сессии
+   * @param cellRewards Обновленный JSON с с данными о призах
+   * @return пустой результат при успешном выполнении
+   */
+  Mono<Void> updateCellRewards(String sessionId, String cellRewards);
 }
