@@ -4,7 +4,6 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
@@ -36,7 +35,6 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 @Service
 public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
 
-  private final LogRepository logRepository;
   private final RewardService rewardService;
   private final BonusGameSettingsService bonusGameSettingsService;
   private final BetJsonParser betJsonParser;
@@ -52,51 +50,50 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
                                    GrpcGoslotoAccrualClient accrualClient,
                                    PaymentRulesService paymentRulesService,
                                    AppProperties appProperties) {
-    super(userSessionService, sessionGameBuyService, accrualClient, paymentRulesService, appProperties);
-    this.logRepository = logRepository;
+    super(userSessionService, sessionGameBuyService, accrualClient,
+        paymentRulesService, appProperties, logRepository);
     this.rewardService = rewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.betJsonParser = betJsonParser;
     this.consumablesService = consumablesService;
   }
 
-  /**
-   * Проверяет, поддерживает-ли сервис данный тип игры
-   *
-   * @param game - тип игры
-   * @return поддерживается да/нет
-   */
   @Override
-  public boolean supportedGame(BonusGameType game) {
-    return BonusGameSpecType.SESSION.equals(bonusGameSettingsService.getSpecType(game));
+  protected BonusGameSettingsService getBonusGameSettingsService() {
+    return bonusGameSettingsService;
+  }
+
+  @Override
+  protected BonusGameSpecType getExpectedSpec() {
+    return BonusGameSpecType.SESSION;
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
     if (gameBuy.getConsumableUUID() != null && gameBuy.getSessionUUID() == null) {
       return Mono.just(BonusGameBuyStatus.error("Session UUID required to buy consumable"));
     }
     return super.buyGame(gameBuy);
   }
 
-  /**
-   * Завершение бонусной игры
-   *
-   * @param userSession ДТО сессии
-   * @param isWin
-   * @param score
-   * @param avscore
-   * @param mobile      телефон пользователя
-   * @return ДТО с результатом завершения игры
-   */
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
-                                                    String mobile) {
-    if (userSession.getSessionState() == SessionState.COMPLETED || userSession.getSessionState() == SessionState.EXPIRED) {
-      int total = (userSession.getPrize() == null) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
-      return Mono.just(GameCompleteResult.builder().totalPrize(total).status(PlayStatusResponse.SUCCESS).build());
+  protected Mono<GameCompleteResult> doCompleteBonusGame(@NonNull UserSession userSession,
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
+    if (userSession.getSessionState() == SessionState.COMPLETED || userSession
+        .getSessionState() == SessionState.EXPIRED) {
+      int total = (userSession.getPrize() == null) ? NO_WIN : userSession.getPrize()
+          .stream().mapToInt(Integer::intValue).sum();
+      return Mono.just(GameCompleteResult.builder().totalPrize(total)
+          .status(PlayStatusResponse.SUCCESS).build());
     }
-    var prizeSum = (userSession.getPrize() == null) ? 0 : userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
+    var prizeSum = (userSession.getPrize() == null) ? 0 : userSession.getPrize()
+        .stream().mapToInt(Integer::intValue).sum();
     var reward = rewardService.getAndApplyRewards(userSession, mobile);
     return executeDebit(userSession, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
         .flatMap(debitResp -> userSessionService.endUserSession(userSession.getUuid())
@@ -118,19 +115,13 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
         });
   }
 
-  /**
-   * Запуск игры
-   *
-   * @param session    ДТО сессии
-   * @param modeNumber режим игры
-   * @return ДТО с результатом игры
-   */
   @Override
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
-      return super.play(session, modeNumber)
-          .flatMap(status ->
-              betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
-                  .flatMap(used -> consumablesService.fillAllConsumables(status, session.getGameType(), used))
-          );
+    return super.play(session, modeNumber)
+        .flatMap(status ->
+            betJsonParser.parseConsumablesOrEmptyReactive(session.getBet())
+                .flatMap(used -> consumablesService
+                    .fillAllConsumables(status, session.getGameType(), used))
+        );
   }
 }

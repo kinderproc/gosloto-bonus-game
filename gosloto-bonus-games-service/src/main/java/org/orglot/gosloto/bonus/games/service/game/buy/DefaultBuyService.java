@@ -104,7 +104,8 @@ public class DefaultBuyService {
           if (StringUtils.isNotBlank(validate)) {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
-          return paymentRulesService.getRulesByMnemonic(gameBuy.getGameType())
+            String mnemonic = bonusGameSettingsService.getBaseGameType(gameBuy.getGameType());
+          return paymentRulesService.getRulesByMnemonic(mnemonic)
               .filter(rule -> {
                 if (!Objects.equals(rule.getMode(), gameBuy.getMode())) {
                   return false;

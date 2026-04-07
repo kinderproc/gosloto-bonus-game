@@ -49,7 +49,6 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   };
 
   private final BonusGameSettingsService bonusGameSettingsService;
-  private final LogRepository logRepository;
   private final RewardService rewardService;
   private final GoslotoValidator goslotoValidator;
 
@@ -62,38 +61,51 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
                                    GrpcGoslotoAccrualClient accrualClient,
                                    PaymentRulesService paymentRulesService,
                                    AppProperties appProperties) {
-    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService, appProperties);
+    super(userSessionService, defaultBuyService, accrualClient,
+        paymentRulesService, appProperties, logRepository);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
-    this.logRepository = logRepository;
     this.goslotoValidator = goslotoValidator;
   }
 
   @Override
-  public boolean supportedGame(BonusGameType game) {
-    return BonusGameSpecType.LOTTERY.equals(bonusGameSettingsService.getSpecType(game));
+  protected BonusGameSettingsService getBonusGameSettingsService() {
+    return bonusGameSettingsService;
+  }
+
+  @Override
+  protected BonusGameSpecType getExpectedSpec() {
+    return BonusGameSpecType.LOTTERY;
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
     goslotoValidator.validateAndExceptionIfFalse(gameBuy, "gameBuy", LotteryValid.class);
     return defaultBuyService.buyGame(gameBuy, calculatePrice(gameBuy), true);
   }
 
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession,
-                                                    Boolean isWin,
-                                                    int score,
-                                                    int avscore,
-                                                    String mobile) {
+  protected Mono<GameCompleteResult> doCompleteBonusGame(@NonNull UserSession userSession,
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
     return getLotteryTickets(userSession, mobile)
         .flatMap(tickets -> Mono.just(userSession)
-            .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
+            .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+                .contains(session.getSessionState()))
             .flatMap(session -> {
-              var prizeSum = tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum();
-              return executeDebit(session, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
-                  .flatMap(debitResp -> userSessionService.endUserSession(session.getUuid())
-                      .doOnNext(endUserSession ->
+              var prizeSum = tickets.stream()
+                  .map(LotteryTicket::getTotalPrize)
+                  .mapToInt(Integer::intValue)
+                  .sum();
+              return executeDebit(session, prizeSum,
+                  isWin != null ? isWin : prizeSum > 0, mobile)
+                  .flatMap(debitResp -> userSessionService
+                      .endUserSession(session.getUuid()).doOnNext(endUserSession ->
                           logRepository.log(new NewBonusGameSessionMessage(
                               session.getGameType(), null, prizeSum,
                               NewBonusGameSessionMessage.SessionState.COMPLETED
@@ -112,7 +124,10 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
             })
             .defaultIfEmpty(GameCompleteResult.builder()
                 .status(PlayStatusResponse.SUCCESS)
-                .totalPrize(tickets.stream().map(LotteryTicket::getTotalPrize).mapToInt(Integer::intValue).sum())
+                .totalPrize(tickets.stream()
+                    .map(LotteryTicket::getTotalPrize)
+                    .mapToInt(Integer::intValue)
+                    .sum())
                 .tickets(tickets)
                 .build())
         )
@@ -124,8 +139,8 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     double multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
-    if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE") || Objects.equals(gameBuy.getGameType(), "GUESSBARREL") ||
-        Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
+    if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE") || Objects.equals(gameBuy.getGameType(),
+        "GUESSBARREL") || Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
       return baseCouponPrice;
     }
     return coupons
@@ -151,11 +166,10 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
         .doOnNext(coupon -> goslotoValidator.validateAndExceptionIfFalse(coupon, "BetCoupon"))
         .flatMap(coupon -> rewardService.getAndApplyRewards(userSession, bet, gameType, mobile, betModePrice)
             .map(rewards -> LotteryMapper.MAPPER.toLotteryTicket(
-                    rewards,
-                    coupon,
-                    multiplier
-                )
-            )
+                rewards,
+                coupon,
+                multiplier
+            ))
         ).collectList();
   }
 }

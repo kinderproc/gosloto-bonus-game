@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.request.BonusGameBuy;
+import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.SessionState;
@@ -23,7 +25,6 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Objects;
-import javax.validation.constraints.NotNull;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
 import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
@@ -33,7 +34,6 @@ import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
 
   private final BonusGameSettingsService bonusGameSettingsService;
-  private final LogRepository logRepository;
   private final RewardService rewardService;
 
   public SkillGameProcessService(UserSessionService userSessionService,
@@ -44,22 +44,39 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
                                  GrpcGoslotoAccrualClient accrualClient,
                                  PaymentRulesService paymentRulesService,
                                  AppProperties appProperties) {
-    super(userSessionService, defaultBuyService, accrualClient, paymentRulesService, appProperties);
+    super(userSessionService, defaultBuyService, accrualClient,
+        paymentRulesService, appProperties, logRepository);
     this.bonusGameSettingsService = bonusGameSettingsService;
-    this.logRepository = logRepository;
     this.rewardService = rewardService;
   }
 
   @Override
-  public boolean supportedGame(@NotNull BonusGameType game) {
-    return BonusGameSpecType.SKILL.equals(bonusGameSettingsService.getSpecType(game));
+  protected BonusGameSettingsService getBonusGameSettingsService() {
+    return bonusGameSettingsService;
   }
 
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(@NonNull UserSession userSession, Boolean isWin, int score, int avscore,
-                                                    String mobile) {
+  protected BonusGameSpecType getExpectedSpec() {
+    return BonusGameSpecType.SKILL;
+  }
+
+  @Override
+  public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
+    return super.buyGame(gameBuy);
+  }
+
+  @Override
+  protected Mono<GameCompleteResult> doCompleteBonusGame(@NonNull UserSession userSession,
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
     return Mono.just(userSession)
-        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
+        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+            .contains(session.getSessionState()))
         .flatMap(session -> {
           if (Objects.isNull(isWin) && avscore == 0) {
             return Mono.just(GameCompleteResult.error("score or avscore is null"));
@@ -70,7 +87,8 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
               .flatMap(debitResp -> userSessionService.endUserSession(session.getUuid(),
                       prizeSum > 0 ? userSession.getPrize() : List.of(NO_WIN))
                   .doOnNext(endUserSession ->
-                      logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
+                      logRepository.log(new NewBonusGameSessionMessage(
+                          session.getGameType(), null, prizeSum,
                           NewBonusGameSessionMessage.SessionState.COMPLETED))
                   )
                   .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()

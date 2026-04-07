@@ -27,7 +27,6 @@ import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
-import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.VisualisationRedisService;
 import org.orglot.gosloto.bonus.games.service.VisualisationUserGameService;
@@ -66,13 +65,13 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                      BonusGameSettingsService bonusGameSettingsService,
                                      BingoStepGameBuyService bingoStepGameBuyService,
                                      LogRepository logRepository,
-                                     RewardService rewardService,
+
                                      GrpcGoslotoAccrualClient accrualClient,
                                      PaymentRulesService paymentRulesService,
                                      AppProperties appProperties,
                                      VisualisationUserGameService visualisationUserGameService,
                                      VisualisationRedisService visualisationRedisService) {
-    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties);
+    super(userSessionService, bingoStepGameBuyService, accrualClient, paymentRulesService, appProperties, logRepository);
     this.bonusGameSettingsService = bonusGameSettingsService;
     this.rewardService = rewardService;
     this.logRepository = logRepository;
@@ -84,18 +83,31 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   @Override
-  public boolean supportedGame(BonusGameType game) {
-    return BonusGameSpecType.BINGO_STEP.equals(bonusGameSettingsService.getSpecType(game));
+  protected BonusGameSettingsService getBonusGameSettingsService() {
+    return bonusGameSettingsService;
+  }
+
+  @Override
+  protected BonusGameSpecType getExpectedSpec() {
+    return BonusGameSpecType.BINGO_STEP;
   }
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
+    if (isIntervalGame(gameBuy.getGameType())) {
+      return handleIntervalBuy(gameBuy, bonusGameSettingsService);
+    }
     return super.buyGame(gameBuy);
   }
 
   @Override
-  public Mono<GameCompleteResult> completeBonusGame(UserSession userSession, Boolean isWin, int score, int avscore, String mobile) {
-    return null;
+  protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                         Boolean isWin,
+                                                         int score,
+                                                         int avscore,
+                                                         String mobile) {
+    return Mono.error(new UnsupportedOperationException(
+        "BingoStepGameProcessService does not support completeBonusGame"));
   }
 
   public Mono<BonusGamePlayStatus> playVisualization(VisualisationUserGameEntity session,

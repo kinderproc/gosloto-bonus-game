@@ -7,18 +7,25 @@ import org.apache.commons.lang3.StringUtils;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
 import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
+import org.orglot.bonus.games.model.BonusGameSpecType;
+import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
+import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.gosloto.bonus.games.model.PaymentKind;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
+import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
 import org.orglot.gosloto.bonus.games.service.game.process.BonusGameProcessHandler;
+import org.orglot.gosloto.components.log.LogRepository;
+import org.orglot.gosloto.components.log.message.NewBonusGameSessionMessage;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 
@@ -43,6 +50,7 @@ import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.R
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.REASON_VALUE;
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_KEY;
 import static org.orglot.gosloto.bonus.games.model.TransactionDetailsConstants.TERMINAL_VALUE;
+import static org.orglot.gosloto.bonus.games.service.game.constants.BonusGameConstants.INTERVAL_SUFFIX;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -53,6 +61,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   protected final GrpcGoslotoAccrualClient accrualClient;
   protected final PaymentRulesService paymentRulesService;
   protected final AppProperties appProperties;
+  protected final LogRepository logRepository;
 
   @Override
   public Mono<BonusGameBuyStatus> buyGame(BonusGameBuy gameBuy) {
@@ -84,6 +93,10 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   }
 
   protected Mono<RewardResponseDto> executeDebit(UserSession session, int prizeSum, Boolean isWin, String mobile) {
+    if (isIntervalGame(session.getGameType())) {
+      return Mono.just(new RewardResponseDto());
+    }
+
     String paymentKind = session.getPaymentKind() != null ?
         session.getPaymentKind() :
         PaymentKind.BONUS.name();
@@ -162,4 +175,69 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         })
         .switchIfEmpty(Mono.just(new RewardResponseDto()));
   }
+
+  protected boolean isIntervalGame(String gameType) {
+    return gameType != null && gameType.endsWith(INTERVAL_SUFFIX);
+  }
+
+  @Override
+  public boolean supportedGame(BonusGameType game) {
+    BonusGameSpecType spec = getBonusGameSettingsService().getSpecType(game);
+    return spec == getExpectedSpec() || spec == BonusGameSpecType.INTERVAL;
+  }
+
+  protected Mono<BonusGameBuyStatus> handleIntervalBuy(BonusGameBuy gameBuy,
+                                                       BonusGameSettingsService settingsService) {
+    String baseGameType = gameBuy.getGameType().substring(0,
+        gameBuy.getGameType().length() - INTERVAL_SUFFIX.length());
+    BonusGameType baseBonusType = BonusGameType.valueOf(baseGameType);
+    var modes = settingsService.getModes(baseBonusType);
+    var mode1 = modes.stream()
+        .filter(m -> m.getNumber().equals(1))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException(
+            "Mode 1 not found for game " + baseGameType));
+    int price = mode1.getPrice();
+    gameBuy.setMode(1);
+    gameBuy.setPrice(price);
+    return defaultBuyService.buyGame(gameBuy, (double) price, false);
+  }
+
+  protected Mono<GameCompleteResult> buildIntervalCompleteResult(UserSession userSession) {
+    return userSessionService.endUserSession(userSession.getUuid(), List.of(PrizeService.NO_WIN))
+        .map(endedSession -> GameCompleteResult.builder()
+            .totalPrize(0)
+            .status(PlayStatusResponse.SUCCESS)
+            .build()
+        );
+  }
+
+  @Override
+  public final Mono<GameCompleteResult> completeBonusGame(UserSession userSession,
+                                                          Boolean isWin,
+                                                          int score,
+                                                          int avscore,
+                                                          String mobile) {
+    if (isIntervalGame(userSession.getGameType())) {
+      return buildIntervalCompleteResult(userSession)
+          .doOnNext(result ->
+              logRepository.log(new NewBonusGameSessionMessage(
+                  userSession.getGameType(), null, 0,
+                  NewBonusGameSessionMessage.SessionState.COMPLETED)
+              )
+          );
+    }
+    return doCompleteBonusGame(userSession, isWin, score, avscore, mobile);
+  }
+
+  protected abstract Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                                  Boolean isWin,
+                                                                  int score,
+                                                                  int avscore,
+                                                                  String mobile);
+
+  protected abstract BonusGameSettingsService getBonusGameSettingsService();
+
+  protected abstract BonusGameSpecType getExpectedSpec();
+
 }
