@@ -7,7 +7,6 @@ import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
 import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
 import org.orglot.bonus.games.model.BonusGameSpecType;
-import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -27,6 +26,7 @@ import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.VisualisationRedisService;
 import org.orglot.gosloto.bonus.games.service.VisualisationUserGameService;
@@ -65,7 +65,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                      BonusGameSettingsService bonusGameSettingsService,
                                      BingoStepGameBuyService bingoStepGameBuyService,
                                      LogRepository logRepository,
-
+                                     RewardService rewardService,
                                      GrpcGoslotoAccrualClient accrualClient,
                                      PaymentRulesService paymentRulesService,
                                      AppProperties appProperties,
@@ -144,7 +144,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     var gameType = vizSession.getGameType();
     List<Long> rewardRuleIds;
     List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
-        vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+        vizSession.getCellRewards(), new TypeReference<>() {
         });
     rewardRuleIds = cellRewardsList.stream()
         .flatMap(coupon -> {
@@ -233,7 +233,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     List<CouponCombination> combinations;
     try {
       combinations = JsonMapper.MAPPER.readValue(
-          vizSession.getCombinations(), new TypeReference<List<CouponCombination>>() {
+          vizSession.getCombinations(), new TypeReference<>() {
           });
     } catch (Exception e) {
       log.error("Failed to extract barcodes: {}", e.getMessage());
@@ -410,7 +410,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     List<CouponCellRewards> cellRewardsList;
     try {
       cellRewardsList = JsonMapper.MAPPER.readValue(
-          visualisationUserGame.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+          visualisationUserGame.getCellRewards(), new TypeReference<>() {
           });
     } catch (Exception e) {
       log.error("Failed to parse cell rewards: {}", e.getMessage());
@@ -464,7 +464,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     List<CouponCombination> combinations;
     try {
       combinations = JsonMapper.MAPPER.readValue(
-          visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
+          visualisationUserGame.getCombinations(), new TypeReference<>() {
           });
     } catch (Exception e) {
       log.error("Failed to parse combinations: {}", e.getMessage());
@@ -483,7 +483,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     List<CouponCombination> combinations;
     try {
       combinations = JsonMapper.MAPPER.readValue(
-          visualisationUserGame.getCombinations(), new TypeReference<List<CouponCombination>>() {
+          visualisationUserGame.getCombinations(), new TypeReference<>() {
           });
     } catch (Exception e) {
       log.error("Failed to parse combinations for redis write: {}", e.getMessage());
@@ -523,7 +523,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                    Long rewardRuleId, String rewardSource) {
     try {
       List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
-          vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+          vizSession.getCellRewards(), new TypeReference<>() {
           });
       for (var coupon : cellRewardsList) {
         if (barCode.equals(coupon.getBarCode())) {
@@ -565,7 +565,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     String updatedJson;
     try {
       cellRewardsList = JsonMapper.MAPPER.readValue(
-          vizSession.getCellRewards(), new TypeReference<List<CouponCellRewards>>() {
+          vizSession.getCellRewards(), new TypeReference<>() {
           });
       for (var coupon : cellRewardsList) {
         if (barCode.equals(coupon.getBarCode())) {
