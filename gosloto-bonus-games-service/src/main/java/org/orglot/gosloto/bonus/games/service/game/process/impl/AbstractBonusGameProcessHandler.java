@@ -88,9 +88,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         session.getPaymentKind() :
         PaymentKind.BONUS.name();
     String paymentId = session.getPaymentId();
-    long debitValue = PaymentKind.BONUS.name().equals(paymentKind) ?
-        prizeSum * 100L :
-        prizeSum;
+    long debitValue = prizeSum;
     String gameType = session.getGameType();
     var bet = BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF);
     int mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
