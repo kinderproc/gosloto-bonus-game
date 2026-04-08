@@ -72,9 +72,9 @@ public class PuzzleItemService {
         .flatMap(rarity -> {
           var rarityKey = String.format(PUZZLE_ITEMS_BY_RARITY_KEY_PATTERN, rarity.getId());
           return Mono.justOrEmpty(puzzleItemsCache.get(rarityKey))
-              .switchIfEmpty(loadAndCacheByRarity(rarity.getId()).collectList()
-                  .switchIfEmpty(Mono.just(Collections.emptyList()))
-              );
+              .flatMapMany(Flux::fromIterable)
+              .switchIfEmpty(loadAndCacheByRarity(rarity.getId()))
+              .collectList();
         });
   }
 

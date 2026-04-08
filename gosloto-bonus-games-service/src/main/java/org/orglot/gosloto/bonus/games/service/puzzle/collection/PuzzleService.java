@@ -57,7 +57,9 @@ public class PuzzleService {
     }
 
     return Mono.justOrEmpty(puzzleCache.get(ALL_PUZZLES_KEY))
-        .switchIfEmpty(getFromDBAndCache().defaultIfEmpty(List.of()));
+        .flatMapMany(Flux::fromIterable)
+        .switchIfEmpty(getFromDBAndCache().flatMapMany(Flux::fromIterable))
+        .collectList();
   }
 
   protected Mono<Integer> findPuzzleById(long puzzleId) {
