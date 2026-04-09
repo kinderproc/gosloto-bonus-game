@@ -51,4 +51,24 @@ public class LastSession {
      * Информация по розыгрышу
      */
     private List<LotteryDrawInfo> drawInfo;
+
+    /**
+     * Номер шага
+     */
+    private Integer step;
+
+    /**
+     * Выпавшее число
+     */
+    private Integer number;
+
+    /**
+     * Баркоды
+     */
+    private List<String> barcodes;
+
+    /**
+     * Номер тиража
+     */
+    private Integer drawNumber;
 }

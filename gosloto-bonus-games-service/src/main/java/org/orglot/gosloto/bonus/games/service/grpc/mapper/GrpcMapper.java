@@ -303,6 +303,41 @@ public class GrpcMapper {
                             .build())
                     .toList());
         }
+        if (Objects.nonNull(bonusGameBuyStatus.getLastSession())) {
+            var lastSession = bonusGameBuyStatus.getLastSession();
+            var lastSessionBuilder = LastSession.newBuilder()
+                .setSessionUUID(lastSession.getSessionUUID().toString());
+
+            if (Objects.nonNull(lastSession.getModeNumber())) {
+                lastSessionBuilder.setModeNumber(NullableInt.newBuilder().setValue(lastSession.getModeNumber()).build());
+            }
+            if (Objects.nonNull(lastSession.getPrice())) {
+                lastSessionBuilder.setPrice(NullableInt.newBuilder().setValue(lastSession.getPrice()).build());
+            }
+            if (Objects.nonNull(lastSession.getDrawNumber())) {
+                lastSessionBuilder.setDrawNumber(NullableInt.newBuilder().setValue(lastSession.getDrawNumber()).build());
+            }
+            if (Objects.nonNull(lastSession.getStep())) {
+                lastSessionBuilder.setStep(NullableInt.newBuilder().setValue(lastSession.getStep()).build());
+            }
+            if (Objects.nonNull(lastSession.getBarcodes())) {
+                lastSessionBuilder.addAllBarcodes(lastSession.getBarcodes());
+            }
+            if (Objects.nonNull(lastSession.getNumber())) {
+                lastSessionBuilder.setNumber(NullableInt.newBuilder().setValue(lastSession.getNumber()).build());
+            }
+            if (Objects.nonNull(lastSession.getDrawInfo())) {
+                lastSessionBuilder.addAllDrawInfo(lastSession.getDrawInfo().stream()
+                    .map(drawInfo -> {
+                        var drawInfoBuilder = DrawInfoGrpc.newBuilder();
+                        if (drawInfo.getPlayed() != null) drawInfoBuilder.addAllPlayed(drawInfo.getPlayed());
+                        if (drawInfo.getParity() != null) drawInfoBuilder.setParity(drawInfo.getParity());
+                        return drawInfoBuilder.build();
+                    })
+                    .toList());
+            }
+            bonusGameBuyStatusGrpc.setLastSession(lastSessionBuilder.build());
+        }
         return bonusGameBuyStatusGrpc.build();
     }
 

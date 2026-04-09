@@ -41,4 +41,9 @@ public class VisualisationUserGameServiceImpl implements VisualisationUserGameSe
   public Mono<Void> updateCellRewards(String sessionId, String cellRewards) {
     return visualisationUserGameRepository.updateCellRewards(sessionId, cellRewards);
   }
+
+  @Override
+  public Mono<Void> updateRewards(String sessionId, String rewards) {
+    return visualisationUserGameRepository.updateRewards(sessionId, rewards);
+  }
 }

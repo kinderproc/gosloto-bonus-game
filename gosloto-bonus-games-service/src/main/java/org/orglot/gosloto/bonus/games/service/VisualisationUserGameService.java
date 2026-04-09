@@ -35,4 +35,9 @@ public interface VisualisationUserGameService {
    */
   Mono<Void> updateCellRewards(String sessionId, String cellRewardsJson);
 
+  /**
+   * Обновление поля с полученными наградами в резултате игры
+   */
+  Mono<Void> updateRewards(String sessionId, String rewards);
+
 }

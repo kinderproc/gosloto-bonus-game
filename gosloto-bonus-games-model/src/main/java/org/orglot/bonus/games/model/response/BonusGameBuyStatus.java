@@ -32,6 +32,10 @@ public class BonusGameBuyStatus {
      * Расходники (ресурсы)
      */
     private List<Consumable> consumables;
+    /**
+     * Активная или существующая сессия
+     */
+    private LastSession lastSession;
 
     public BonusGameBuyStatus(String error) {
         this.status = PurchaseStatus.ERROR;
@@ -51,6 +55,12 @@ public class BonusGameBuyStatus {
         this.status = status;
         this.sessionUUID = sessionUUID;
         this.consumables = consumables;
+    }
+
+    public BonusGameBuyStatus(PurchaseStatus status, UUID sessionUUID, LastSession lastSession) {
+        this.status = status;
+        this.sessionUUID = sessionUUID;
+        this.lastSession = lastSession;
     }
 
     public static BonusGameBuyStatus empty() {

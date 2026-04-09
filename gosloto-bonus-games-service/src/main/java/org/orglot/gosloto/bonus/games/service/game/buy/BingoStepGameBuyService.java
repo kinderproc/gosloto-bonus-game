@@ -8,13 +8,15 @@ import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
+import org.orglot.bonus.games.model.response.LastSession;
+import org.orglot.bonus.games.model.response.LotteryDrawInfo;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.orglot.gosloto.bonus.games.mapper.JsonMapper;
 import org.orglot.gosloto.bonus.games.model.CellReward;
 import org.orglot.gosloto.bonus.games.model.CouponCellRewards;
 import org.orglot.gosloto.bonus.games.model.CouponCombination;
-import org.orglot.gosloto.bonus.games.model.PaymentRuleEntity;
 import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
@@ -27,7 +29,6 @@ import org.orglot.gosloto.bonus.games.service.VisualisationUserGameService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
 import org.orglot.gosloto.bonus.games.service.strategy.BonusGameBuyExecuteStrategy;
 import org.orglot.gosloto.components.log.LogRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -56,17 +57,12 @@ public class BingoStepGameBuyService extends DefaultBuyService {
 
   private static final int SESSION_EXPIRATION_DAYS = 42;
 
-  @Value("${app.visualization.cell-rewards.min-count:3}")
-  private int cellRewardsMinCount;
-
-  @Value("${app.visualization.cell-rewards.max-count:3}")
-  private int cellRewardsMaxCount;
-
   private final VisualisationUserGameService visualisationUserGameService;
   private final VisualisationRedisService visualisationRedisService;
   private final PaymentRulesService paymentRulesService;
   private final RewardService rewardService;
   private final Random random;
+  private final RefreshBeanConfiguration.BingoStepProgressBarBean progressBarConfig;
 
   public BingoStepGameBuyService(UserSessionService userSessionService,
                                  LogRepository logRepository,
@@ -79,7 +75,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                  PaymentRulesService paymentRulesService,
                                  VisualisationUserGameService visualisationUserGameService,
                                  VisualisationRedisService visualisationRedisService,
-                                 AppProperties appProperties) {
+                                 AppProperties appProperties,
+                                 RefreshBeanConfiguration.BingoStepProgressBarBean progressBarConfig) {
     super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
         bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
         grpcGoslotoAccrualClient, paymentRulesService, appProperties);
@@ -88,6 +85,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     this.paymentRulesService = paymentRulesService;
     this.rewardService = rewardService;
     this.random = new Random();
+    this.progressBarConfig = progressBarConfig;
   }
 
   @Override
@@ -138,16 +136,24 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   private Mono<BonusGameBuyStatus> handleState(VisualisationUserGameEntity session, Long userId) {
     var sessionId = session.getSessionId();
     var sessionUUID = UUID.fromString(sessionId);
+    var allBarcodes = extractBarcodes(session);
     return visualisationRedisService.sessionLockExists(sessionId, userId)
         .flatMap(lockExists -> {
           if (lockExists) {
-            log.debug("Session {} found in Redis, refreshing TTL", sessionId);
-            return visualisationRedisService.refreshSessionTTL(sessionId, userId)
-                .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+            return visualisationRedisService.refreshSessionTTL(sessionId, userId, allBarcodes)
+                .then(Mono.zip(
+                    visualisationRedisService.getDrawStep(sessionId, session.getDrawId()),
+                    visualisationRedisService.getDrawNumber(sessionId, session.getDrawId()),
+                    buildDrawInfo(session)
+                ))
+                .map(tuple -> buildBuyStatusWithLastSession(
+                    sessionUUID, session, allBarcodes,
+                    tuple.getT1(), tuple.getT2(), tuple.getT3(), true));
           } else {
             log.debug("Session {} not in Redis, recovering from DB", sessionId);
             return recoverRedisFromDb(session, userId)
-                .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
+                .thenReturn(buildBuyStatusWithLastSession(
+                    sessionUUID, session, null, null, null,null, false));
           }
         });
   }
@@ -186,16 +192,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               })
               .toList();
         })
-        .flatMap(tickets ->
-            paymentRulesService.getRulesByMnemonic(session.getGameType())
-                .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
-                .filter(Objects::nonNull)
-                .next()
-                .defaultIfEmpty(0)
-                .flatMap(progressBarTarget ->
-                    visualisationRedisService.initSession(sessionId, userId, progressBarTarget, tickets)
-                )
-        )
+        .flatMap(tickets -> {
+          var progressBarLevels = progressBarConfig.prizesList(session.getGameType());
+          return visualisationRedisService.initSession(sessionId, userId, progressBarLevels, tickets);
+        })
         .doOnError(e -> log.error("Failed to parse combinations/cellRewards for session {}: {}",
             sessionId, e.getMessage()));
   }
@@ -252,11 +252,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           if (!visualizationActive) {
             return Mono.just(new BonusGameBuyStatus("visualisation.not.active"));
           }
-          int progressBarTarget = rulesList.stream()
-              .map(PaymentRuleEntity::getVisualisationProgressBarSteps)
-              .filter(Objects::nonNull)
-              .findFirst()
-              .orElse(0);
+          var levels = progressBarConfig.prizesList(gameBuy.getGameType());
           return generateCellRewards(gameBuy, gameType)
               .flatMap(cellRewardsList -> {
                 String cellRewardsJson;
@@ -272,6 +268,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     .drawId(drawId)
                     .combinations(combinationsJson)
                     .cellRewards(cellRewardsJson)
+                    .rewards(null)
                     .status("START")
                     .build();
                 var ticketRedisData = buildTicketRedisData(gameBuy, cellRewardsList);
@@ -281,9 +278,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     .then(visualisationRedisService.initSession(
                         sessionId,
                         userId,
-                        progressBarTarget,
+                        levels,
                         ticketRedisData
                     ))
+                    .then(visualisationRedisService.initProgressBars(sessionId, progressBarConfig.prizesList(gameBuy.getGameType())))
                     .then(saveWinNumbers)
                     .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
               });
@@ -366,9 +364,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                                                  List<Long> rewardRuleIds) {
     var combination = coupon.getCombination();
     var barCode = coupon.getBarcode().toString();
-    // Рандомим количество призовых чисел для этого билета
-    int prizeCount = cellRewardsMinCount == cellRewardsMaxCount ? cellRewardsMinCount :
-        random.nextInt(cellRewardsMaxCount - cellRewardsMinCount + 1) + cellRewardsMinCount;
+    int prizeCount = rewardRuleIds.size();
     if (prizeCount == 0 || combination.isEmpty()) {
       Map<String, Object> result = new LinkedHashMap<>();
       result.put("barCode", barCode);
@@ -382,17 +378,17 @@ public class BingoStepGameBuyService extends DefaultBuyService {
         .flatMap(number -> {
           var rewardRuleId = rewardRuleIds.get(random.nextInt(rewardRuleIds.size()));
           return rewardService.getRandomRewardByRandomId(rewardRuleId)
-                .map(reward -> {
-                  if (reward.getType().equals(PrizeType.EMPTY)) {
-                    return Mono.empty();
-                  }
-                  Map<String, Object> cell = new LinkedHashMap<>();
-                  cell.put("number", number);
-                  cell.put("reward_rule_id", rewardRuleId);
-                  cell.put("reward_source", "START");
-                  cell.put("is_collected", false);
-                  return cell;
-                });
+              .flatMap(reward -> {
+                if (reward.getType().equals(PrizeType.EMPTY)) {
+                  return Mono.empty();
+                }
+                Map<String, Object> cell = new LinkedHashMap<>();
+                cell.put("number", number);
+                cell.put("reward_rule_id", rewardRuleId);
+                cell.put("reward_source", "START");
+                cell.put("is_collected", false);
+                return Mono.just(cell);
+              });
         })
         .collectList()
         .map(cells -> {
@@ -401,6 +397,59 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           result.put("cells", cells);
           return result;
         });
+  }
+
+  private BonusGameBuyStatus buildBuyStatusWithLastSession(UUID sessionUUID,
+                                                           VisualisationUserGameEntity session,
+                                                           List<String> barcodes,
+                                                           Integer step,
+                                                           Integer number,
+                                                           List<LotteryDrawInfo> drawInfo,
+                                                           boolean redisExists) {
+    var lastSessionBuilder = LastSession.builder()
+        .sessionUUID(sessionUUID);
+    if (redisExists) {
+      lastSessionBuilder
+          .modeNumber(1)
+          .price(0)
+          .step(step > 0 ? step : null)
+          .number(number > 0 ? number : null)
+          .barcodes(barcodes)
+          .drawInfo(drawInfo);
+    } else {
+      lastSessionBuilder
+          .drawNumber(session.getDrawId() != null ? session.getDrawId().intValue() : null);
+    }
+    return BonusGameBuyStatus.builder()
+        .status(PurchaseStatus.SUCCESS)
+        .sessionUUID(sessionUUID)
+        .lastSession(lastSessionBuilder.build())
+        .build();
+  }
+
+  private List<String> extractBarcodes(VisualisationUserGameEntity vizSession) {
+    List<CouponCombination> combinations;
+    try {
+      combinations = JsonMapper.MAPPER.readValue(
+          vizSession.getCombinations(), new TypeReference<>() {
+          });
+    } catch (Exception e) {
+      log.error("Failed to extract barcodes: {}", e.getMessage());
+      return List.of();
+    }
+    return combinations.stream()
+        .map(CouponCombination::getBarCode)
+        .toList();
+  }
+
+  private Mono<List<LotteryDrawInfo>> buildDrawInfo(VisualisationUserGameEntity session) {
+    return visualisationRedisService.getDrawNumbers(session.getGameType(), session.getDrawId())
+        .map(winNumbers -> {
+          var drawInfo = new LotteryDrawInfo();
+          drawInfo.setPlayed(winNumbers);
+          return List.of(drawInfo);
+        })
+        .defaultIfEmpty(List.of());
   }
 
   protected String validateGameBuy(BonusGameBuy gameBuy) {

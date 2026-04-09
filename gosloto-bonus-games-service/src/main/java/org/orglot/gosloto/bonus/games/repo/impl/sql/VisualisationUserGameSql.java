@@ -6,11 +6,17 @@ import lombok.experimental.UtilityClass;
 public class VisualisationUserGameSql {
 
   public static final String FIND_ACTIVE_SESSION_BY_USER = """
-        SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date
+        SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date, rewards
         FROM "bonus-games".visualization_user_games
         WHERE game_type = :gameType AND user_id = :userId AND status != 'SUCCESS'
         ORDER BY id DESC
         LIMIT 1
+        """;
+
+  public static final String UPDATE_REWARDS = """
+        UPDATE "bonus-games".visualization_user_games
+        SET rewards = CAST(:rewards AS jsonb)
+        WHERE session_id = CAST(:sessionId AS uuid)
         """;
 
   public static final String FIND_STATUS_BY_USER_AND_DRAW = """

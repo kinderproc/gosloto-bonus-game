@@ -62,6 +62,10 @@ message LastSession {
   repeated ConsumableGrpc consumables = 6;
   repeated TicketDataGrpc data = 7;
   repeated DrawInfoGrpc drawInfo = 8;
+  NullableInt step = 9;
+  NullableInt number = 10;
+  repeated string barcodes = 11;
+  NullableInt drawNumber = 12;
 }
 
 // Расходный элемент (ресурс)
@@ -146,6 +150,7 @@ message BonusGameBuyStatusGrpc {
   NullableString error = 2;
   NullableString sessionUUID = 3;
   repeated ConsumableGrpc consumables = 4;
+  LastSession lastSession = 5;
 }
 
 enum StatusGrpc {

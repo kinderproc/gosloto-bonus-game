@@ -20,7 +20,7 @@
     <module>gosloto-bonus-games-grpc</module>
   </modules>
   <properties>
-      <revision>1.2.19.1</revision>
+      <revision>STLT-38362-SNAPSHOT</revision>
     <r2dbc-pool.version>1.0.2.RELEASE</r2dbc-pool.version>
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <java.version>17</java.version>

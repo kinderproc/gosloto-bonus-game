@@ -62,6 +62,8 @@ public class BonusGamePlayStatus {
      */
     private List<PlayRewardData> rewards;
 
+    private List<ProgressBarData> progressBars;
+
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {
         this.status = status;
         this.error = error;

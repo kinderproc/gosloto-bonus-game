@@ -44,6 +44,4 @@ public class PaymentRuleEntity {
   private Boolean visualizations;
 
   private List<Long> visualisationRewardRuleIds;
-
-  private Integer visualisationProgressBarSteps;
 }
