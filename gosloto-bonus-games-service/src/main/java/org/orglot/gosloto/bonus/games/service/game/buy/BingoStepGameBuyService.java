@@ -153,7 +153,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
             log.debug("Session {} not in Redis, recovering from DB", sessionId);
             return recoverRedisFromDb(session, userId)
                 .thenReturn(buildBuyStatusWithLastSession(
-                    sessionUUID, session, null, null, null,null, false));
+                    sessionUUID, session, null, null, null, null, false));
           }
         });
   }
