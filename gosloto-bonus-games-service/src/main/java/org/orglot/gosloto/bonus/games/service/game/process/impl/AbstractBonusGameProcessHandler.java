@@ -93,6 +93,11 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   }
 
   protected Mono<RewardResponseDto> executeDebit(UserSession session, int prizeSum, Boolean isWin, String mobile) {
+    return executeDebit(session, prizeSum, isWin, mobile, null);
+  }
+
+  protected Mono<RewardResponseDto> executeDebit(UserSession session, int prizeSum, Boolean isWin, String mobile,
+                                                 List<Integer> rewardRuleIds) {
     if (isIntervalGame(session.getGameType())) {
       return Mono.just(new RewardResponseDto());
     }
@@ -101,9 +106,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         session.getPaymentKind() :
         PaymentKind.BONUS.name();
     String paymentId = session.getPaymentId();
-    long debitValue = PaymentKind.BONUS.name().equals(paymentKind) ?
-        prizeSum * 100L :
-        prizeSum;
+    long debitValue = prizeSum;
     String gameType = session.getGameType();
     var bet = BetDataService.fromJsonBetData(session.getBet(), BetDataService.BET_DATA_TYPE_REF);
     int mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
@@ -125,8 +128,8 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
         })
         .next()
         .flatMap(rule -> {
-          List<Integer> ruleIds = null;
-          if (isWin != null) {
+          List<Integer> ruleIds = rewardRuleIds;
+          if (ruleIds == null && isWin != null) {
             List<Long> ids = isWin ? rule.getWinRewardRuleIds() : rule.getLoseRewardRuleIds();
             if (!CollectionUtils.isEmpty(ids)) {
               ruleIds = ids.stream().map(Long::intValue).collect(Collectors.toList());
@@ -164,8 +167,12 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
               .debit(debitDto)
               .rewardRuleIds(ruleIds)
               .build();
+          log.debug("Execute debit for session {} game {} prizeSum={} paymentKind={} paymentId={} rewardRuleIds={}",
+              session.getUuid(), gameType, prizeSum, paymentKind, paymentId, ruleIds);
           return accrualClient.transactionalOperations().debit(request)
               .flatMap(resp -> {
+                log.debug("Debit response for session {} error={} rewards={}",
+                    session.getUuid(), resp.getError(), resp.getRewards());
                 if (resp.getError() != null) {
                   log.error("Debit operation returned error: {}", resp.getError());
                   return Mono.error(new RuntimeException("Debit failed: " + resp.getError().getMessage()));
