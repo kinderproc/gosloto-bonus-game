@@ -35,6 +35,7 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
+import org.orglot.bonus.games.model.response.ProgressBarData;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.PuzzleRarityAndCollectedCount;
 import org.orglot.bonus.games.model.response.Reward;
@@ -337,6 +338,15 @@ public class GrpcMapper {
                 .name(r.getName().hasValue() ? r.getName().getValue() : null)
                 .build())
             .toList())
+        .progressBars(bonusGamePlayStatusGrpc.getProgressBarsList().isEmpty() ? null :
+            bonusGamePlayStatusGrpc.getProgressBarsList().stream()
+                .map(pb -> ProgressBarData.builder()
+                    .level(pb.getLevel().hasValue() ? pb.getLevel().getValue() : null)
+                    .targetCount(pb.getTargetCount().hasValue() ? pb.getTargetCount().getValue() : null)
+                    .filledSteps(pb.getFilledSteps().hasValue() ? pb.getFilledSteps().getValue() : null)
+                    .closeCount(pb.getCloseCount().hasValue() ? pb.getCloseCount().getValue() : null)
+                    .build())
+                .toList())
         .build();
   }
 

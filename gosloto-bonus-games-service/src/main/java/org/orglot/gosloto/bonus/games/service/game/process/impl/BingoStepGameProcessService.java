@@ -42,6 +42,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -192,7 +193,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       details.put("payment_kind", "BONUS_WALLET");
       details.put("payment_id", "BONUS_WALLET");
       var request = TransactionalDebitRequestDto.builder()
-          .transactionId(sessionId)
+          .transactionId(UUID.randomUUID().toString())
           .transactionPath("bonus-games")
           .transactionDetails(details)
           .userId(userId)
@@ -415,15 +416,10 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           if (reward.getType().equals(PrizeType.EMPTY)) {
             return Mono.empty();
           }
-          return executeDebit(null, vizSession.getGameType(), sessionId, userId, List.of(reward.getId().intValue()))
-              .flatMap(accrual -> {
-                    var playReward = toPlayReward(reward);
-                    return appendToRewards(vizSession, playReward)
-                        .then(addCellReward(vizSession, chosenNumber.barCode(),
-                            chosenNumber.number(), rewardRuleId, "PROGRESS_BAR"))
-                        .then(visualisationRedisService.setPrizeNumberBit(
-                            sessionId, userId, chosenNumber.barCode(), chosenNumber.index()));
-                  });
+          return addCellReward(vizSession, chosenNumber.barCode(),
+              chosenNumber.number(), rewardRuleId, "PROGRESS_BAR")
+              .then(visualisationRedisService.setPrizeNumberBit(
+                  sessionId, userId, chosenNumber.barCode(), chosenNumber.index()));
         })
         .then();
   }

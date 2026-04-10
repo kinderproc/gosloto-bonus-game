@@ -40,7 +40,7 @@ public class VisualisationUserGameSql {
         """;
 
   public static final String FIND_BY_SESSION_AND_ACTIVE_STATUS = """
-    select id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date
+    select id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date, rewards
     from "bonus-games".visualization_user_games
     where session_id = :sessionId::uuid and user_id = :userId and status IN ('START', 'IN_PROGRESS')
     """;

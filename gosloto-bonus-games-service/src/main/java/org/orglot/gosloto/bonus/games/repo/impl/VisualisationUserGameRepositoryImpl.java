@@ -89,6 +89,7 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
             .cellRewards(row.get("cell_rewards", String.class))
             .status(row.get("status", String.class))
             .createdDate(row.get("created_date", Date.class))
+            .rewards(row.get("rewards", String.class))
             .build())
         .one()
         .doOnError(e -> log.error("error when findBySessionIdAndActiveStatus: {}", e.getMessage()));

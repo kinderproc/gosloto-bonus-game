@@ -65,7 +65,7 @@ message LastSession {
   NullableInt step = 9;
   NullableInt number = 10;
   repeated string barcodes = 11;
-  NullableInt drawNumber = 12;
+  NullableLong drawNumber = 12;
 }
 
 // Расходный элемент (ресурс)
@@ -187,6 +187,14 @@ message BonusGamePlayStatusGrpc {
   repeated PlayTicketDataGrpc tickets = 10;
   repeated RewardGrpc rewards = 11;
   NullableInt prizeNumber = 12;
+  repeated ProgressBarDataGrpc progressBars = 13;
+}
+
+message ProgressBarDataGrpc {
+  NullableInt level = 1;
+  NullableInt targetCount = 2;
+  NullableInt filledSteps = 3;
+  NullableInt closeCount = 4;
 }
 
 message BonusGameCompleteRequest {

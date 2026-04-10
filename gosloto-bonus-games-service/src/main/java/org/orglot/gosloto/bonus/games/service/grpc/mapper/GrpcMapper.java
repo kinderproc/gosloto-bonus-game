@@ -51,6 +51,7 @@ import org.orglot.gosloto.bonus.games.grpc.PaymentRuleGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PaymentRulesResponse;
 import org.orglot.gosloto.bonus.games.grpc.PlayTicketDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.PriceAndScaleOfModeGrpc;
+import org.orglot.gosloto.bonus.games.grpc.ProgressBarDataGrpc;
 import org.orglot.gosloto.bonus.games.grpc.StatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataCombinationsGrpc;
 import org.orglot.gosloto.bonus.games.grpc.TicketDataGrpc;
@@ -315,7 +316,7 @@ public class GrpcMapper {
                 lastSessionBuilder.setPrice(NullableInt.newBuilder().setValue(lastSession.getPrice()).build());
             }
             if (Objects.nonNull(lastSession.getDrawNumber())) {
-                lastSessionBuilder.setDrawNumber(NullableInt.newBuilder().setValue(lastSession.getDrawNumber()).build());
+                lastSessionBuilder.setDrawNumber(NullableLong.newBuilder().setValue(lastSession.getDrawNumber()).build());
             }
             if (Objects.nonNull(lastSession.getStep())) {
                 lastSessionBuilder.setStep(NullableInt.newBuilder().setValue(lastSession.getStep()).build());
@@ -434,6 +435,22 @@ public class GrpcMapper {
                         .build())
                     .toList()
             );
+        }
+
+        if (Objects.nonNull(bonusGamePlayStatus.getProgressBars())) {
+            bonusGameBuyStatusGrpc.addAllProgressBars(
+                bonusGamePlayStatus.getProgressBars().stream()
+                    .map(progressBarData -> ProgressBarDataGrpc.newBuilder()
+                        .setLevel(progressBarData.getLevel() != null ?
+                            NullableInt.newBuilder().setValue(progressBarData.getLevel()).build() : NullableInt.newBuilder().build())
+                        .setTargetCount(progressBarData.getTargetCount() != null ?
+                            NullableInt.newBuilder().setValue(progressBarData.getTargetCount()).build() : NullableInt.newBuilder().build())
+                        .setFilledSteps(progressBarData.getFilledSteps() != null ?
+                            NullableInt.newBuilder().setValue(progressBarData.getFilledSteps()).build() : NullableInt.newBuilder().build())
+                        .setCloseCount(progressBarData.getCloseCount() != null ?
+                            NullableInt.newBuilder().setValue(progressBarData.getCloseCount()).build() : NullableInt.newBuilder().build())
+                        .build())
+                    .toList());
         }
 
         return bonusGameBuyStatusGrpc.build();

@@ -1,8 +1,6 @@
 package org.orglot.gosloto.bonus.games.config;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import org.orglot.gosloto.bonus.games.model.prize.BonusGameRandoms;
 import org.orglot.gosloto.starter.config.RefreshBean;
@@ -42,7 +40,7 @@ public class RefreshBeanConfiguration {
   public static class BingoStepProgressBarBean implements RefreshObject {
 
     @RefreshBeanProperty(name = "bingo_step_progress_bar")
-    private Map<String, RuslottoPrize[]> prizes;
+    private Map<String, List<Map<String, Object>>> prizes;
 
     public List<RuslottoPrize> prizesList(String key) {
       if (prizes == null || key == null) {
@@ -52,7 +50,13 @@ public class RefreshBeanConfiguration {
       if (values == null) {
         return List.of();
       }
-      return List.of(values);
+      return values.stream()
+          .map(map -> new RuslottoPrize(
+              (Integer) map.get("reward_rule_id"),
+              (Integer) map.get("level"),
+              (Integer) map.get("target_count")
+          ))
+          .toList();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -60,16 +64,6 @@ public class RefreshBeanConfiguration {
         Integer rewardRuleId,
         Integer level,
         Integer targetCount) {
-
-      @JsonCreator
-      public RuslottoPrize(
-          @JsonProperty("reward_rule_id") Integer rewardRuleId,
-          @JsonProperty("level") Integer level,
-          @JsonProperty("target_count") Integer targetCount) {
-        this.rewardRuleId = rewardRuleId;
-        this.level = level;
-        this.targetCount = targetCount;
-      }
     }
   }
 }

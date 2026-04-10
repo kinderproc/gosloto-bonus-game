@@ -70,5 +70,5 @@ public class LastSession {
     /**
      * Номер тиража
      */
-    private Integer drawNumber;
+    private Long drawNumber;
 }
