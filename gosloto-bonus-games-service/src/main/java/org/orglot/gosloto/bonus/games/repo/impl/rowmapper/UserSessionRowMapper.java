@@ -19,8 +19,6 @@ public class UserSessionRowMapper {
         .uuid(row.get("uuid", UUID.class))
         .userId(row.get("user_id", Long.class))
         .gameType(row.get("game_type", String.class))
-        .paymentKind(row.get("payment_kind", String.class))
-        .paymentId(row.get("payment_id", String.class))
         .sessionState(getSessionState(row.get("session_state", String.class)))
         .createDate(row.get("create_date", Instant.class))
         .updateDate(row.get("update_date", Instant.class))

@@ -1,6 +1,5 @@
 package org.orglot.gosloto.bonus.games.config;
 
-import org.gosloto.bonus.accrual.configuration.GrpcGoslotoAccrualClientConfiguration;
 import org.gosloto.promo.config.PromoWalletGrpcConfiguration;
 import org.orglot.gosloto.bonus.client.config.BonusServiceClientConfiguration;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
@@ -16,8 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Import({GoslotoMetricConfig.class, KafkaConfig.class, BonusServiceClientConfiguration.class, DictionaryConfiguration.class,
-    PromoWalletGrpcConfiguration.class, UserServiceGrpcClientConfiguration.class, AppProperties.class,
-    GrpcGoslotoAccrualClientConfiguration.class})
+    PromoWalletGrpcConfiguration.class, UserServiceGrpcClientConfiguration.class, AppProperties.class})
 @Configuration
 @ConfigurationPropertiesScan
 @EnableConfigurationProperties

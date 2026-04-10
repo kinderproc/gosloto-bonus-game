@@ -1,9 +1,5 @@
 package org.orglot.gosloto.bonus.games.service.game.buy;
 
-import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
-import org.gosloto.bonus.accrual.model.request.TransactionalCreditRequestDto;
-import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
-import org.gosloto.bonus.accrual.operations.TransactionalOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,16 +11,16 @@ import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
+import org.orglot.gosloto.bonus.client.operation.consumepoints.model.response.ConsumePointsResponse;
 import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetJsonParser;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ConsumablesService;
-import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
@@ -49,6 +45,8 @@ class SessionGameBuyServiceTest {
     @Mock
     private LogRepository logRepository;
     @Mock
+    private PurchaseService purchaseService;
+    @Mock
     private RewardService rewardService;
     @Mock
     private PrizeService prizeService;
@@ -61,15 +59,8 @@ class SessionGameBuyServiceTest {
     @Mock
     private UserPuzzleCollectionService userPuzzleCollectionService;
     @Mock
-    private GrpcGoslotoAccrualClient grpcGoslotoAccrualClient;
-    @Mock
-    private TransactionalOperations transactionalOperations;
-    @Mock
-    private PaymentRulesService paymentRulesService;
-    @Mock
     private BonusGameBuyExecuteStrategy strategy;
     private SessionGameBuyService sut;
-    private AppProperties appProperties;
 
     @BeforeEach
     void setUp() {
@@ -78,16 +69,14 @@ class SessionGameBuyServiceTest {
         sut = new SessionGameBuyService(
                 userSessionService,
                 logRepository,
+                purchaseService,
                 rewardService,
                 prizeService,
                 bonusGameSettingsService,
                 strategies,
                 betJsonParser,
                 consumablesService,
-                userPuzzleCollectionService,
-                grpcGoslotoAccrualClient,
-                paymentRulesService,
-                appProperties
+                userPuzzleCollectionService
         );
     }
 
@@ -122,12 +111,14 @@ class SessionGameBuyServiceTest {
             .uuid(sessionUUID)
             .userId(userId)
             .sessionState(SessionState.START)
-            .paymentKind("BONUS")
-            .paymentId(null)
             .build();
         Mode mode = Mode.builder().number(1).build();
 
         List<Mode> gameModes = List.of(mode);
+        ConsumePointsResponse consumeResponse = new ConsumePointsResponse();
+        consumeResponse.setSapTransactionId(UUID.randomUUID().toString());
+        consumeResponse.setExternalTransactionId(UUID.randomUUID().toString());
+        consumeResponse.setConsumedPoints(1L);
 
         List<Consumable> consumables = List.of(
                 Consumable.builder()
@@ -151,9 +142,8 @@ class SessionGameBuyServiceTest {
         when(bonusGameSettingsService.getModes(eq(BonusGameType.TREE_OF_WISHES))).thenReturn(gameModes);
         when(consumablesService.findById(eq(consumableUUID))).thenReturn(Mono.just(consumableEntity));
         when(userSessionService.findByUUID(eq(sessionUUID))).thenReturn(Mono.just(userSession));
-        when(grpcGoslotoAccrualClient.transactionalOperations()).thenReturn(transactionalOperations);
-        when(transactionalOperations.credit(any(TransactionalCreditRequestDto.class)))
-            .thenReturn(Mono.just(new RewardResponseDto()));
+        when(purchaseService.consumePoints(any(), any(), any(), any()))
+            .thenReturn(Mono.just(consumeResponse));
         when(betJsonParser.parseConsumablesOrEmptyReactive(any())).thenReturn(Mono.just(consumables));
         when(userSessionService.updateBet(any(), any())).thenReturn(Mono.just(true));
         when(consumablesService.fillAllConsumables(any(BonusGameBuyStatus.class), any(), any()))
