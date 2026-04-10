@@ -61,7 +61,9 @@ public class BonusGamePlayStatus {
      * Награда
      */
     private List<PlayRewardData> rewards;
-
+    /**
+     * Прогресс бары
+     */
     private List<ProgressBarData> progressBars;
 
     public BonusGamePlayStatus(PlayStatusResponse status, String error) {

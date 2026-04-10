@@ -26,7 +26,7 @@ public class ProgressBarData {
    */
   private Integer filledSteps;
   /**
-   * Количество закрытий этого прогресс бара
+   * Количество закрытий прогресс бара
    */
   private Integer closeCount;
 }

@@ -72,7 +72,7 @@ public class VisualisationRedisService {
         .filter(keys -> !keys.isEmpty())
         .flatMap(keys -> visualisationRedisTemplate.delete(Flux.fromIterable(keys)))
         .then();
-    Mono<Void> delDrawSteps = visualisationRedisTemplate
+    var delDrawSteps = visualisationRedisTemplate
         .keys("vg:sess:" + sessionId + ":draw:*")
         .collectList()
         .filter(keys -> !keys.isEmpty())

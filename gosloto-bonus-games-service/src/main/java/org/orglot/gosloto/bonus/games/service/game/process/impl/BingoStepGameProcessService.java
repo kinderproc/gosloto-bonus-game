@@ -358,13 +358,13 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                                    int totalMarkedWithoutPrize) {
     return Flux.fromIterable(progressBarLevels)
         .concatMap(level -> {
-          int targetCount = level.targetCount();
-          int closedTotal = level.closedTotal();
-          int closeCount = level.closeCount();
-          int progress = totalMarkedWithoutPrize - closedTotal;
-          boolean barClosed = targetCount > 0 && progress >= targetCount;
-          int filledSteps = barClosed ? targetCount : progress;
-          int newCloseCount = barClosed ? closeCount + 1 : closeCount;
+          var targetCount = level.targetCount();
+          var closedTotal = level.closedTotal();
+          var closeCount = level.closeCount();
+          var progress = totalMarkedWithoutPrize - closedTotal;
+          var barClosed = targetCount > 0 && progress >= targetCount;
+          var filledSteps = barClosed ? targetCount : progress;
+          var newCloseCount = barClosed ? closeCount + 1 : closeCount;
           if (barClosed) {
             return visualisationRedisService.setClosedTotalAndIncrementCloseCount(
                     sessionId, level.level(), totalMarkedWithoutPrize)
