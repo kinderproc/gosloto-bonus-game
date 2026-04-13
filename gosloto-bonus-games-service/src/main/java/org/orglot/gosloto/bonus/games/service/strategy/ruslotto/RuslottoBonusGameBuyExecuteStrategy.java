@@ -109,8 +109,6 @@ public class RuslottoBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteS
               .createUserSession(
                   data.getNewUUID(),
                   gameBuy.getGameType(),
-                  data.getPaymentKind(),
-                  data.getPaymentId(),
                   gameBuy.getUserId(),
                   betData,
                   data.getSapTransactionId(),

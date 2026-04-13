@@ -81,8 +81,8 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
           return Flux.fromIterable(coupons)
               .map(BetCoupon::getPrize)
               .collectList()
-              .flatMap(prizeList -> userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), data.getPaymentKind(),
-                  data.getPaymentId(), gameBuy.getUserId(), bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
+              .flatMap(prizeList -> userSessionService.createUserSession(data.getNewUUID(), gameBuy.getGameType(), gameBuy.getUserId(),
+                  bet, data.getSapTransactionId(), prizeList, data.getPlatform(), data.getOs())
               ).doOnNext(uuid ->
                   logRepository.log(
                       new NewBonusGameSessionMessage(

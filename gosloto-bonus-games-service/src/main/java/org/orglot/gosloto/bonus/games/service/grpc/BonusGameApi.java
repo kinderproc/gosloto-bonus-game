@@ -22,10 +22,7 @@ import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
-import org.orglot.gosloto.bonus.games.grpc.PaymentRulesResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
-import org.orglot.gosloto.bonus.games.grpc.SavePaymentRulesRequest;
-import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
@@ -42,7 +39,6 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     private final ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     private final UserPuzzleCollectionService puzzleCollectionService;
-    private final PaymentRulesService paymentRulesService;
 
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
@@ -149,23 +145,6 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
                 .switchIfEmpty(Mono.just(BonusGameTransferStatusGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "transferStatus")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
-    }
-
-    @Override
-    public Mono<PaymentRulesResponse> getPaymentRules(StringValue request) {
-        return paymentRulesService.getRulesByMnemonic(request.getValue())
-            .collectList()
-            .map(GrpcMapper::toPaymentRulesResponse);
-    }
-
-    @Override
-    public Mono<Empty> savePaymentRules(SavePaymentRulesRequest request) {
-        var entities = request.getRulesList().stream()
-            .map(GrpcMapper::toPaymentRuleEntity)
-            .toList();
-
-        return paymentRulesService.updateRules(request.getMnemonic(), entities)
-            .thenReturn(Empty.getDefaultInstance());
     }
 
     @Override

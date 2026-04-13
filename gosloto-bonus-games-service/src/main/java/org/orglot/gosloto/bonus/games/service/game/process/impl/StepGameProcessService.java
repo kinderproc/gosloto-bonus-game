@@ -2,19 +2,18 @@ package org.orglot.gosloto.bonus.games.service.game.process.impl;
 
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
-import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameSpecType;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
 import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.Reward;
+import org.orglot.gosloto.bonus.client.operation.bonusrefill.model.BonusRefillReason;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
-import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
-import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
+import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
@@ -37,6 +36,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
     private static final Integer SECOND_STEP = 2;
 
     private final PrizeService prizeService;
+    private final PurchaseService purchaseService;
     private final RewardService rewardService;
     private final LogRepository logRepository;
     private final BonusGameSettingsService bonusGameSettingsService;
@@ -44,14 +44,13 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
     public StepGameProcessService(UserSessionService userSessionService,
                                   DefaultBuyService defaultBuyService,
                                   PrizeService prizeService,
+                                  PurchaseService purchaseService,
                                   RewardService rewardService,
                                   LogRepository logRepository,
-                                  BonusGameSettingsService bonusGameSettingsService,
-                                  GrpcGoslotoAccrualClient accrualClient,
-                                  PaymentRulesService paymentRulesService,
-                                  AppProperties appProperties) {
-        super(userSessionService, defaultBuyService, accrualClient, paymentRulesService, appProperties);
+                                  BonusGameSettingsService bonusGameSettingsService) {
+        super(userSessionService, defaultBuyService);
         this.prizeService = prizeService;
+        this.purchaseService = purchaseService;
         this.rewardService = rewardService;
         this.logRepository = logRepository;
         this.bonusGameSettingsService = bonusGameSettingsService;
@@ -105,23 +104,14 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
             .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED).contains(session.getSessionState()))
             .flatMap(session -> {
                 var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
-                    (Objects.isNull(userSession.getPrize()) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum()) :
+                    Objects.isNull(userSession.getPrize()) ? NO_WIN : userSession.getPrize().stream().mapToInt(Integer::intValue).sum() :
                     userSession.getLastPrize();
-                var reward = rewardService.getAndApplyRewards(userSession, mobile);
-                return executeDebit(session, prizeSum, isWin != null ? isWin : prizeSum > 0, mobile)
-                    .flatMap(debitResp -> userSessionService.endUserSession(session.getUuid(), List.of(prizeSum))
-                        .doOnNext(endUserSession -> logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
-                            NewBonusGameSessionMessage.SessionState.COMPLETED)))
-                        .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                            .rewards(rewards)
-                            .totalPrize(prizeSum)
-                            .status(PlayStatusResponse.SUCCESS)
-                            .build()))
-                    )
-                    .onErrorResume(error -> {
-                        log.error("Error when completeBonusGame with prize: {}", error.getMessage());
-                        return Mono.just(GameCompleteResult.error(REFILL_ERROR));
-                    });
+                var rewards = rewardService.getAndApplyRewards(userSession, mobile);
+                if (prizeSum > 0) {
+                    return refillBonusAndCompleteSession(prizeSum, userSession, mobile, rewards);
+                } else {
+                    return completeSession(session, rewards);
+                }
             })
             .switchIfEmpty(Mono.just(GameCompleteResult.builder()
                 .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
@@ -129,6 +119,35 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
                 .build())
             )
             .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+    }
+
+    private Mono<GameCompleteResult> refillBonusAndCompleteSession(Integer prizeSum, UserSession session, String mobile,
+                                                                   Mono<List<Reward>> reward) {
+        return Mono.fromCallable(() -> purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                session.getUuid(), null, null, session.getGameType()))
+            .filter(Mono::block)
+            .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), List.of(prizeSum)))
+            .doOnNext(endUserSession -> logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
+                NewBonusGameSessionMessage.SessionState.COMPLETED)))
+            .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                .rewards(rewards)
+                .totalPrize(prizeSum)
+                .status(PlayStatusResponse.SUCCESS)
+                .build()))
+            .switchIfEmpty(Mono.just(GameCompleteResult.error(REFILL_ERROR)))
+            .doOnError(error -> log.error("Error when completeBonusGame with prize: {}", error.getMessage()));
+    }
+
+    private Mono<GameCompleteResult> completeSession(UserSession session, Mono<List<Reward>> reward) {
+        return userSessionService.endUserSession(session.getUuid(), List.of(NO_WIN))
+            .doOnNext(endUserSession ->
+                logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, NO_WIN,
+                    NewBonusGameSessionMessage.SessionState.COMPLETED)))
+            .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
+                .rewards(rewards)
+                .totalPrize(NO_WIN)
+                .status(PlayStatusResponse.SUCCESS)
+                .build()));
     }
 
     private int calculateLastPrize(Integer modeNumber, UserSession session) {

@@ -18,6 +18,4 @@ public class BonusGameBuyExecuteData {
   private double multiplier;
   private Integer price;
   private List<BonusGameBuyCouponDto> coupons;
-  private final String paymentKind;
-  private final String paymentId;
 }

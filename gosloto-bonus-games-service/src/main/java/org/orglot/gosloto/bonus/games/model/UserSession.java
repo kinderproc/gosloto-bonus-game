@@ -75,14 +75,6 @@ public class UserSession {
      * VIP уровень пользователя
      */
     private String vipLevel;
-    /**
-     * Тип оплаты
-     */
-    private String paymentKind;
-    /**
-     * Код валюты если paymentKind=CURRENCY
-     */
-    private String paymentId;
 
     @JsonIgnore
     public List<Integer> getPlayedNumbers() {
