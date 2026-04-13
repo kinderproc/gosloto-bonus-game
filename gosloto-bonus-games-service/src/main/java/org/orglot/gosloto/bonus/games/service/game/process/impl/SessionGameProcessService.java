@@ -102,10 +102,9 @@ public class SessionGameProcessService extends AbstractBonusGameProcessHandler {
     var prizeSum = (userSession.getPrize() == null) ? 0 : userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
     var reward = rewardService.getAndApplyRewards(userSession, mobile);
     if (prizeSum > 0) {
-      return Mono.fromCallable(() ->
-              purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                  userSession.getUuid(), null, null, userSession.getGameType()))
-          .filter(Mono::block)
+      return purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+              userSession.getUuid(), null, null, userSession.getGameType())
+          .filter(Boolean::booleanValue)
           .flatMap(refillSuccess -> userSessionService.endUserSession(userSession.getUuid()))
           .doOnNext(endUserSession ->
               logRepository.log(new NewBonusGameSessionMessage(

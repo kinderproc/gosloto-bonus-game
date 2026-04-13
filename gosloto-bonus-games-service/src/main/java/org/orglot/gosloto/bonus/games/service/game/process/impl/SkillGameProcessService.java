@@ -66,10 +66,9 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
           var reward = rewardService.getAndApplyRewards(userSession, mobile);
           int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
           if (prizeSum > 0) {
-            return Mono.fromCallable(() ->
-                    purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
-                        userSession.getUuid(), null, null, session.getGameType()))
-                .filter(Mono::block)
+            return purchaseService.refillBonus(prizeSum, BonusRefillReason.ZBONUS_SHOP.name(), mobile,
+                        userSession.getUuid(), null, null, session.getGameType())
+                .filter(Boolean::booleanValue)
                 .flatMap(refillSuccess -> userSessionService.endUserSession(session.getUuid(), userSession.getPrize()))
                 .doOnNext(endUserSession ->
                     logRepository.log(new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
