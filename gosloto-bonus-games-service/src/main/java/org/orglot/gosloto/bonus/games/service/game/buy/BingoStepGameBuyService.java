@@ -151,9 +151,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                     tuple.getT1(), tuple.getT2(), tuple.getT3(), true));
           } else {
             log.debug("Session {} not in Redis, recovering from DB", sessionId);
-            return recoverRedisFromDb(session, userId)
+            return buildDrawInfo(session).flatMap(drawinfo ->
+                recoverRedisFromDb(session, userId)
                 .thenReturn(buildBuyStatusWithLastSession(
-                    sessionUUID, session, null, null, null, null, false));
+                    sessionUUID, session, null, null, null, drawinfo, false)));
           }
         });
   }
@@ -418,7 +419,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .drawInfo(drawInfo);
     } else {
       lastSessionBuilder
-          .drawNumber(session.getDrawId() != null ? session.getDrawId() : null);
+          .drawNumber(session.getDrawId() != null ? session.getDrawId() : null)
+          .drawInfo(drawInfo);
     }
     return BonusGameBuyStatus.builder()
         .status(PurchaseStatus.SUCCESS)
@@ -445,6 +447,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   private Mono<List<LotteryDrawInfo>> buildDrawInfo(VisualisationUserGameEntity session) {
     return visualisationRedisService.getDrawNumbers(session.getGameType(), session.getDrawId())
         .map(winNumbers -> {
+          log.info("drawnumbers {}", winNumbers);
           var drawInfo = new LotteryDrawInfo();
           drawInfo.setPlayed(winNumbers);
           return List.of(drawInfo);
