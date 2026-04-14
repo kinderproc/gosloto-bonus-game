@@ -99,13 +99,13 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var gameType = gameBuy.getGameType();
           var drawId = gameBuy.getGameData().getDrawId();
           return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
-              .flatMap(existingSession -> handleExistingSession(existingSession, userId))
+              .flatMap(existingSession -> handleExistingSession(existingSession, userId, gameBuy.getGameData().getDrawId()))
               .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
         })
         .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
   }
 
-  private Mono<BonusGameBuyStatus> handleExistingSession(VisualisationUserGameEntity existingSession, Long userId) {
+  private Mono<BonusGameBuyStatus> handleExistingSession(VisualisationUserGameEntity existingSession, Long userId, Long drawId) {
     var sessionId = existingSession.getSessionId();
     if (isSessionExpired(existingSession)) {
       log.info("Session {} expired", sessionId);
@@ -113,7 +113,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .then(Mono.empty());
     }
 
-    return handleState(existingSession, userId);
+    return handleState(existingSession, userId, drawId);
   }
 
   private boolean isSessionExpired(VisualisationUserGameEntity session) {
@@ -133,7 +133,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
         .doOnSuccess(v -> log.info("Session {} marked as expired, Redis cleaned", sessionId));
   }
 
-  private Mono<BonusGameBuyStatus> handleState(VisualisationUserGameEntity session, Long userId) {
+  private Mono<BonusGameBuyStatus> handleState(VisualisationUserGameEntity session, Long userId, Long drawId) {
     var sessionId = session.getSessionId();
     var sessionUUID = UUID.fromString(sessionId);
     var allBarcodes = extractBarcodes(session);
@@ -148,13 +148,13 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                 ))
                 .map(tuple -> buildBuyStatusWithLastSession(
                     sessionUUID, session, allBarcodes,
-                    tuple.getT1(), tuple.getT2(), tuple.getT3(), true));
+                    tuple.getT1(), tuple.getT2(), tuple.getT3(), drawId, true));
           } else {
             log.debug("Session {} not in Redis, recovering from DB", sessionId);
             return buildDrawInfo(session).flatMap(drawinfo ->
                 recoverRedisFromDb(session, userId)
                 .thenReturn(buildBuyStatusWithLastSession(
-                    sessionUUID, session, null, null, null, drawinfo, false)));
+                    sessionUUID, session, null, null, null, drawinfo, drawId, false)));
           }
         });
   }
@@ -406,6 +406,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                                                            Integer step,
                                                            Integer number,
                                                            List<LotteryDrawInfo> drawInfo,
+                                                           Long drawId,
                                                            boolean redisExists) {
     var lastSessionBuilder = LastSession.builder()
         .sessionUUID(sessionUUID);
@@ -416,7 +417,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .step(step > 0 ? step : null)
           .number(number > 0 ? number : null)
           .barcodes(barcodes)
-          .drawInfo(drawInfo);
+          .drawInfo(drawInfo)
+          .drawNumber(session.getDrawId() != drawId ? session.getDrawId() : null);
     } else {
       lastSessionBuilder
           .drawNumber(session.getDrawId() != null ? session.getDrawId() : null)
@@ -447,7 +449,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
   private Mono<List<LotteryDrawInfo>> buildDrawInfo(VisualisationUserGameEntity session) {
     return visualisationRedisService.getDrawNumbers(session.getGameType(), session.getDrawId())
         .map(winNumbers -> {
-          log.info("drawnumbers {}", winNumbers);
           var drawInfo = new LotteryDrawInfo();
           drawInfo.setPlayed(winNumbers);
           return List.of(drawInfo);
