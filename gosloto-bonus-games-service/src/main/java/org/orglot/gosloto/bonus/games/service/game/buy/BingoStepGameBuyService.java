@@ -418,7 +418,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           .number(number > 0 ? number : null)
           .barcodes(barcodes)
           .drawInfo(drawInfo)
-          .drawNumber(session.getDrawId() != drawId ? session.getDrawId() : null);
+          .drawNumber(!Objects.equals(session.getDrawId(), drawId) ? session.getDrawId() : null);
     } else {
       lastSessionBuilder
           .drawNumber(session.getDrawId() != null ? session.getDrawId() : null)
