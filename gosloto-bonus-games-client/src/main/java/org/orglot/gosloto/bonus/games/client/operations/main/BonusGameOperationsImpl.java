@@ -16,14 +16,12 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
-import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
 import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
-import org.orglot.gosloto.bonus.games.grpc.SavePaymentRulesRequest;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import reactor.core.publisher.Flux;
@@ -211,30 +209,6 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
         .map(response -> GrpcMapper.toRewardList(response.getPuzzleRewardList()))
         .defaultIfEmpty(Collections.emptyList())
         .doOnError(error -> log.error("Error when calculatePuzzleCandidates: {}", error.getMessage()));
-  }
-
-  @Override
-  public Mono<List<PaymentRule>> getPaymentRules(String mnemonic) {
-    return bonusGameService.getPaymentRules(StringValue.of(mnemonic))
-        .map(response -> response.getRulesList().stream()
-            .map(GrpcMapper::toPaymentRule)
-            .toList())
-        .defaultIfEmpty(Collections.emptyList())
-        .doOnError(error -> log.error("Error when getPaymentRules for {}: {}", mnemonic, error.getMessage()));
-  }
-
-  @Override
-  public Mono<Void> savePaymentRules(String mnemonic, List<PaymentRule> rules) {
-    var grpcRules = rules.stream()
-        .map(GrpcMapper::toPaymentRuleGrpc)
-        .toList();
-    var request = SavePaymentRulesRequest.newBuilder()
-        .setMnemonic(mnemonic)
-        .addAllRules(grpcRules)
-        .build();
-    return bonusGameService.savePaymentRules(request)
-        .then()
-        .doOnError(error -> log.error("Error when savePaymentRules for {}: {}", mnemonic, error.getMessage()));
   }
 
 }

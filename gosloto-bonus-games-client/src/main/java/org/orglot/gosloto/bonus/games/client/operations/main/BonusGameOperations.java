@@ -10,7 +10,6 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
-import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.Reward;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -42,7 +41,4 @@ public interface BonusGameOperations {
 
     Mono<List<Reward>> calculateAvailablePuzzleReward(long userId, int limit);
 
-    Mono<List<PaymentRule>> getPaymentRules(String mnemonic);
-
-    Mono<Void> savePaymentRules(String mnemonic, List<PaymentRule> rules);
 }

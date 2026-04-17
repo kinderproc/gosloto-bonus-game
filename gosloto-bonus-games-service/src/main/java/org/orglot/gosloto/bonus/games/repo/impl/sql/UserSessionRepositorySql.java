@@ -54,4 +54,5 @@ public final class UserSessionRepositorySql {
               AND session_state IN (:session_states)
             LIMIT 1
             """;
+
 }

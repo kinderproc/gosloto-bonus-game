@@ -172,7 +172,7 @@
     <dependency>
       <groupId>org.orglot</groupId>
       <artifactId>gosloto-bonus-accrual-grpc-client</artifactId>
-      <version>1.0.28.0</version>
+      <version>1.0.28.1</version>
       <exclusions>
         <exclusion>
           <groupId>org.orglot</groupId>
