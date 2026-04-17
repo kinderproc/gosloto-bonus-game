@@ -251,6 +251,7 @@ public class SessionGameBuyService extends DefaultBuyService {
                 betJsonParser.parseIntegerOrEmpty(bet, "mode"),
                 betJsonParser.parseIntegerOrEmpty(bet, "price"),
                 betJsonParser.parseIntegerOrEmpty(bet, "indexPrice"),
+                betJsonParser.parseStringOrEmpty(bet, "game"),
                 consumables);
 
         return userSessionService.updateBet(session.getUuid(), json)

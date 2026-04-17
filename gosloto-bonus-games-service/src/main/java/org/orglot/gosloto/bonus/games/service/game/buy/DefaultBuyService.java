@@ -205,7 +205,7 @@ public class DefaultBuyService {
         .setGameType(buy.getGameType())
         .setMode(buy.getMode())
         .setModePrice(buy.getPrice());
-    BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId())
+    BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId(), buy.getGame())
         .setBonusGameBuy(buyDto)
         .setNewUUID(sessionUuid)
         .setSapTransactionId(sessionUuid.toString())
@@ -220,7 +220,7 @@ public class DefaultBuyService {
             bonusGameType,
             data -> {
               var bet = BetDataService.toJsonBetData(buy.getMode(), price,
-                  bonusGameSettingsService.getPriceIndex(bonusGameType, price));
+                  bonusGameSettingsService.getPriceIndex(bonusGameType, price), buy.getGame());
               return rewardService.getRandomRewardsByRandomIds(randomIds)
                   .collectList()
                   .defaultIfEmpty(List.of())

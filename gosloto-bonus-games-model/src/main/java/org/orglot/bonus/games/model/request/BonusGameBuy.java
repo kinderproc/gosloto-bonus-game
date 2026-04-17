@@ -60,4 +60,9 @@ public class BonusGameBuy {
      * Идентификатор сессии
      */
     private String sessionUUID;
+    /**
+     * Наименование лотереи, в рамках которой запущена игра
+     */
+    private String game;
+
 }
