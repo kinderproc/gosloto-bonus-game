@@ -35,7 +35,6 @@ public class PaymentRulesRepositoryImpl implements PaymentRulesRepository {
             .loseRewardRuleIds(List.of((Long[]) Objects.requireNonNull(row.get("lose_reward_rule_ids"))))
             .visualizations(row.get("visualizations", Boolean.class))
             .visualisationRewardRuleIds(visualizationIds == null ? List.of() : Arrays.asList(visualizationIds))
-            .visualisationProgressBarSteps(row.get("visualization_progress_bar_steps", Integer.class))
             .build();
         })
         .all();

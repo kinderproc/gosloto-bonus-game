@@ -35,6 +35,7 @@ import org.orglot.bonus.games.model.response.PlayStatusResponse;
 import org.orglot.bonus.games.model.response.PlayTicketData;
 import org.orglot.bonus.games.model.response.PriceAndScaleOfMode;
 import org.orglot.bonus.games.model.response.PrizeType;
+import org.orglot.bonus.games.model.response.ProgressBarData;
 import org.orglot.bonus.games.model.response.PurchaseStatus;
 import org.orglot.bonus.games.model.response.PuzzleRarityAndCollectedCount;
 import org.orglot.bonus.games.model.response.Reward;
@@ -246,6 +247,30 @@ public class GrpcMapper {
         .consumables(bonusGameBuyStatusGrpc.getConsumablesList().stream()
             .map(GrpcMapper::toConsumable)
             .toList())
+        .lastSession(bonusGameBuyStatusGrpc.hasLastSession() ? LastSession.builder()
+            .sessionUUID(bonusGameBuyStatusGrpc.getLastSession().getSessionUUID().isEmpty() ?
+                null : UUID.fromString(bonusGameBuyStatusGrpc.getLastSession().getSessionUUID()))
+            .modeNumber(bonusGameBuyStatusGrpc.getLastSession().getModeNumber().hasValue() ?
+                bonusGameBuyStatusGrpc.getLastSession().getModeNumber().getValue() : null)
+            .price(bonusGameBuyStatusGrpc.getLastSession().getPrice().hasValue() ?
+                bonusGameBuyStatusGrpc.getLastSession().getPrice().getValue() : null)
+            .drawNumber(bonusGameBuyStatusGrpc.getLastSession().getDrawNumber().hasValue() ?
+                bonusGameBuyStatusGrpc.getLastSession().getDrawNumber().getValue() : null)
+            .step(bonusGameBuyStatusGrpc.getLastSession().getStep().hasValue() ?
+                bonusGameBuyStatusGrpc.getLastSession().getStep().getValue() : null)
+            .number(bonusGameBuyStatusGrpc.getLastSession().getNumber().hasValue() ?
+                bonusGameBuyStatusGrpc.getLastSession().getNumber().getValue() : null)
+            .barcodes(bonusGameBuyStatusGrpc.getLastSession().getBarcodesList().isEmpty() ?
+                null : bonusGameBuyStatusGrpc.getLastSession().getBarcodesList())
+            .drawInfo(bonusGameBuyStatusGrpc.getLastSession().getDrawInfoList().stream()
+                .map(drawInfoGrpc -> {
+                  var info = new LotteryDrawInfo();
+                  info.setPlayed(drawInfoGrpc.getPlayedList());
+                  info.setParity(drawInfoGrpc.getParity());
+                  return info;
+                })
+                .toList())
+            .build() : null)
         .build();
   }
 
@@ -313,6 +338,15 @@ public class GrpcMapper {
                 .name(r.getName().hasValue() ? r.getName().getValue() : null)
                 .build())
             .toList())
+        .progressBars(bonusGamePlayStatusGrpc.getProgressBarsList().isEmpty() ? null :
+            bonusGamePlayStatusGrpc.getProgressBarsList().stream()
+                .map(pb -> ProgressBarData.builder()
+                    .level(pb.getLevel().hasValue() ? pb.getLevel().getValue() : null)
+                    .targetCount(pb.getTargetCount().hasValue() ? pb.getTargetCount().getValue() : null)
+                    .filledSteps(pb.getFilledSteps().hasValue() ? pb.getFilledSteps().getValue() : null)
+                    .closeCount(pb.getCloseCount().hasValue() ? pb.getCloseCount().getValue() : null)
+                    .build())
+                .toList())
         .build();
   }
 

@@ -35,6 +35,7 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
             .cellRewards(row.get("cell_rewards", String.class))
             .status(row.get("status", String.class))
             .createdDate(row.get("created_date", Date.class))
+            .rewards(row.get("rewards", String.class))
             .build())
         .one()
         .doOnError(e -> log.debug("error when getVisualisationUserGameSession {}", e.getMessage()));
@@ -88,6 +89,7 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
             .cellRewards(row.get("cell_rewards", String.class))
             .status(row.get("status", String.class))
             .createdDate(row.get("created_date", Date.class))
+            .rewards(row.get("rewards", String.class))
             .build())
         .one()
         .doOnError(e -> log.error("error when findBySessionIdAndActiveStatus: {}", e.getMessage()));
@@ -100,5 +102,14 @@ public class VisualisationUserGameRepositoryImpl implements VisualisationUserGam
         .bind("cellRewards", cellRewards)
         .then()
         .doOnError(e -> log.error("error when updateCellRewards: {}", e.getMessage()));
+  }
+
+  @Override
+  public Mono<Void> updateRewards(String sessionId, String rewards) {
+    return databaseClient.sql(VisualisationUserGameSql.UPDATE_REWARDS)
+        .bind("sessionId", sessionId)
+        .bind("rewards", rewards)
+        .then()
+        .doOnError(e -> log.error("error when updateRewards: {}", e.getMessage()));
   }
 }

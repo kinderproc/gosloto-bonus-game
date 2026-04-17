@@ -60,4 +60,13 @@ public interface VisualisationUserGameRepository {
    * @return пустой результат при успешном выполнении
    */
   Mono<Void> updateCellRewards(String sessionId, String cellRewards);
+
+  /**
+   * Обновление поля с полученными наградами в резултате игры
+   *
+   * @param sessionId Номер сессии
+   * @param rewards Награда
+   * @return пустой результат при успешном выполнении
+   */
+  Mono<Void> updateRewards(String sessionId, String rewards);
 }

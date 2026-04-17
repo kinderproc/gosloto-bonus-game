@@ -57,4 +57,9 @@ public class VisualisationUserGameEntity {
    * Дата создания
    */
   private Date createdDate;
+
+  /**
+   * Начисленные награды
+   */
+  private String rewards;
 }

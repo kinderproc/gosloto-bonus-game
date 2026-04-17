@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.orglot.gosloto.bonus.games.config.RefreshBeanConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
@@ -21,9 +22,8 @@ import java.util.Map;
 @Slf4j
 public class VisualisationRedisService {
 
-  private static final int SESSION_LOCK_TTL = 600;
-  private static final int PROGRESS_BAR_TTL = 5000;
-  private static final int TICKET_TTL = 600;
+  private static final int SESSION_LOCK_TTL = 86400;
+  private static final int TICKET_TTL = 86400;
   private static final int LAUNCH_LOCK_TTL = 600;
   private static final int DRAW_WIN_NUMBERS_TTL = 86400;
 
@@ -47,37 +47,38 @@ public class VisualisationRedisService {
         .then();
   }
 
-  public Mono<Void> refreshSessionTTL(String sessionId, Long userId) {
-    var refreshLock = visualisationRedisTemplate.expire(
-        sessionLockKey(sessionId, userId), Duration.ofSeconds(SESSION_LOCK_TTL));
-    var refreshProgress = visualisationRedisTemplate.expire(
-        progressBarKey(sessionId), Duration.ofSeconds(PROGRESS_BAR_TTL));
-    var refreshTickets = visualisationRedisTemplate.keys(ticketPattern(sessionId, userId))
-        .flatMap(key -> visualisationRedisTemplate.expire(key, Duration.ofSeconds(TICKET_TTL)))
-        .then();
-    return Mono.when(refreshLock, refreshProgress, refreshTickets);
-  }
-
   public Mono<Void> refreshSessionTTL(String sessionId, Long userId, List<String> barcodes) {
-    Mono<Boolean> refreshProgress = visualisationRedisTemplate.expire(
-        progressBarKey(sessionId), Duration.ofSeconds(PROGRESS_BAR_TTL));
+    var refreshProgressBars = visualisationRedisTemplate
+        .keys("vg:sess:" + sessionId + ":progress_bar:*")
+        .flatMap(key -> visualisationRedisTemplate.expire(key, Duration.ofSeconds(SESSION_LOCK_TTL)))
+        .then();
     Mono<Void> refreshTickets = Flux.fromIterable(barcodes)
         .flatMap(bc -> visualisationRedisTemplate.expire(
             ticketKey(sessionId, userId, bc), Duration.ofSeconds(TICKET_TTL)))
         .then();
-    return Mono.when(refreshProgress, refreshTickets);
+    return Mono.when(refreshProgressBars, refreshTickets);
   }
 
   public Mono<Void> cleanupSession(String sessionId, Long userId) {
     var delLock = visualisationRedisTemplate.delete(sessionLockKey(sessionId, userId));
-    var delProgress = visualisationRedisTemplate.delete(progressBarKey(sessionId));
+    var delProgressBars = visualisationRedisTemplate
+        .keys("vg:sess:" + sessionId + ":progress_bar:*")
+        .collectList()
+        .filter(keys -> !keys.isEmpty())
+        .flatMap(keys -> visualisationRedisTemplate.delete(Flux.fromIterable(keys)))
+        .then();
     var delTickets = visualisationRedisTemplate.keys(ticketPattern(sessionId, userId))
         .collectList()
         .filter(keys -> !keys.isEmpty())
         .flatMap(keys -> visualisationRedisTemplate.delete(Flux.fromIterable(keys)))
         .then();
-
-    return Mono.when(delLock, delProgress, delTickets);
+    var delDrawSteps = visualisationRedisTemplate
+        .keys("vg:sess:" + sessionId + ":draw:*")
+        .collectList()
+        .filter(keys -> !keys.isEmpty())
+        .flatMap(keys -> visualisationRedisTemplate.delete(Flux.fromIterable(keys)))
+        .then();
+    return Mono.when(delLock, delProgressBars, delTickets, delDrawSteps);
   }
 
   public Mono<Boolean> launchLock(String gameType, Long userId) {
@@ -94,28 +95,6 @@ public class VisualisationRedisService {
 
   public Mono<Void> releaseLaunchLock(String gameType, Long userId) {
     return visualisationRedisTemplate.delete(launchLockKey(gameType, userId)).then();
-  }
-
-  public Mono<Void> setProgressBarTarget(String sessionId, int targetValue) {
-    return visualisationRedisTemplate.opsForHash()
-        .putAll(progressBarKey(sessionId), Map.of(
-            "target", String.valueOf(targetValue),
-            "closed_total", "0"
-        ))
-        .then(visualisationRedisTemplate.expire(progressBarKey(sessionId), Duration.ofSeconds(PROGRESS_BAR_TTL)))
-        .then();
-  }
-
-  public Mono<Integer> getClosedTotal(String sessionId) {
-    return visualisationRedisTemplate.opsForHash().get(progressBarKey(sessionId), "closed_total")
-        .map(val -> Integer.parseInt(val.toString()))
-        .defaultIfEmpty(0);
-  }
-
-  public Mono<Void> setClosedTotal(String sessionId, int totalMarked) {
-    return visualisationRedisTemplate.opsForHash()
-        .put(progressBarKey(sessionId), "closed_total", String.valueOf(totalMarked))
-        .then();
   }
 
   public Mono<Void> initTicket(String sessionId, Long userId, TicketRedisData ticket) {
@@ -137,14 +116,14 @@ public class VisualisationRedisService {
   }
 
   public Mono<Void> initSession(String sessionId, Long userId,
-                                int progressBarTarget,
+                                List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> levels,
                                 List<TicketRedisData> tickets) {
     Mono<Void> lock = setSessionLock(sessionId, userId);
-    Mono<Void> progress = setProgressBarTarget(sessionId, progressBarTarget);
+    Mono<Void> progressBars = initProgressBars(sessionId, levels);
     Mono<Void> ticketsMono = Flux.fromIterable(tickets)
         .flatMap(t -> initTicket(sessionId, userId, t))
         .then();
-    return Mono.when(lock, progress, ticketsMono);
+    return Mono.when(lock, progressBars, ticketsMono);
   }
 
   public Mono<Void> saveDrawNumbers(String gameType, Long drawId, List<Integer> winNumbers) {
@@ -159,12 +138,6 @@ public class VisualisationRedisService {
               .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(DRAW_WIN_NUMBERS_TTL)))
               .then();
         });
-  }
-
-  public Mono<Integer> getProgressBarTarget(String sessionId) {
-    return visualisationRedisTemplate.opsForHash().get(progressBarKey(sessionId), "target")
-        .map(target -> Integer.parseInt(target.toString()))
-        .defaultIfEmpty(0);
   }
 
   public Mono<Integer> getDrawPosition(String gameType, Long drawId, Integer number) {
@@ -228,6 +201,79 @@ public class VisualisationRedisService {
         });
   }
 
+  public Mono<Void> initProgressBars(String sessionId, List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> config) {
+    return Flux.fromIterable(config)
+        .flatMap(prize -> {
+          var key = "vg:sess:" + sessionId + ":progress_bar:" + prize.level();
+          return visualisationRedisTemplate.opsForHash()
+              .putAll(key, Map.of(
+                  "level", String.valueOf(prize.level()),
+                  "target", String.valueOf(prize.targetCount()),
+                  "closed_total", "0",
+                  "close_count", "0",
+                  "reward_rule_id", String.valueOf(prize.rewardRuleId())
+              ))
+              .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(SESSION_LOCK_TTL)));
+        })
+        .then();
+  }
+
+  public Mono<Void> setClosedTotalAndIncrementCloseCount(String sessionId, int level, int totalMarked) {
+    var key = "vg:sess:" + sessionId + ":progress_bar:" + level;
+    return visualisationRedisTemplate.opsForHash()
+        .put(key, "closed_total", String.valueOf(totalMarked))
+        .then(visualisationRedisTemplate.opsForHash().increment(key, "close_count", 1))
+        .then();
+  }
+
+  public Mono<List<ProgressBarState>> getAllProgressBars(String sessionId) {
+    var pattern = "vg:sess:" + sessionId + ":progress_bar:*";
+    return visualisationRedisTemplate.keys(pattern)
+        .flatMap(key -> visualisationRedisTemplate.opsForHash().entries(key)
+            .collectMap(e -> e.getKey().toString(), e -> e.getValue().toString())
+            .map(entries -> new ProgressBarState(
+                Integer.parseInt(entries.getOrDefault("level", "0")),
+                Integer.parseInt(entries.getOrDefault("target", "0")),
+                Integer.parseInt(entries.getOrDefault("closed_total", "0")),
+                Integer.parseInt(entries.getOrDefault("close_count", "0"))
+            ))
+        )
+        .collectList()
+        .defaultIfEmpty(List.of());
+  }
+
+  public Mono<Integer> getDrawNumber(String sessionId, Long drawId) {
+    var key = drawStepKey(sessionId, drawId);
+    return visualisationRedisTemplate.opsForHash().get(key, "number")
+        .map(val -> Integer.parseInt(val.toString()))
+        .defaultIfEmpty(0);
+  }
+
+  public Mono<Integer> getDrawStep(String sessionId, Long drawId) {
+    return visualisationRedisTemplate.opsForHash().get(drawStepKey(sessionId, drawId), "step")
+        .map(val -> Integer.parseInt(val.toString()))
+        .defaultIfEmpty(0);
+  }
+
+  public Mono<Void> setDrawStep(String sessionId, Long drawId, int step, int number) {
+    var key = drawStepKey(sessionId, drawId);
+    return visualisationRedisTemplate.opsForHash()
+        .putAll(key, Map.of(
+            "step", String.valueOf(step),
+            "number", String.valueOf(number)
+        ))
+        .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(SESSION_LOCK_TTL)))
+        .then();
+  }
+
+  public Mono<List<Integer>> getDrawNumbers(String gameType, Long drawId) {
+    var key = drawNumbersKey(gameType, drawId);
+    return visualisationRedisTemplate.opsForList().range(key, 0, -1)
+        .map(Integer::parseInt)
+        .collectList()
+        .defaultIfEmpty(List.of());
+  }
+
   private TicketRedisData parseTicketData(String barCode, Map<String, String> entries) {
     try {
       int[] selectedNumbers = objectMapper.readValue(
@@ -250,8 +296,8 @@ public class VisualisationRedisService {
     return "vg:lock:" + gameType + ":" + userId;
   }
 
-  private String progressBarKey(String sessionId) {
-    return "vg:sess:" + sessionId + ":progress_bar_target";
+  private String progressBarKey(String sessionId, int level) {
+    return "vg:sess:" + sessionId + ":progress_bar:" + level;
   }
 
   private String ticketKey(String sessionId, Long userId, String barCode) {
@@ -266,6 +312,13 @@ public class VisualisationRedisService {
     return "vg:draw:" + gameType + ":" + drawId + ":numbers";
   }
 
+  private String drawStepKey(String sessionId, Long drawId) {
+    return "vg:sess:" + sessionId + ":" + "draw" + drawId + ":step";
+  }
+
   public record TicketRedisData(String barCode, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
+  }
+
+  public record ProgressBarState(int level, int targetCount, int closedTotal, int closeCount) {
   }
 }
