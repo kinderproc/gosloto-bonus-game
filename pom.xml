@@ -9,7 +9,7 @@
   </parent>
   <groupId>org.orglot</groupId>
   <artifactId>gosloto-bonus-games</artifactId>
-  <version>${revision}</version>
+  <version>1.2.22.2</version>
   <packaging>pom</packaging>
   <modules>
     <module>gosloto-bonus-games-api</module>
