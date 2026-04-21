@@ -8,7 +8,7 @@ public class VisualisationUserGameSql {
   public static final String FIND_ACTIVE_SESSION_BY_USER = """
         SELECT id, session_id, game_type, user_id, draw_id, combinations, cell_rewards, status, created_date, rewards
         FROM "bonus-games".visualization_user_games
-        WHERE game_type = :gameType AND user_id = :userId AND status != 'SUCCESS'
+        WHERE game_type = :gameType AND user_id = :userId
         ORDER BY id DESC
         LIMIT 1
         """;

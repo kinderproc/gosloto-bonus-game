@@ -99,7 +99,15 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var gameType = gameBuy.getGameType();
           var drawId = gameBuy.getGameData().getDrawId();
           return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
-              .flatMap(existingSession -> handleExistingSession(existingSession, userId, gameBuy.getGameData().getDrawId()))
+              .flatMap(existingSession -> {
+                if (!"SUCCESS".equals(existingSession.getStatus())) {
+                  return handleExistingSession(existingSession, userId, drawId);
+                }
+                if (Objects.equals(existingSession.getDrawId(), drawId)) {
+                  return Mono.just(new BonusGameBuyStatus("session.ended"));
+                }
+                return Mono.empty();
+              })
               .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
         })
         .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
@@ -218,6 +226,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                   return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
                 }
                 return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                    .filter(session -> !"SUCCESS".equals(session.getStatus()))
                     .map(session -> new BonusGameBuyStatus(
                         PurchaseStatus.SUCCESS,
                         UUID.fromString(session.getSessionId())));
