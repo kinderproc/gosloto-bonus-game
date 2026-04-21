@@ -42,7 +42,6 @@ public class PuzzleCacheConfig {
     redisProperties.setHost(config.getHost());
     redisProperties.setPort(config.getPort());
     redisProperties.setCommandTimeout(config.getCommandTimeout());
-    redisProperties.setValidateConnection(config.getValidateConnection());
     redisProperties.setDatabase(config.getDb());
     return redisProperties;
   }
