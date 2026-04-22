@@ -48,6 +48,9 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   public static final TypeReference<List<BetCoupon>> BET_COUPONS_TYPE_REF = new TypeReference<>() {
   };
 
+  private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
+      "RUSLOTTODRAWING_SOFT", "RUSLOTTODRAWING");
+
   private final BonusGameSettingsService bonusGameSettingsService;
   private final RewardService rewardService;
   private final GoslotoValidator goslotoValidator;
@@ -139,8 +142,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
     double multiplier = gameData.getMultiplier();
     List<BonusGameBuyCoupon> coupons = gameData.getCoupons();
     Integer baseCouponPrice = gameBuy.getPrice();
-    if (Objects.equals(gameBuy.getGameType(), "BINGOLUKOMORIE") || Objects.equals(gameBuy.getGameType(),
-        "GUESSBARREL") || Objects.equals(gameBuy.getGameType(), "RUSLOTTODRAWING")) {
+    if (BASE_PRICE_GAMES.contains(gameBuy.getGameType())) {
       return baseCouponPrice;
     }
     return coupons
