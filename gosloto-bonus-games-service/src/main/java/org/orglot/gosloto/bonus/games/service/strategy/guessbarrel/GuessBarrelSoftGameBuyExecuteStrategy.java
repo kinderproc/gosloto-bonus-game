@@ -51,7 +51,6 @@ public class GuessBarrelSoftGameBuyExecuteStrategy implements BonusGameBuyExecut
     var gameBuy = data.getBonusGameBuy();
     betValidator.validateMultiplier(data.getMultiplier(), data.getCoupons());
     betValidator.validateTypeAndSelection(data.getCoupons(), MAX_RANDOM);
-    betValidator.validatePrice(gameBuy.getModePrice());
     var priceStatistic = bonusGameSettingsService
         .getByGameType(data.getBonusGameBuy().getGameType())
         .getModes()
