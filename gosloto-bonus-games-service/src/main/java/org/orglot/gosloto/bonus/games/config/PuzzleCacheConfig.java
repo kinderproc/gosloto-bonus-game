@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.orglot.gosloto.bonus.games.properties.RedisConfigProperties;
 import org.orglot.gosloto.starter.cache.CacheType;
 import org.orglot.gosloto.starter.cache.RegistryBuilder;
-import org.orglot.gosloto.starter.cache.local.LocalCacheProperties;
 import org.orglot.gosloto.starter.cache.local.LocalCacheRegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisOperationsRegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisProperties;
@@ -47,24 +46,20 @@ public class PuzzleCacheConfig {
   }
 
     @Bean
-    public List<RegistryBuilder> puzzleCacheRegistry(@Autowired LocalCacheProperties localCacheProperties,
-                                                     @Autowired RedisProperties redisProperties,
+    public List<RegistryBuilder> puzzleCacheRegistry(@Autowired RedisProperties redisProperties,
                                                      ObjectMapper om) {
       var stringSer = new Jackson2JsonRedisSerializer<>(String.class);
       stringSer.setObjectMapper(om);
         return List.of(
                 new LocalCacheRegistryBuilder.Builder()
-                        .localCacheProperties(localCacheProperties)
                         .name("puzzleItemsCache")
                         .cacheType(CacheType.CONCURRENT_HASH_MAP)
                         .build(),
                 new LocalCacheRegistryBuilder.Builder()
-                        .localCacheProperties(localCacheProperties)
                         .name("puzzleItemsCountCache")
                         .cacheType(CacheType.CONCURRENT_HASH_MAP)
                         .build(),
                 new LocalCacheRegistryBuilder.Builder()
-                        .localCacheProperties(localCacheProperties)
                         .name("puzzleCache")
                         .cacheType(CacheType.CONCURRENT_HASH_MAP)
                         .build(),
