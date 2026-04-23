@@ -121,6 +121,7 @@ message BonusGameBuyRequest {
   NullableString consumableUUID = 9;
   NullableString sessionUUID = 10;
   NullableLong pizzleItemId = 11;
+  NullableString game = 12;
 }
 
 message NullableBonusGameBuyDataRequest {

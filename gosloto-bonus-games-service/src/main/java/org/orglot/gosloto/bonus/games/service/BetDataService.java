@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.orglot.bonus.games.model.response.Consumable;
 import org.orglot.gosloto.bonus.games.exception.BetParseException;
 import org.orglot.gosloto.bonus.games.model.Mode;
@@ -28,6 +29,7 @@ public class BetDataService {
   public final String MODE_PRICE = "modePrice";
   public final String INDEX_PRICE = "indexPrice";
   public final String MODE = "mode";
+  public final String GAME_URL = "game";
   public final String MULTIPLIER = "multiplier";
   public final Integer DEFAULT_PRICE = 0;
   public final String COUPONS = "coupons";
@@ -40,13 +42,17 @@ public class BetDataService {
    * @param mode       номер режима
    * @param price      идентификатор цены
    * @param indexPrice порядковый номер стоимости из списка всех стоимостей игры
+   * @param gameUrl    урл игры
    * @return string json
    */
-  public String toJsonBetData(Integer mode, Integer price, Integer indexPrice) {
+  public String toJsonBetData(Integer mode, Integer price, Integer indexPrice, String gameUrl) {
     Map<String, String> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
     bet.put(PRICE, price.toString());
     bet.put(INDEX_PRICE, indexPrice.toString());
+    if (StringUtils.isNotBlank(gameUrl)) {
+      bet.put(GAME_URL, gameUrl);
+    }
     try {
       return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
@@ -64,6 +70,7 @@ public class BetDataService {
    * @param price      цены игры
    * @param modePrice  базовая цена игры
    * @param indexPrice порядковый номер стоимости из списка всех стоимостей игры
+   * @param gameUrl    урл основной игры
    * @param coupons    данные по билетам
    * @return string json
    */
@@ -72,6 +79,7 @@ public class BetDataService {
                                      Integer modePrice,
                                      Integer indexPrice,
                                      Double multiplier,
+                                     String gameUrl,
                                      List<BetCoupon> coupons) {
     Map<String, Object> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
@@ -80,6 +88,9 @@ public class BetDataService {
     bet.put(INDEX_PRICE, indexPrice.toString());
     bet.put(MULTIPLIER, multiplier);
     bet.put(COUPONS, coupons);
+    if (StringUtils.isNotBlank(gameUrl)) {
+      bet.put(GAME_URL, gameUrl);
+    }
     try {
       return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
@@ -94,15 +105,19 @@ public class BetDataService {
    * @param mode        номер режима
    * @param price       идентификатор цены
    * @param indexPrice  порядковый номер стоимости из списка всех стоимостей игры
+   * @param gameUrl     урл основной игры
    * @param consumables список расходников (ресурсов)
    * @return string json
    */
-  public String toSessionJsonBetData(Integer mode, Integer price, Integer indexPrice, List<Consumable> consumables) {
+  public String toSessionJsonBetData(Integer mode, Integer price, Integer indexPrice, String gameUrl, List<Consumable> consumables) {
     Map<String, Object> bet = new HashMap<>();
     bet.put(MODE, mode.toString());
     bet.put(PRICE, price.toString());
     bet.put(INDEX_PRICE, indexPrice.toString());
     bet.put(CONSUMABLES, consumables);
+    if (StringUtils.isNotBlank(gameUrl)) {
+      bet.put(GAME_URL, gameUrl);
+    }
     try {
       return MAPPER.writeValueAsString(bet);
     } catch (JsonProcessingException e) {
