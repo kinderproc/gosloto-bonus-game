@@ -12,6 +12,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -118,8 +119,15 @@ public class VisualisationRedisService {
   public Mono<Void> initSession(String sessionId, Long userId,
                                 List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> levels,
                                 List<TicketRedisData> tickets) {
+    return initSession(sessionId, userId, levels, tickets, Map.of());
+  }
+
+  public Mono<Void> initSession(String sessionId, Long userId,
+                                List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> levels,
+                                List<TicketRedisData> tickets,
+                                Map<Integer, int[]> initialStateByLevel) {
     Mono<Void> lock = setSessionLock(sessionId, userId);
-    Mono<Void> progressBars = initProgressBars(sessionId, levels);
+    Mono<Void> progressBars = initProgressBars(sessionId, levels, initialStateByLevel);
     Mono<Void> ticketsMono = Flux.fromIterable(tickets)
         .flatMap(t -> initTicket(sessionId, userId, t))
         .then();
@@ -202,17 +210,28 @@ public class VisualisationRedisService {
   }
 
   public Mono<Void> initProgressBars(String sessionId, List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> config) {
+    return initProgressBars(sessionId, config, Map.of());
+  }
+
+  public Mono<Void> initProgressBars(String sessionId,
+                                     List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> config,
+                                     Map<Integer, int[]> initialStateByLevel) {
     return Flux.fromIterable(config)
         .flatMap(prize -> {
           var key = "vg:sess:" + sessionId + ":progress_bar:" + prize.level();
-          return visualisationRedisTemplate.opsForHash()
-              .putAll(key, Map.of(
-                  "level", String.valueOf(prize.level()),
-                  "target", String.valueOf(prize.targetCount()),
-                  "closed_total", "0",
-                  "close_count", "0",
-                  "reward_rule_id", String.valueOf(prize.rewardRuleId())
-              ))
+          var initialState = initialStateByLevel.getOrDefault(prize.level(), new int[]{0, 0});
+          Map<String, String> hash = new HashMap<>();
+          hash.put("level", String.valueOf(prize.level()));
+          hash.put("target", String.valueOf(prize.targetCount()));
+          hash.put("closed_total", "0");
+          hash.put("close_count", String.valueOf(initialState[1]));
+          hash.put("filled", String.valueOf(initialState[0]));
+          hash.put("multiplayer", String.valueOf(prize.multiplayer() != null ? prize.multiplayer() : 1));
+          hash.put("reward_rule_id_move",
+              prize.rewardRuleIdMove() != null ? String.valueOf(prize.rewardRuleIdMove()) : "");
+          hash.put("reward_rule_id_prize",
+              prize.rewardRuleIdPrize() != null ? String.valueOf(prize.rewardRuleIdPrize()) : "");
+          return visualisationRedisTemplate.opsForHash().putAll(key, hash)
               .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(SESSION_LOCK_TTL)));
         })
         .then();
@@ -235,11 +254,26 @@ public class VisualisationRedisService {
                 Integer.parseInt(entries.getOrDefault("level", "0")),
                 Integer.parseInt(entries.getOrDefault("target", "0")),
                 Integer.parseInt(entries.getOrDefault("closed_total", "0")),
-                Integer.parseInt(entries.getOrDefault("close_count", "0"))
+                Integer.parseInt(entries.getOrDefault("close_count", "0")),
+                Integer.parseInt(entries.getOrDefault("filled", "0")),
+                parseNullableInt(entries.get("reward_rule_id_move")),
+                parseNullableInt(entries.get("reward_rule_id_prize")),
+                Integer.parseInt(entries.getOrDefault("multiplayer", "1"))
             ))
         )
         .collectList()
         .defaultIfEmpty(List.of());
+  }
+
+  private Integer parseNullableInt(String value) {
+    if (value == null || value.isEmpty()) {
+      return null;
+    }
+    try {
+      return Integer.parseInt(value);
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 
   public Mono<Integer> getDrawNumber(String sessionId, Long drawId) {
@@ -319,6 +353,8 @@ public class VisualisationRedisService {
   public record TicketRedisData(String barCode, int[] selectedNumbers, int[] ticketNumbers, int[] prizeNumbers) {
   }
 
-  public record ProgressBarState(int level, int targetCount, int closedTotal, int closeCount) {
+  public record ProgressBarState(int level, int targetCount, int closedTotal, int closeCount,
+                                 int filled, Integer rewardRuleIdMove, Integer rewardRuleIdPrize,
+                                 int multiplayer) {
   }
 }
