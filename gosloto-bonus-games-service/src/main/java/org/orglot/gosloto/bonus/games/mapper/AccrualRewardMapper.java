@@ -1,6 +1,7 @@
 package org.orglot.gosloto.bonus.games.mapper;
 
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.model.dto.RewardDto;
 import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.response.PrizeType;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 
 @UtilityClass
+@Slf4j
 public final class AccrualRewardMapper {
 
   public static List<Reward> toRewards(UserSession session, int prizeSum, List<RewardDto> rewards) {
@@ -53,7 +55,7 @@ public final class AccrualRewardMapper {
   }
 
   private static Reward toReward(RewardDto source) {
-    PrizeSubType prizeSubType = source.getSubType() == null ? null : PrizeSubType.valueOf(source.getSubType());
+    PrizeSubType prizeSubType = parsePrizeSubTypeOrNull(source.getSubType(), source.getType());
 
     return Reward.builder()
         .type(getPrizeType(source, prizeSubType))
@@ -64,6 +66,21 @@ public final class AccrualRewardMapper {
         .description(source.getDescription())
         .name(source.getName())
         .build();
+  }
+
+  private static PrizeSubType parsePrizeSubTypeOrNull(String subType, String accrualRewardType) {
+    if (subType == null || subType.isBlank()) {
+      return null;
+    }
+    try {
+      return PrizeSubType.valueOf(subType);
+    } catch (IllegalArgumentException e) {
+      if (log.isDebugEnabled()) {
+        log.debug("Unknown accrual reward prizeSubType '{}' (accrual type={}), using null: {}",
+            subType, accrualRewardType, e.getMessage());
+      }
+      return null;
+    }
   }
 
   private static PrizeType getPrizeType(RewardDto source, PrizeSubType prizeSubType) {
