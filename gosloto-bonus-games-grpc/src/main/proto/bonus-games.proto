@@ -172,6 +172,7 @@ message BonusGamePlayRequestGrpc {
   NullableInt step = 4;
   NullableInt number = 5;
   repeated string barcodes = 6;
+  string mobile = 7;
 }
 
 message BonusGamePlayStatusGrpc {

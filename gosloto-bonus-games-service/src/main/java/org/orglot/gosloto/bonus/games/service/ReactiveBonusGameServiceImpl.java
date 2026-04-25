@@ -387,7 +387,8 @@ public class ReactiveBonusGameServiceImpl implements ReactiveBonusGameService {
               .playVisualization(vizSession,
                   playRequest.getStep(),
                   playRequest.getNumber(),
-                  playRequest.getBarcodes());
+                  playRequest.getBarcodes(),
+                  playRequest.getMobile());
         })
         .defaultIfEmpty(BonusGamePlayStatus.error("session not found"))
         .doOnError(error -> log.error("Error when playVisualization: {}", error.getMessage()));

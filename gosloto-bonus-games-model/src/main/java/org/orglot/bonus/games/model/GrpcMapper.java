@@ -285,6 +285,7 @@ public class GrpcMapper {
     var builder = org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder()
         .setUuid(gamePlay.getSessionUUID().toString())
         .setUserId(gamePlay.getUserId())
+        .setMobile(gamePlay.getMobile())
         .setMode(Objects.nonNull(gamePlay.getModeNumber()) ? NullableInt.newBuilder().setValue(gamePlay.getModeNumber()).build() :
             NullableInt.newBuilder().setNull(NullValue.NULL_VALUE).build());
     if (Objects.nonNull(gamePlay.getStep())) {

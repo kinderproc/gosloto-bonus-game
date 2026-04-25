@@ -42,4 +42,8 @@ public class BonusGamePlayRequest {
      * Баркоды билетов
      */
     private List<String> barcodes;
+    /**
+     * Телефон пользователя
+     */
+    private String mobile;
 }

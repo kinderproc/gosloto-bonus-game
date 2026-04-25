@@ -117,7 +117,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   public Mono<BonusGamePlayStatus> playVisualization(VisualisationUserGameEntity session,
                                                      Integer step,
                                                      Integer number,
-                                                     List<String> barcodes) {
+                                                     List<String> barcodes,
+                                                     String mobile) {
     var sessionId = session.getSessionId();
     var userId = session.getUserId();
     var allBarcodes = extractBarcodes(session);
@@ -132,7 +133,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
             if (number == null) {
               return Mono.just(BonusGamePlayStatus.error("number.required"));
             }
-            return handleNumberClick(sessionId, userId, session, step, number, barcodes);
+            return handleNumberClick(sessionId, userId, session, step, number, barcodes, mobile);
           }));
         }))
         .onErrorResume(e -> {
@@ -263,7 +264,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                       VisualisationUserGameEntity vizSession,
                                                       Integer step,
                                                       Integer number,
-                                                      List<String> barcodes) {
+                                                      List<String> barcodes,
+                                                      String mobile) {
     var gameType = vizSession.getGameType();
     var drawId = vizSession.getDrawId();
     return visualisationRedisService.getDrawPosition(gameType, drawId, number)
@@ -290,7 +292,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                         return resetSessionOnFraud(vizSession, userId);
                       }
                       return visualisationRedisService.setDrawStep(sessionId, vizSession.getDrawId(), step, number)
-                          .then(processProgressAndPrizes(sessionId, userId, vizSession, number, barcodes));
+                          .then(processProgressAndPrizes(sessionId, userId, vizSession, number, barcodes, mobile));
                     });
               });
         });
@@ -300,7 +302,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                              Long userId,
                                                              VisualisationUserGameEntity vizSession,
                                                              Integer number,
-                                                             List<String> barcodes) {
+                                                             List<String> barcodes,
+                                                             String mobile) {
     return Mono.zip(
         visualisationRedisService.getAllProgressBars(sessionId),
         visualisationRedisService.getSessionTickets(sessionId, userId).collectList()
@@ -322,7 +325,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       return processAllProgressBarLevels(sessionId, userId, vizSession, barcodes,
           allTickets, progressBarLevels, totalMarkedWithoutPrize)
           .flatMap(updatedLevels -> {
-            Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes);
+            Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes, mobile);
             return cellPrize.defaultIfEmpty(new CellPrizeResult(List.of()))
                 .map(cellResult -> {
                   var prizeNumbersByBarcode = extractPrizeNumbers(vizSession);
@@ -435,7 +438,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private Mono<CellPrizeResult> checkCellPrize(String sessionId,
                                                VisualisationUserGameEntity visualisationUserGame,
                                                Integer number,
-                                               List<String> barcodes) {
+                                               List<String> barcodes,
+                                               String mobile) {
     List<CouponCellRewards> cellRewardsList;
     try {
       cellRewardsList = JsonMapper.MAPPER.readValue(
@@ -458,7 +462,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     return visualisationRedisService.getAllProgressBars(sessionId)
         .flatMap(progressBars -> {
           List<Mono<PlayRewardData>> rewards = matches.stream()
-              .map(match -> processCellPrize(sessionId, visualisationUserGame, match, progressBars))
+              .map(match -> processCellPrize(sessionId, visualisationUserGame, match, progressBars, mobile))
               .toList();
           return Flux.merge(rewards)
               .collectList()
@@ -469,7 +473,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private Mono<PlayRewardData> processCellPrize(String sessionId,
                                                 VisualisationUserGameEntity visualisationUserGame,
                                                 CellMatch match,
-                                                List<VisualisationRedisService.ProgressBarState> progressBars) {
+                                                List<VisualisationRedisService.ProgressBarState> progressBars,
+                                                String mobile) {
     var cell = match.cell();
     var rewardRuleId = cell.getRewardRuleId();
     var isRealPrize = "REAL_PRIZE".equals(cell.getRewardSource());
@@ -482,7 +487,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           }
           var playReward = toPlayReward(reward);
           return Flux.range(0, debitCount)
-              .concatMap(i -> executeDebit(null, visualisationUserGame.getGameType(), sessionId,
+              .concatMap(i -> executeDebit(mobile, visualisationUserGame.getGameType(), sessionId,
                   visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue())))
               .then(appendToRewards(visualisationUserGame, playReward))
               .thenReturn(playReward);
