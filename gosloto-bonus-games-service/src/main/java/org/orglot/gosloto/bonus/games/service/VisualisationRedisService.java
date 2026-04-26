@@ -220,18 +220,18 @@ public class VisualisationRedisService {
         .flatMap(prize -> {
           var key = "vg:sess:" + sessionId + ":progress_bar:" + prize.level();
           var initialState = initialStateByLevel.getOrDefault(prize.level(), new int[]{0, 0});
-          Map<String, String> hash = new HashMap<>();
-          hash.put("level", String.valueOf(prize.level()));
-          hash.put("target", String.valueOf(prize.targetCount()));
-          hash.put("closed_total", "0");
-          hash.put("close_count", String.valueOf(initialState[1]));
-          hash.put("filled", String.valueOf(initialState[0]));
-          hash.put("multiplayer", String.valueOf(prize.multiplayer() != null ? prize.multiplayer() : 1));
-          hash.put("reward_rule_id_move",
+          Map<String, String> progressBarMap = new HashMap<>();
+          progressBarMap.put("level", String.valueOf(prize.level()));
+          progressBarMap.put("target", String.valueOf(prize.targetCount()));
+          progressBarMap.put("closed_total", "0");
+          progressBarMap.put("close_count", String.valueOf(initialState[1]));
+          progressBarMap.put("filled", String.valueOf(initialState[0]));
+          progressBarMap.put("multiplayer", String.valueOf(prize.multiplayer() != null ? prize.multiplayer() : 1));
+          progressBarMap.put("reward_rule_id_move",
               prize.rewardRuleIdMove() != null ? String.valueOf(prize.rewardRuleIdMove()) : "");
-          hash.put("reward_rule_id_prize",
+          progressBarMap.put("reward_rule_id_prize",
               prize.rewardRuleIdPrize() != null ? String.valueOf(prize.rewardRuleIdPrize()) : "");
-          return visualisationRedisTemplate.opsForHash().putAll(key, hash)
+          return visualisationRedisTemplate.opsForHash().putAll(key, progressBarMap)
               .then(visualisationRedisTemplate.expire(key, Duration.ofSeconds(SESSION_LOCK_TTL)));
         })
         .then();

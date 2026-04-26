@@ -376,9 +376,9 @@ public class BingoStepGameBuyService extends DefaultBuyService {
       if (!moveIdInRules) {
         continue;
       }
-      int progressBarShift = allRewardRuleIds.size() * barcodeCount;
-      int closes = progressBarShift / level.targetCount();
-      int remainder = progressBarShift % level.targetCount();
+      var progressBarShift = allRewardRuleIds.size() * barcodeCount;
+      var closes = progressBarShift / level.targetCount();
+      var remainder = progressBarShift % level.targetCount();
       var prizeRuleId = level.rewardRuleIdPrize();
       if (prizeRuleId != null && closes > 0) {
         addRealPrizeCells(cellRewardsList, gameBuy, closes, prizeRuleId.longValue());
@@ -414,7 +414,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
         }
       }
       if (freeCells.isEmpty()) {
-        log.warn("No free numbers to place REAL_PRIZE cell (count left={})", count - i);
+        log.warn("No free numbers place", count - i);
         return;
       }
       var chosenCoupon = freeCells.get(random.nextInt(freeCells.size()));
