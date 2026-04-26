@@ -395,33 +395,26 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     if (count <= 0) {
       return;
     }
-   var barcodeToCombination = gameBuy.getGameData().getCoupons().stream()
-        .collect(Collectors.toMap(
-            c -> c.getBarcode().toString(),
-            BonusGameBuyCoupon::getCombination,
-            (a, b) -> a));
+    var barcodeToCombination = gameBuy.getGameData().getCoupons().stream()
+        .collect(Collectors.toMap(c -> c.getBarcode().toString(), BonusGameBuyCoupon::getCombination));
     for (int i = 0; i < count; i++) {
-      List<Map<String, Object>> freeCells = new ArrayList<>();
-      for (var coupon : cellRewardsList) {
-        var barCode = (String) coupon.get("barCode");
-        var allNums = barcodeToCombination.getOrDefault(barCode, List.of());
-        var cells = (List<Map<String, Object>>) coupon.get("cells");
-        Set<Integer> occupiedCells = cells == null ? Set.of() : cells.stream()
-            .map(c -> (Integer) c.get("number"))
-            .collect(Collectors.toSet());
-        if (allNums.stream().anyMatch(n -> !occupiedCells.contains(n))) {
-          freeCells.add(coupon);
-        }
-      }
-      if (freeCells.isEmpty()) {
-        log.warn("No free numbers place", count - i);
+      var couponsWithFreeNumbers = cellRewardsList.stream()
+          .filter(coupon -> {
+            var allNums = barcodeToCombination.getOrDefault((String) coupon.get("barCode"), List.of());
+            var occupied = ((List<Map<String, Object>>) coupon.get("cells")).stream()
+                .map(c -> (Integer) c.get("number"))
+                .collect(Collectors.toSet());
+            return allNums.stream().anyMatch(n -> !occupied.contains(n));
+          })
+          .toList();
+      if (couponsWithFreeNumbers.isEmpty()) {
+        log.warn("No free numbers place: {}", count - i);
         return;
       }
-      var chosenCoupon = freeCells.get(random.nextInt(freeCells.size()));
-      var barCode = (String) chosenCoupon.get("barCode");
-      var allNums = barcodeToCombination.get(barCode);
+      var chosenCoupon = couponsWithFreeNumbers.get(random.nextInt(couponsWithFreeNumbers.size()));
+      var allNums = barcodeToCombination.get((String) chosenCoupon.get("barCode"));
       var cells = (List<Map<String, Object>>) chosenCoupon.get("cells");
-      Set<Integer> occupied = cells.stream()
+      var occupied = cells.stream()
           .map(c -> (Integer) c.get("number"))
           .collect(Collectors.toSet());
       var free = allNums.stream().filter(n -> !occupied.contains(n)).toList();
