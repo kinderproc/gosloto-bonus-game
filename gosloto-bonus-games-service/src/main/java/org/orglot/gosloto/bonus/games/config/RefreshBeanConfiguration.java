@@ -81,10 +81,9 @@ public class RefreshBeanConfiguration {
 
     @SuppressWarnings("unchecked")
     private static RuslottoPrize toPrize(Map<String, Object> map) {
-      Object ids = map.get("reward_rule_ids");
-      List<Integer> rewardRuleIds = ids instanceof List ? (List<Integer>) ids : List.of();
+      var ids = (List<Integer>) map.get("reward_rule_ids");
       return new RuslottoPrize(
-          rewardRuleIds,
+          ids,
           (Integer) map.get("level"),
           (Integer) map.get("target_count"),
           (Integer) map.get("multiplayer"),
