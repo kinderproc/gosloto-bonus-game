@@ -14,6 +14,11 @@ public interface PaymentRulesRepository {
     Flux<PaymentRuleEntity> findAllByMnemonic(String mnemonic);
 
     /**
+     * Получение правила оплаты по уникальному ключу.
+     */
+    Mono<PaymentRuleEntity> findByMnemonicModeAndPaymentValue(String mnemonic, Integer mode, String paymentValue);
+
+    /**
      * Замена всеъ правил для игры
      */
     Mono<Void> deleteAndSaveAll(String mnemonic, List<PaymentRuleEntity> rules);
