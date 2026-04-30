@@ -13,7 +13,7 @@ import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameBuyStatusRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameCompleteRequest;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameConfigOrLastSessionResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
+import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.BonusGameTransferStatusGrpc;
 import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
@@ -22,7 +22,10 @@ import org.orglot.gosloto.bonus.games.grpc.GameCompleteResultGrpc;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionResponse;
+import org.orglot.gosloto.bonus.games.grpc.PaymentRulesResponse;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
+import org.orglot.gosloto.bonus.games.grpc.SavePaymentRulesRequest;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.ReactiveBonusGameServiceImpl;
 import org.orglot.gosloto.bonus.games.service.grpc.mapper.GrpcMapper;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
@@ -39,6 +42,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     private final ReactiveBonusGameServiceImpl reactiveBonusGameServiceImpl;
     private final UserPuzzleCollectionService puzzleCollectionService;
+    private final PaymentRulesService paymentRulesService;
 
     @Override
     public Mono<AvailableBonusGamesResponse> getAvailableBonusGames(Empty request) {
@@ -96,9 +100,8 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGamePlayStatusGrpc> play(BonusGamePlayRequest request) {
-        return reactiveBonusGameServiceImpl.play(UUID.fromString(request.getUuid()), request.getUserId(),
-                        request.getMode().hasValue() ? request.getMode().getValue() : null)
+    public Mono<BonusGamePlayStatusGrpc> play(BonusGamePlayRequestGrpc request) {
+        return reactiveBonusGameServiceImpl.play(GrpcMapper.toBonusGamePlay(request))
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "play")))
@@ -106,7 +109,7 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
     }
 
     @Override
-    public Mono<BonusGamePlayStatusGrpc> playStatus(BonusGamePlayRequest request) {
+    public Mono<BonusGamePlayStatusGrpc> playStatus(BonusGamePlayRequestGrpc request) {
         return reactiveBonusGameServiceImpl.playStatus(UUID.fromString(request.getUuid()), request.getUserId())
                 .map(GrpcMapper::toBonusGamePlayStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGamePlayStatusGrpc.getDefaultInstance()))
@@ -139,12 +142,29 @@ public class BonusGameApi extends ReactorGrpcBonusGameServiceGrpc.GrpcBonusGameS
 
     @Deprecated
     @Override
-    public Mono<BonusGameTransferStatusGrpc> transferStatus(BonusGamePlayRequest request) {
+    public Mono<BonusGameTransferStatusGrpc> transferStatus(BonusGamePlayRequestGrpc request) {
         return reactiveBonusGameServiceImpl.transferStatus(UUID.fromString(request.getUuid()), request.getUserId())
                 .map(GrpcMapper::toBonusGameTransferStatusGrpc)
                 .switchIfEmpty(Mono.just(BonusGameTransferStatusGrpc.getDefaultInstance()))
                 .onErrorResume(ex -> Mono.error(new ApiGrpcBonusGameException(ex, BonusGameApi.class.getName(), "transferStatus")))
                 .doOnError(ex -> log.error(ex.getMessage(), ex));
+    }
+
+    @Override
+    public Mono<PaymentRulesResponse> getPaymentRules(StringValue request) {
+        return paymentRulesService.getRulesByMnemonic(request.getValue())
+            .collectList()
+            .map(GrpcMapper::toPaymentRulesResponse);
+    }
+
+    @Override
+    public Mono<Empty> savePaymentRules(SavePaymentRulesRequest request) {
+        var entities = request.getRulesList().stream()
+            .map(GrpcMapper::toPaymentRuleEntity)
+            .toList();
+
+        return paymentRulesService.updateRules(request.getMnemonic(), entities)
+            .thenReturn(Empty.getDefaultInstance());
     }
 
     @Override

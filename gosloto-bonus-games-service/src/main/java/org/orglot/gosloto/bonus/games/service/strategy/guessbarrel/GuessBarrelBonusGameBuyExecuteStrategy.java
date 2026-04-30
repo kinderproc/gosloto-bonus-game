@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.PrizeSubType;
+import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -50,7 +51,13 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
     var gameBuy = data.getBonusGameBuy();
     betValidator.validateMultiplier(data.getMultiplier(), data.getCoupons());
     betValidator.validateTypeAndSelection(data.getCoupons(), MAX_RANDOM);
-    betValidator.validatePrice(gameBuy.getModePrice());
+    var priceStatistic = bonusGameSettingsService
+        .getByGameType(data.getBonusGameBuy().getGameType())
+        .getModes()
+        .stream()
+        .mapToInt(Mode::getPrice)
+        .summaryStatistics();
+    betValidator.validatePrice(gameBuy.getModePrice(), priceStatistic.getMin(), priceStatistic.getMax());
     int generatedNumber = random.nextInt(MAX_RANDOM) + MIN_RANDOM;
     return Flux.fromIterable(data.getCoupons())
         .flatMap(couponDto -> {
@@ -111,6 +118,8 @@ public class GuessBarrelBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
               .createUserSession(
                   data.getNewUUID(),
                   gameBuy.getGameType(),
+                  data.getPaymentKind(),
+                  data.getPaymentId(),
                   gameBuy.getUserId(),
                   betData,
                   data.getSapTransactionId(),

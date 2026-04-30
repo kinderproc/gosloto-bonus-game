@@ -41,9 +41,9 @@ public class BetValidator {
     }
   }
 
-  public void validatePrice(Integer price) {
-    if (price == null || price < 10 || price > 100) {
-      throw new IllegalArgumentException("price must be between 10 and 100 for GuessBarrel");
+  public void validatePrice(Integer price, int minPrice, int maxPrice) {
+    if (price == null || price < minPrice || price > maxPrice) {
+      throw new IllegalArgumentException("price must be between %d and %d  for GuessBarrel".formatted(minPrice, maxPrice));
     }
   }
 

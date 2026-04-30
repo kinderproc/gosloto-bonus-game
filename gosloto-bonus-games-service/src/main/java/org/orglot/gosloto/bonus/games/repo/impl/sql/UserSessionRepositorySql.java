@@ -2,11 +2,12 @@ package org.orglot.gosloto.bonus.games.repo.impl.sql;
 
 public final class UserSessionRepositorySql {
     public static final String CREATE_USER_SESSION = """
-            insert into users_sessions
-            (uuid, user_id, game_type, session_state, bet, sap_transaction_id, prize, create_date, update_date, platform, os, vip_level)
-            values
-            (:uuid, :user_id, :game_type, :session_state, CAST(:bet AS JSONB), :sap_transaction_id, :prize, now(), now(),
-            :platform, :os, :vipLevel)
+            INSERT INTO users_sessions
+            (uuid, user_id, game_type, payment_kind, payment_id, session_state, bet, sap_transaction_id,
+            prize, create_date, update_date, platform, os, vip_level)
+            VALUES
+            (:uuid, :user_id, :game_type, :payment_kind, :payment_id, :session_state, CAST(:bet AS JSONB),
+            :sap_transaction_id, :prize, now(), now(), :platform, :os, :vipLevel)
             """;
 
     public static final String UPDATE_SESSION_STATE = """
@@ -42,6 +43,16 @@ public final class UserSessionRepositorySql {
 
     public static final String UPDATE_BET = """
             update users_sessions set bet = :bet::jsonb where uuid = :uuid
+            """;
+
+    public static final String FIND_ACTIVE_SESSION_BY_PAYMENT = """
+            SELECT * FROM users_sessions
+            WHERE user_id = :user_id
+              AND game_type = :game_type
+              AND payment_kind = :payment_kind
+              AND (:payment_id IS NULL OR payment_id = :payment_id)
+              AND session_state IN (:session_states)
+            LIMIT 1
             """;
 
 }

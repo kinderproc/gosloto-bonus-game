@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service.game.buy;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
@@ -11,12 +12,13 @@ import org.orglot.gosloto.bonus.games.model.ConsumableEntity;
 import org.orglot.gosloto.bonus.games.model.Mode;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
+import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BetJsonParser;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.ConsumablesService;
+import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
-import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.puzzle.collection.UserPuzzleCollectionService;
@@ -43,16 +45,19 @@ public class SessionGameBuyService extends DefaultBuyService {
 
     public SessionGameBuyService(UserSessionService userSessionService,
                                  LogRepository logRepository,
-                                 PurchaseService purchaseService,
                                  RewardService rewardService,
                                  PrizeService prizeService,
                                  BonusGameSettingsService bonusGameSettingsService,
                                  List<BonusGameBuyExecuteStrategy> bonusGameTypeBonusGameBuyExecuteStrategyList,
                                  BetJsonParser betJsonParser,
                                  ConsumablesService consumablesService,
-                                 UserPuzzleCollectionService userPuzzleCollectionService) {
-        super(userSessionService, logRepository, purchaseService, rewardService, prizeService, bonusGameSettingsService,
-            bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService);
+                                 UserPuzzleCollectionService userPuzzleCollectionService,
+                                 GrpcGoslotoAccrualClient grpcGoslotoAccrualClient,
+                                 PaymentRulesService paymentRulesService,
+                                 AppProperties appProperties) {
+        super(userSessionService, logRepository, rewardService, prizeService, bonusGameSettingsService,
+            bonusGameTypeBonusGameBuyExecuteStrategyList, userPuzzleCollectionService,
+            grpcGoslotoAccrualClient, paymentRulesService, appProperties);
         this.betJsonParser = betJsonParser;
         this.consumablesService = consumablesService;
     }
@@ -75,7 +80,7 @@ public class SessionGameBuyService extends DefaultBuyService {
 
             return StringUtils.isNotBlank(gameBuy.getConsumableUUID()) ?
                 buyWithConsumablePrice(gameBuy, needConsume) :
-                buyWithInputPrice(gameBuy, inputPrice, needConsume);
+                buyWithInputPrice(gameBuy, inputPrice);
         })
         .flatMap(status -> status.getStatus() != PurchaseStatus.SUCCESS ?
             Mono.just(status) :
@@ -87,45 +92,34 @@ public class SessionGameBuyService extends DefaultBuyService {
         });
     }
 
-    private Mono<BonusGameBuyStatus> buyWithInputPrice(BonusGameBuy gameBuy, Double inputPrice, boolean needConsume) {
-        var priceMono = Mono.just(inputPrice);
-        Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
-        return priceMono.flatMap(price ->
-            sessionMono.flatMap(oldSession -> Mono.just(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid())))
-                .switchIfEmpty(Mono.defer(() -> needConsume ?
-                    consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
-                    createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
-                ))
-        );
+    private Mono<BonusGameBuyStatus> buyWithInputPrice(BonusGameBuy gameBuy, Double inputPrice) {
+        return super.buyGame(gameBuy, inputPrice, true);
     }
 
     private Mono<BonusGameBuyStatus> buyWithConsumablePrice(BonusGameBuy gameBuy, boolean needConsume) {
-        var priceMono = getConsumablePrice(gameBuy.getConsumableUUID())
-            .doOnError(e -> log.error("Can't receive consumable price for consumable {}: {}",
-                gameBuy.getConsumableUUID(), e.getMessage(), e))
-            .onErrorMap(e -> new RuntimeException(String.format("Can't receive consumable price for consumable %s: %s",
-                gameBuy.getConsumableUUID(), e.getMessage())));
-        Mono<UserSession> sessionMono = retrieveSessionMono(gameBuy);
-
-        return priceMono.flatMap(price ->
-            sessionMono.flatMap(oldSession -> {
-                    // Добавляем в UUID сессии ID расходника, вместо генерации нового UUID. Нужно для разбора логов в САП.
-                    var txId = oldSession.getUuid() + "_" + gameBuy.getConsumableUUID();
-                    return consumePoints(gameBuy, Double.valueOf(price * 100).longValue(), txId)
-                        .map(resp -> {
-                            if (resp.getSapTransactionId() == null && resp.getExternalTransactionId() == null &&
-                                resp.getConsumedPoints() == null) {
-                                var msg = resp.getMessage();
-                                return new BonusGameBuyStatus(msg == null ? "Undefined exception" : msg);
-                            }
-                            return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
-                        });
+        return getConsumablePrice(gameBuy.getConsumableUUID())
+            .flatMap(price -> retrieveSessionMono(gameBuy)
+                .flatMap(oldSession -> {
+                    UUID newTransactionId = UUID.randomUUID();
+                    return executeOnlyCredit(
+                        newTransactionId,
+                        oldSession.getUuid(),
+                        gameBuy.getConsumableUUID(),
+                        oldSession.getPaymentKind(),
+                        oldSession.getPaymentId(),
+                        price,
+                        gameBuy.getMobile(),
+                        gameBuy.getUserId(),
+                        gameBuy.getGameType()
+                    ).map(resp -> {
+                        if (resp.getError() != null) {
+                            return new BonusGameBuyStatus(resp.getError().getMessage());
+                        }
+                        return new BonusGameBuyStatus(PurchaseStatus.SUCCESS, oldSession.getUuid());
+                    });
                 })
-                .switchIfEmpty(Mono.defer(() -> needConsume ?
-                    consumePointsAndCreateNewSession(gameBuy, price, UUID.randomUUID()) :
-                    createNewSession(null, gameBuy, price.intValue(), UUID.randomUUID())
-                ))
-        );
+                .switchIfEmpty(Mono.defer(() -> super.buyGame(gameBuy, price, true)))
+            );
     }
 
     private Mono<Double> getConsumablePrice(String consumableUUID) {

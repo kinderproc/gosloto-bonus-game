@@ -27,6 +27,14 @@ public class UserSessionService {
   private final UserServiceGrpcClient userServiceGrpcClient;
   private final UsersSessionsRepository usersSessionsRepository;
 
+  public Mono<UserSession> findByUserIdAndGameTypeAndPayment(long userId, String gameType, String paymentKind,
+                                                             String paymentId, List<SessionState> states) {
+    return usersSessionsRepository.findByUserIdAndGameTypeAndPayment(userId, gameType, paymentKind, paymentId,
+        states.stream()
+            .map(SessionState::name)
+            .toList());
+  }
+
   public Mono<UserSession> findByUUID(UUID uuid) {
     return usersSessionsRepository.findByUUID(uuid);
   }
@@ -42,8 +50,8 @@ public class UserSessionService {
         sessionStates.stream().map(SessionState::name).toList());
   }
 
-  public Mono<UUID> createUserSession(UUID newUUID, String gameType, Long userId, String bet, String sapTransactionId,
-                                      List<Integer> prize, String platform, String os) {
+  public Mono<UUID> createUserSession(UUID newUUID, String gameType, String paymentKind, String paymentId, Long userId, String bet,
+                                      String sapTransactionId, List<Integer> prize, String platform, String os) {
     if (Objects.isNull(newUUID) || Objects.isNull(prize) || CollectionUtils.isEmpty(prize.stream().filter(Objects::nonNull).toList()) ||
         Objects.isNull(gameType) || Objects.isNull(userId) || Objects.isNull(bet)) {
       return Mono.empty();
@@ -52,6 +60,8 @@ public class UserSessionService {
         user -> usersSessionsRepository.createUserSession(UserSession.builder()
             .uuid(newUUID)
             .gameType(gameType)
+            .paymentKind(paymentKind)
+            .paymentId(paymentId)
             .userId(userId)
             .bet(bet)
             .sapTransactionId(sapTransactionId)

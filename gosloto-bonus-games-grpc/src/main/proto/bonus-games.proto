@@ -62,6 +62,10 @@ message LastSession {
   repeated ConsumableGrpc consumables = 6;
   repeated TicketDataGrpc data = 7;
   repeated DrawInfoGrpc drawInfo = 8;
+  NullableInt step = 9;
+  NullableInt number = 10;
+  repeated string barcodes = 11;
+  NullableLong drawNumber = 12;
 }
 
 // Расходный элемент (ресурс)
@@ -129,6 +133,8 @@ message NullableBonusGameBuyDataRequest {
 message BonusGameBuyDataRequest {
   double multiplier = 1;
   repeated BonusGameBuyCouponRequest coupons = 2;
+  NullableLong drawId = 3;
+  repeated int32 winNumbers = 4;
 }
 
 message BonusGameBuyCouponRequest {
@@ -136,6 +142,7 @@ message BonusGameBuyCouponRequest {
   repeated int32 extraCombination = 2;
   NullableString parity = 3;
   NullableInteger selection = 4;
+  NullableString barcode = 5;
 }
 
 message BonusGameBuyStatusGrpc {
@@ -143,6 +150,7 @@ message BonusGameBuyStatusGrpc {
   NullableString error = 2;
   NullableString sessionUUID = 3;
   repeated ConsumableGrpc consumables = 4;
+  LastSession lastSession = 5;
 }
 
 enum StatusGrpc {
@@ -157,10 +165,13 @@ message BonusGameBuyStatusRequest {
   string uuid = 2;
 }
 
-message BonusGamePlayRequest {
+message BonusGamePlayRequestGrpc {
   int64 userId = 1;
   string uuid = 2;
   NullableInt mode = 3;
+  NullableInt step = 4;
+  NullableInt number = 5;
+  repeated string barcodes = 6;
 }
 
 message BonusGamePlayStatusGrpc {
@@ -171,6 +182,19 @@ message BonusGamePlayStatusGrpc {
   map<int32, int32> scale = 5;
   repeated ConsumableGrpc consumables = 6;
   NullableIntegerList ticketNumbers = 7;
+  NullableInt progressBar = 8;
+  NullableInt filledSteps = 9;
+  repeated PlayTicketDataGrpc tickets = 10;
+  repeated RewardGrpc rewards = 11;
+  NullableInt prizeNumber = 12;
+  repeated ProgressBarDataGrpc progressBars = 13;
+}
+
+message ProgressBarDataGrpc {
+  NullableInt level = 1;
+  NullableInt targetCount = 2;
+  NullableInt filledSteps = 3;
+  NullableInt closeCount = 4;
 }
 
 message BonusGameCompleteRequest {
@@ -275,16 +299,41 @@ message CalculateAvailablePuzzleRewardResponse {
   repeated RewardGrpc puzzleReward = 1;
 }
 
+message PaymentRulesResponse {
+  repeated PaymentRuleGrpc rules = 1;
+}
+
+message SavePaymentRulesRequest {
+  string mnemonic = 1;
+  repeated PaymentRuleGrpc rules = 2;
+}
+
+message PaymentRuleGrpc {
+  int32 mode = 1;
+  NullableString paymentId = 2;
+  string paymentKind = 3;
+  string paymentValue = 4;
+  repeated int64 winRewardRuleIds = 5;
+  repeated int64 loseRewardRuleIds = 6;
+}
+
+message PlayTicketDataGrpc {
+  NullableString barCode = 1;
+  repeated int32 prizeNumbers = 2;
+}
+
 service GrpcBonusGameService {
   rpc getAvailableBonusGames(google.protobuf.Empty) returns (AvailableBonusGamesResponse);
   rpc getBonusGames(google.protobuf.Empty) returns (stream google.protobuf.StringValue);
   rpc getBonusGameConfig(GetBonusGameConfigRequest) returns(BonusGameConfigOrLastSessionResponse);
   rpc buy(BonusGameBuyRequest) returns(BonusGameBuyStatusGrpc);
   rpc buyStatus(BonusGameBuyStatusRequest) returns(BonusGameBuyStatusGrpc);
-  rpc play(BonusGamePlayRequest) returns (BonusGamePlayStatusGrpc);
-  rpc playStatus(BonusGamePlayRequest) returns(BonusGamePlayStatusGrpc);
+  rpc play(BonusGamePlayRequestGrpc) returns (BonusGamePlayStatusGrpc);
+  rpc playStatus(BonusGamePlayRequestGrpc) returns(BonusGamePlayStatusGrpc);
   rpc complete(BonusGameCompleteRequest) returns(GameCompleteResultGrpc);
   rpc getUserCollection(GetUserCollectionRequest) returns(GetUserCollectionResponse);
-  rpc transferStatus(BonusGamePlayRequest) returns(BonusGameTransferStatusGrpc);
+  rpc transferStatus(BonusGamePlayRequestGrpc) returns(BonusGameTransferStatusGrpc);
   rpc calculateAvailablePuzzleReward(CalculateAvailablePuzzleRewardRequest) returns (CalculateAvailablePuzzleRewardResponse);
+  rpc getPaymentRules(google.protobuf.StringValue) returns (PaymentRulesResponse);
+  rpc savePaymentRules(SavePaymentRulesRequest) returns (google.protobuf.Empty);
 }

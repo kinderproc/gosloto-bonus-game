@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.GrpcMapper;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -16,13 +16,14 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.grpc.AvailableBonusGamesResponse;
-import org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequest;
 import org.orglot.gosloto.bonus.games.grpc.CalculateAvailablePuzzleRewardRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetBonusGameConfigRequest;
 import org.orglot.gosloto.bonus.games.grpc.GetUserCollectionRequest;
 import org.orglot.gosloto.bonus.games.grpc.ReactorGrpcBonusGameServiceGrpc;
+import org.orglot.gosloto.bonus.games.grpc.SavePaymentRulesRequest;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableLong;
 import org.orglot.gosloto.bonus.games.grpc.model.NullableString;
 import reactor.core.publisher.Flux;
@@ -125,7 +126,7 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    * @return результаты запуска игры, либо информация об ошибке при запуске
    */
   @Override
-  public Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay) {
+  public Mono<BonusGamePlayStatus> play(BonusGamePlayRequest gamePlay) {
     return bonusGameService.play(GrpcMapper.toBonusGamePlayRequest(gamePlay))
         .map(GrpcMapper::toBonusGamePlayStatus)
         .defaultIfEmpty(BonusGamePlayStatus.empty())
@@ -141,7 +142,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
    */
   @Override
   public Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.playStatus(BonusGamePlayRequest.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
+    return bonusGameService.playStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder().setUserId(userId).setUuid(sessionUUID.toString()).build())
         .map(GrpcMapper::toBonusGamePlayStatus)
         .defaultIfEmpty(BonusGamePlayStatus.empty())
         .doOnError(error -> log.error("Error when playStatus: {}", error.getMessage()));
@@ -191,7 +193,8 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
   @Deprecated
   @Override
   public Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId) {
-    return bonusGameService.transferStatus(BonusGamePlayRequest.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
+    return bonusGameService.transferStatus(
+        org.orglot.gosloto.bonus.games.grpc.BonusGamePlayRequestGrpc.newBuilder().setUuid(sessionUUID.toString()).setUserId(userId).build())
         .map(GrpcMapper::toBonusGameTransferStatus)
         .defaultIfEmpty(BonusGameTransferStatus.empty())
         .doOnError(error -> log.error("Error when transferStatus: {}", error.getMessage()));
@@ -209,5 +212,29 @@ public class BonusGameOperationsImpl implements BonusGameOperations {
         .defaultIfEmpty(Collections.emptyList())
         .doOnError(error -> log.error("Error when calculatePuzzleCandidates: {}", error.getMessage()));
   }
+
+    @Override
+    public Mono<List<PaymentRule>> getPaymentRules(String mnemonic) {
+        return bonusGameService.getPaymentRules(StringValue.of(mnemonic))
+                .map(response -> response.getRulesList().stream()
+                        .map(GrpcMapper::toPaymentRule)
+                        .toList())
+                .defaultIfEmpty(Collections.emptyList())
+                .doOnError(error -> log.error("Error when getPaymentRules for {}: {}", mnemonic, error.getMessage()));
+    }
+
+    @Override
+    public Mono<Void> savePaymentRules(String mnemonic, List<PaymentRule> rules) {
+        var grpcRules = rules.stream()
+                .map(GrpcMapper::toPaymentRuleGrpc)
+                .toList();
+        var request = SavePaymentRulesRequest.newBuilder()
+                .setMnemonic(mnemonic)
+                .addAllRules(grpcRules)
+                .build();
+        return bonusGameService.savePaymentRules(request)
+                .then()
+                .doOnError(error -> log.error("Error when savePaymentRules for {}: {}", mnemonic, error.getMessage()));
+    }
 
 }

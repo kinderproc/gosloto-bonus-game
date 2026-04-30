@@ -2,7 +2,7 @@ package org.orglot.gosloto.bonus.games.client.operations.main;
 
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameEnd;
-import org.orglot.bonus.games.model.request.BonusGamePlay;
+import org.orglot.bonus.games.model.request.BonusGamePlayRequest;
 import org.orglot.bonus.games.model.response.AvailableBonusGames;
 import org.orglot.bonus.games.model.response.BonusGameBuyStatus;
 import org.orglot.bonus.games.model.response.BonusGameCollection;
@@ -10,6 +10,7 @@ import org.orglot.bonus.games.model.response.BonusGameConfigOrLastSession;
 import org.orglot.bonus.games.model.response.BonusGamePlayStatus;
 import org.orglot.bonus.games.model.response.BonusGameTransferStatus;
 import org.orglot.bonus.games.model.response.GameCompleteResult;
+import org.orglot.bonus.games.model.response.PaymentRule;
 import org.orglot.bonus.games.model.response.Reward;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -29,7 +30,7 @@ public interface BonusGameOperations {
     @Deprecated
     Mono<BonusGameBuyStatus> buyStatus(UUID sessionUUID, long userId);
 
-    Mono<BonusGamePlayStatus> play(BonusGamePlay gamePlay);
+    Mono<BonusGamePlayStatus> play(BonusGamePlayRequest gamePlay);
 
     Mono<BonusGamePlayStatus> playStatus(UUID sessionUUID, long userId);
 
@@ -40,5 +41,9 @@ public interface BonusGameOperations {
     Mono<BonusGameTransferStatus> transferStatus(UUID sessionUUID, long userId);
 
     Mono<List<Reward>> calculateAvailablePuzzleReward(long userId, int limit);
+
+    Mono<List<PaymentRule>> getPaymentRules(String mnemonic);
+
+    Mono<Void> savePaymentRules(String mnemonic, List<PaymentRule> rules);
 
 }
