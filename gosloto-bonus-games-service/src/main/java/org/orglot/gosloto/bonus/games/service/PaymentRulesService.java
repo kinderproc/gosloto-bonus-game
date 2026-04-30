@@ -17,6 +17,16 @@ public interface PaymentRulesService {
     Flux<PaymentRuleEntity> getRulesByMnemonic(String mnemonic);
 
     /**
+     * Получение правила оплаты по уникальному ключу.
+     *
+     * @param mnemonic мнемоника игры
+     * @param mode номер режима
+     * @param paymentValue количество списываемого виртуального актива
+     * @return Mono<PaymentRuleEntity>
+     */
+    Mono<PaymentRuleEntity> getRuleByMnemonicModeAndPaymentValue(String mnemonic, Integer mode, String paymentValue);
+
+    /**
      * Обновление набора правил для игры
      *
      * @param mnemonic мнемоника игры

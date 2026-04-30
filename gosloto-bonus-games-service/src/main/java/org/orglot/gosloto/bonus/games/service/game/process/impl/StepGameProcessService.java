@@ -14,6 +14,7 @@ import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.model.SessionState;
 import org.orglot.gosloto.bonus.games.model.UserSession;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
+import org.orglot.gosloto.bonus.games.service.AccrualRewardService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
 import org.orglot.gosloto.bonus.games.service.PrizeService;
@@ -40,12 +41,14 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
 
   private final PrizeService prizeService;
   private final RewardService rewardService;
+  private final AccrualRewardService accrualRewardService;
   private final BonusGameSettingsService bonusGameSettingsService;
 
   public StepGameProcessService(UserSessionService userSessionService,
                                 DefaultBuyService defaultBuyService,
                                 PrizeService prizeService,
                                 RewardService rewardService,
+                                AccrualRewardService accrualRewardService,
                                 LogRepository logRepository,
                                 BonusGameSettingsService bonusGameSettingsService,
                                 GrpcGoslotoAccrualClient accrualClient,
@@ -55,6 +58,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
         paymentRulesService, appProperties, logRepository);
     this.prizeService = prizeService;
     this.rewardService = rewardService;
+    this.accrualRewardService = accrualRewardService;
     this.bonusGameSettingsService = bonusGameSettingsService;
   }
 
@@ -126,50 +130,61 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
         });
   }
 
-  @Override
-  protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
-                                                         Boolean isWin,
-                                                         int score,
-                                                         int avscore,
-                                                         String mobile) {
-    return Mono.just(userSession)
-        .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
-            .contains(session.getSessionState()))
-        .flatMap(session -> {
-          var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
-              (Objects.isNull(userSession.getPrize()) ? NO_WIN :
-                  userSession.getPrize().stream().mapToInt(Integer::intValue).sum()) :
-              userSession.getLastPrize();
-          var reward = rewardService.getAndApplyRewards(userSession, mobile);
-          return executeDebit(session, prizeSum,
-              isWin != null ? isWin : prizeSum > 0, mobile)
-              .flatMap(debitResp -> userSessionService
-                  .endUserSession(session.getUuid(), List.of(prizeSum))
-                  .doOnNext(endUserSession -> logRepository.log(
-                      new NewBonusGameSessionMessage(session.getGameType(), null, prizeSum,
-                          NewBonusGameSessionMessage.SessionState.COMPLETED)))
-                  .flatMap(result -> reward.map(rewards -> GameCompleteResult.builder()
-                      .rewards(rewards)
-                      .totalPrize(prizeSum)
-                      .status(PlayStatusResponse.SUCCESS)
-                      .build()))
-              )
-              .onErrorResume(error -> {
-                log.error("Error when completeBonusGame with prize: {}", error.getMessage());
-                return Mono.just(GameCompleteResult.error(REFILL_ERROR));
-              });
-        })
-        .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-            .totalPrize(userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
-            .status(PlayStatusResponse.SUCCESS)
-            .build())
-        )
-        .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
-  }
+    @Override
+    protected Mono<GameCompleteResult> doCompleteBonusGame(UserSession userSession,
+                                                           Boolean isWin,
+                                                           int score,
+                                                           int avscore,
+                                                           String mobile) {
+        return Mono.just(userSession)
+                .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
+                        .contains(session.getSessionState()))
+                .flatMap(session -> {
+                    var prizeSum = Objects.isNull(userSession.getLastPrize()) ?
+                            (Objects.isNull(userSession.getPrize()) ? NO_WIN :
+                                    userSession.getPrize().stream().mapToInt(Integer::intValue).sum()) :
+                            userSession.getLastPrize();
+                    boolean win = isWin != null ? isWin : prizeSum > 0;
+                    return rewardService.getRewardRuleIds(userSession, win)
+                            .flatMap(rewardRuleIds ->
+                                    accrualRewardService.getCollectedPuzzleItemIds(session.getUserId(), rewardRuleIds)
+                                            .flatMap(collectedPuzzleItemIdsBefore ->
+                                                    executeDebit(session, prizeSum, win, mobile, rewardRuleIds)
+                                                            .flatMap(debitResp -> accrualRewardService
+                                                                    .toRewards(session, prizeSum, debitResp.getRewards(),
+                                                                            collectedPuzzleItemIdsBefore)
+                                                                    .flatMap(rewards -> userSessionService
+                                                                            .endUserSession(session.getUuid(), List.of(prizeSum))
+                                                                            .doOnNext(endUserSession -> logRepository.log(
+                                                                                    new NewBonusGameSessionMessage(
+                                                                                            session.getGameType(), null, prizeSum,
+                                                                                            NewBonusGameSessionMessage
+                                                                                                    .SessionState.COMPLETED)))
+                                                                            .map(result -> GameCompleteResult.builder()
+                                                                                    .rewards(rewards.isEmpty() ? null : rewards)
+                                                                                    .totalPrize(prizeSum)
+                                                                                    .status(PlayStatusResponse.SUCCESS)
+                                                                                    .build())))
+                                            )
+                            )
+                            .onErrorResume(error -> {
+                                log.error("Error when completeBonusGame with prize: {}", error.getMessage());
+                                return Mono.just(GameCompleteResult.error(REFILL_ERROR));
+                            });
+                })
+                .switchIfEmpty(Mono.just(GameCompleteResult.builder()
+                        .totalPrize(userSession.getPrize() == null ? NO_WIN :
+                            userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                        .status(PlayStatusResponse.SUCCESS)
+                        .build())
+                )
+                .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
+    }
 
   private int calculateLastPrize(Integer modeNumber, UserSession session) {
     if (SECOND_STEP.equals(modeNumber)) {
-      return session.getPrize().stream().mapToInt(Integer::intValue).sum();
+      return session.getPrize() == null ? NO_WIN :
+          session.getPrize().stream().mapToInt(Integer::intValue).sum();
     } else if (modeNumber > SECOND_STEP) {
       if (Objects.nonNull(session.getLastPrize())) {
         return session.getLastPrize();

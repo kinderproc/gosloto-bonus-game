@@ -19,6 +19,7 @@ import java.util.List;
 
 @Configuration
 public class PuzzleCacheConfig {
+  private static final long BONUS_GAME_DICTIONARY_CACHE_TTL_MS = 600_000L;
 
   @Bean
   public RedisConfigProperties redisConfigProperties(@Autowired Environment env) {
@@ -44,6 +45,31 @@ public class PuzzleCacheConfig {
     redisProperties.setCommandTimeout(config.getCommandTimeout());
     redisProperties.setDatabase(config.getDb());
     return redisProperties;
+  }
+
+  @Bean
+  public List<RegistryBuilder> bonusGameDictionaryCacheRegistry() {
+    // FIXME: Быстрое решение для снижения нагрузки. Корректный вариант - вынести эти настройки в refresh bean.
+    // FIXME: Задача для принятия решения по поводу выноса конфигураций в refresh beans - STLT-39666
+    var cacheProperties = new LocalCacheProperties();
+    cacheProperties.setTTL(BONUS_GAME_DICTIONARY_CACHE_TTL_MS);
+    return List.of(
+        new LocalCacheRegistryBuilder.Builder()
+            .localCacheProperties(cacheProperties)
+            .name("paymentRuleCache")
+            .cacheType(CacheType.LOCAL)
+            .build(),
+        new LocalCacheRegistryBuilder.Builder()
+            .localCacheProperties(cacheProperties)
+            .name("consumableByIdCache")
+            .cacheType(CacheType.LOCAL)
+            .build(),
+        new LocalCacheRegistryBuilder.Builder()
+            .localCacheProperties(cacheProperties)
+            .name("consumablesByGameTypeCache")
+            .cacheType(CacheType.LOCAL)
+            .build()
+    );
   }
 
     @Bean

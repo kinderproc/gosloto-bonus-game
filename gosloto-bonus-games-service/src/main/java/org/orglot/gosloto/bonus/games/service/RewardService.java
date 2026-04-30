@@ -2,6 +2,7 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.gosloto.promo.PromoWalletGrpcClient;
 import org.orglot.bonus.games.model.BonusGameType;
 import org.orglot.bonus.games.model.PrizeSubType;
@@ -46,6 +47,7 @@ public class RewardService {
   private final UserPuzzleCollectionService puzzleCollectionService;
   private final PurchaseService purchaseService;
   private final BonusGameSettingsService bonusGameService;
+  private final PaymentRulesService paymentRulesService;
   private final UserProfileService userProfileService;
   private final PromoWalletGrpcClient promoWalletGrpcClient;
   private final RefreshBeanConfiguration.RandomConfigsBean prizeCalculationProperties;
@@ -182,6 +184,114 @@ public class RewardService {
             .refillBonusReason(BonusRefillReason.ZBONUS_SHOP.name())
             .build())
             .collectList());
+  }
+
+  public Mono<List<Integer>> getRewardRuleIds(UserSession userSession, boolean isWin) {
+    List<Integer> modeRewardRuleIds = getModeRewardRuleIds(userSession);
+    if (modeRewardRuleIds.isEmpty()) {
+      return getPaymentRewardRuleIds(userSession, isWin)
+          .collectList();
+    }
+
+    return getPaymentRewardRuleIds(userSession, isWin)
+        .collectList()
+        .map(paymentRewardRuleIds -> {
+          var rewardRuleIds = new ArrayList<>(modeRewardRuleIds);
+          paymentRewardRuleIds.stream()
+              .filter(id -> !rewardRuleIds.contains(id))
+              .forEach(rewardRuleIds::add);
+          return rewardRuleIds;
+        });
+  }
+
+  private List<Integer> getModeRewardRuleIds(UserSession userSession) {
+    var gameType = BonusGameType.valueOf(userSession.getGameType());
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    var modes = bonusGameService.getModes(gameType);
+    var price = BetDataService.getBetPrice(bet, modes);
+    if (Objects.isNull(price) || price.equals(BetDataService.DEFAULT_PRICE)) {
+      return List.of();
+    }
+    var randomRewardIds = prizeService
+        .getRandomIds(gameType, BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE)), price, false);
+    if (randomRewardIds == null) {
+      return List.of();
+    }
+    return randomRewardIds.stream()
+        .map(Long::intValue)
+        .toList();
+  }
+
+  private Flux<Integer> getPaymentRewardRuleIds(UserSession userSession, boolean isWin) {
+    var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
+    int mode = BetDataService.getIntFromJsonString(bet.get(BetDataService.MODE));
+    Object rawPrice = bet.get(BetDataService.MODE_PRICE) != null ? bet.get(BetDataService.MODE_PRICE) : bet.get(BetDataService.PRICE);
+    if (rawPrice == null) {
+      return Flux.empty();
+    }
+
+    int price = BetDataService.getIntFromJsonString(rawPrice);
+    return paymentRulesService.getRulesByMnemonic(userSession.getGameType())
+        .filter(rule -> {
+          if (!Objects.equals(rule.getMode(), mode)) {
+            return false;
+          }
+          if (StringUtils.isBlank(rule.getPaymentValue())) {
+            return false;
+          }
+          return Objects.equals(Integer.valueOf(rule.getPaymentValue()), price);
+        })
+        .next()
+        .flatMapMany(rule -> {
+          List<Long> rewardRuleIds = isWin ? rule.getWinRewardRuleIds() : rule.getLoseRewardRuleIds();
+          return rewardRuleIds == null ? Flux.empty() : Flux.fromIterable(rewardRuleIds);
+        })
+        .filterWhen(this::isAdditionalRewardRule)
+        .map(Long::intValue);
+  }
+
+  private Mono<Boolean> isAdditionalRewardRule(Long rewardRuleId) {
+    return getPossibleRewardsByRandomIds(List.of(rewardRuleId))
+        .collectList()
+        .map(rewards -> containsNonBonusLeafReward(rewards) && !containsBonusLeafReward(rewards));
+  }
+
+  private boolean containsNonBonusLeafReward(List<Reward> rewards) {
+    return rewards.stream()
+        .anyMatch(this::containsNonBonusLeafReward);
+  }
+
+  private boolean containsNonBonusLeafReward(Reward reward) {
+    if (reward == null || reward.getType() == PrizeType.EMPTY) {
+      return false;
+    }
+
+    List<Reward> possibleRewards = reward.getPossibleRewards();
+    if (possibleRewards == null || possibleRewards.isEmpty()) {
+      return reward.getType() != PrizeType.BONUS;
+    }
+
+    return possibleRewards.stream()
+        .anyMatch(this::containsNonBonusLeafReward);
+  }
+
+  private boolean containsBonusLeafReward(List<Reward> rewards) {
+    return rewards.stream()
+        .anyMatch(this::containsBonusLeafReward);
+  }
+
+  private boolean containsBonusLeafReward(Reward reward) {
+    if (reward == null || reward.getType() == PrizeType.EMPTY) {
+      return false;
+    }
+
+    List<Reward> possibleRewards = reward.getPossibleRewards();
+    if (possibleRewards == null || possibleRewards.isEmpty()) {
+      return reward.getType() == PrizeType.BONUS;
+    }
+
+    return possibleRewards.stream()
+        .anyMatch(this::containsBonusLeafReward);
   }
 
   public Flux<Reward> apply(List<Reward> rewards, ApplyRewardUserData applyRewardUserData) {
