@@ -104,18 +104,11 @@ public class DefaultBuyService {
           if (StringUtils.isNotBlank(validate)) {
             return Mono.just(BonusGameBuyStatus.error(validate));
           }
-            String mnemonic = bonusGameSettingsService.getBaseGameType(gameBuy.getGameType());
-          return paymentRulesService.getRulesByMnemonic(mnemonic)
-              .filter(rule -> {
-                if (!Objects.equals(rule.getMode(), gameBuy.getMode())) {
-                  return false;
-                }
-                if (StringUtils.isBlank(rule.getPaymentValue())) {
-                  return false;
-                }
-                return Objects.equals(Integer.valueOf(rule.getPaymentValue()), gameBuy.getPrice());
-              })
-              .next()
+          String mnemonic = bonusGameSettingsService.getBaseGameType(gameBuy.getGameType());
+          return paymentRulesService.getRuleByMnemonicModeAndPaymentValue(
+                  mnemonic,
+                  gameBuy.getMode(),
+                  String.valueOf(gameBuy.getPrice()))
               .flatMap(rule -> {
                 if (PaymentKind.CURRENCY.name().equals(rule.getPaymentKind()) && StringUtils.isBlank(rule.getPaymentId())) {
                   return Mono.just(BonusGameBuyStatus.error("payment_id is required for CURRENCY games"));
@@ -205,7 +198,7 @@ public class DefaultBuyService {
         .setGameType(buy.getGameType())
         .setMode(buy.getMode())
         .setModePrice(buy.getPrice());
-    BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId())
+    BonusGameBuyExecuteData executeData = new BonusGameBuyExecuteData(rule.getPaymentKind(), rule.getPaymentId(), buy.getGame())
         .setBonusGameBuy(buyDto)
         .setNewUUID(sessionUuid)
         .setSapTransactionId(sessionUuid.toString())
@@ -220,7 +213,7 @@ public class DefaultBuyService {
             bonusGameType,
             data -> {
               var bet = BetDataService.toJsonBetData(buy.getMode(), price,
-                  bonusGameSettingsService.getPriceIndex(bonusGameType, price));
+                  bonusGameSettingsService.getPriceIndex(bonusGameType, price), buy.getGame());
               return rewardService.getRandomRewardsByRandomIds(randomIds)
                   .collectList()
                   .defaultIfEmpty(List.of())

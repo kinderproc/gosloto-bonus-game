@@ -67,20 +67,24 @@ public class BetJsonParser {
     }
 
     /**
-     * Вовзвращает значение числового поля
+     * Возвращает значение числового поля
      *
      * @param bet строка с json-ом из user_sessions.bet
      * @param key имя поля
      * @return значение
      */
     public Integer parseIntegerOrEmpty(String bet, String key) {
-        if (bet == null || bet.isBlank()) return 0;
+        if (bet == null || bet.isBlank()) {
+          return 0;
+        }
 
         try {
             JsonNode root = MAPPER.readTree(bet);
             JsonNode mode = root.path(key);
 
-            if (mode.isMissingNode() || mode.isNull()) return 0;
+            if (mode.isMissingNode() || mode.isNull()) {
+              return 0;
+            }
 
             return Integer.valueOf(mode.asText());
         } catch (Exception e) {
@@ -88,4 +92,31 @@ public class BetJsonParser {
             return 0;
         }
     }
+
+  /**
+   * Возвращает значение строкового поля
+   *
+   * @param bet строка с json-ом из user_sessions.bet
+   * @param key имя поля
+   * @return значение
+   */
+  public String parseStringOrEmpty(String bet, String key) {
+    if (bet == null || bet.isBlank()) {
+      return null;
+    }
+
+    try {
+      JsonNode root = MAPPER.readTree(bet);
+      JsonNode mode = root.path(key);
+
+      if (mode.isMissingNode() || mode.isNull()) {
+        return null;
+      }
+
+      return mode.asText();
+    } catch (Exception e) {
+      log.error("Failed to parse {}. bet='{}': {}", key, bet, e.getMessage(), e);
+      return null;
+    }
+  }
 }

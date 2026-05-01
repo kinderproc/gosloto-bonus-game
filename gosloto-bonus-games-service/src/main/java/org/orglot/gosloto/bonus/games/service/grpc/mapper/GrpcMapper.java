@@ -234,6 +234,7 @@ public class GrpcMapper {
                 .consumableUUID(request.getConsumableUUID().hasValue() ? request.getConsumableUUID().getValue() : null)
                 .sessionUUID(request.getSessionUUID().hasValue() ? request.getSessionUUID().getValue() : null)
                 .puzzleItemId(request.getPizzleItemId().hasValue() ? request.getPizzleItemId().getValue() : null)
+                .game(request.getGame().hasValue() ? request.getGame().getValue() : null)
                 .build();
     }
 
