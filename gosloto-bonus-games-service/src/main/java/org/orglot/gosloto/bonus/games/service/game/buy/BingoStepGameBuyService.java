@@ -223,7 +223,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .flatMap(status -> {
                 if ("SUCCESS".equals(status)) {
                   log.warn("Draw already played for user={}, drawId={}", userId, drawId);
-                  return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
+                  return Mono.just(BonusGameBuyStatus.error("session.ended"));
                 }
                 return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
                     .filter(session -> !"SUCCESS".equals(session.getStatus()))
