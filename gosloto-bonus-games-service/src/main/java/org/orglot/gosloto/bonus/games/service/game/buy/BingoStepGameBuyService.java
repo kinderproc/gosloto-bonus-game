@@ -258,11 +258,8 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .flatMap(rule -> rule.getVisualisationRewardRuleIds().stream())
               .toList();
           var levels = progressBarConfig.prizesListForDay(gameBuy.getGameType(), currentDayOfWeek());
-          var barcodeCount = gameBuy.getGameData().getCoupons().size();
           return generateCellRewards(gameBuy, allRewardRuleIds)
               .flatMap(cellRewardsList -> {
-                var initialStateByLevel = applyRealPrizeBars(
-                    cellRewardsList, gameBuy, levels, allRewardRuleIds, barcodeCount);
                 String cellRewardsJson;
                 try {
                   cellRewardsJson = JsonMapper.MAPPER.writeValueAsString(cellRewardsList);
@@ -287,8 +284,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                         sessionId,
                         userId,
                         levels,
-                        ticketRedisData,
-                        initialStateByLevel
+                        ticketRedisData
                     ))
                     .then(saveWinNumbers)
                     .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
@@ -355,77 +351,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     return Flux.fromIterable(gameBuy.getGameData().getCoupons())
         .flatMap(coupon -> generateCellRewardsForCoupon(coupon, allRewardRuleIds))
         .collectList();
-  }
-
-  private Map<Integer, int[]> applyRealPrizeBars(List<Map<String, Object>> cellRewardsList,
-                                                 BonusGameBuy gameBuy,
-                                                 List<RefreshBeanConfiguration.BingoStepProgressBarBean.RuslottoPrize> levels,
-                                                 List<Long> allRewardRuleIds,
-                                                 int barcodeCount) {
-    Map<Integer, int[]> initialStateByLevel = new HashMap<>();
-    if (cellRewardsList.isEmpty() || allRewardRuleIds.isEmpty() || barcodeCount == 0) {
-      return initialStateByLevel;
-    }
-    for (var level : levels) {
-      if (level.level() == null || level.level() == 1 || level.targetCount() == null) {
-        continue;
-      }
-      var moveId = level.rewardRuleIdMove();
-      var moveIdInRules = allRewardRuleIds.stream()
-          .anyMatch(id -> id != null && id.longValue() == moveId.longValue());
-      if (!moveIdInRules) {
-        continue;
-      }
-      var progressBarShift = allRewardRuleIds.size() * barcodeCount;
-      var closes = progressBarShift / level.targetCount();
-      var remainder = progressBarShift % level.targetCount();
-      var prizeRuleId = level.rewardRuleIdPrize();
-      if (prizeRuleId != null && closes > 0) {
-        addRealPrizeCells(cellRewardsList, gameBuy, closes, prizeRuleId.longValue());
-      }
-      initialStateByLevel.put(level.level(), new int[]{remainder, closes});
-    }
-    return initialStateByLevel;
-  }
-
-  private void addRealPrizeCells(List<Map<String, Object>> cellRewardsList,
-                                 BonusGameBuy gameBuy,
-                                 int count,
-                                 long prizeRuleId) {
-    if (count <= 0) {
-      return;
-    }
-    var barcodeToCombination = gameBuy.getGameData().getCoupons().stream()
-        .collect(Collectors.toMap(c -> c.getBarcode().toString(), BonusGameBuyCoupon::getCombination));
-    for (int i = 0; i < count; i++) {
-      var couponsWithFreeNumbers = cellRewardsList.stream()
-          .filter(coupon -> {
-            var allNums = barcodeToCombination.getOrDefault((String) coupon.get("barCode"), List.of());
-            var occupied = ((List<Map<String, Object>>) coupon.get("cells")).stream()
-                .map(c -> (Integer) c.get("number"))
-                .collect(Collectors.toSet());
-            return allNums.stream().anyMatch(n -> !occupied.contains(n));
-          })
-          .toList();
-      if (couponsWithFreeNumbers.isEmpty()) {
-        log.warn("No free numbers place: {}", count - i);
-        return;
-      }
-      var chosenCoupon = couponsWithFreeNumbers.get(random.nextInt(couponsWithFreeNumbers.size()));
-      var allNums = barcodeToCombination.get((String) chosenCoupon.get("barCode"));
-      var cells = (List<Map<String, Object>>) chosenCoupon.get("cells");
-      var occupied = cells.stream()
-          .map(c -> (Integer) c.get("number"))
-          .collect(Collectors.toSet());
-      var free = allNums.stream().filter(n -> !occupied.contains(n)).toList();
-      var chosenNumber = free.get(random.nextInt(free.size()));
-      Map<String, Object> newCell = new LinkedHashMap<>();
-      newCell.put("number", chosenNumber);
-      newCell.put("reward_rule_id", prizeRuleId);
-      newCell.put("reward_source", "REAL_PRIZE");
-      newCell.put("is_collected", false);
-      cells.add(newCell);
-    }
   }
 
   private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,

@@ -310,21 +310,11 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     ).flatMap(tuple -> {
       var progressBarLevels = tuple.getT1();
       var allTickets = tuple.getT2();
-      var totalMarkedWithoutPrize = allTickets.stream()
-          .mapToInt(t -> {
-            int count = 0;
-            var selected = t.selectedNumbers();
-            var prizes = t.prizeNumbers();
-            for (int i = 0; i < selected.length; i++) {
-              if (selected[i] == 1 && prizes[i] == 0) {
-                count++;
-              }
-            }
-            return count;
-          }).sum();
+      var totalMarkedWithoutPrize = countMarked(allTickets, false);
+      var totalMarkedWithPrize = countMarked(allTickets, true);
       return processAllProgressBarLevels(sessionId, userId, vizSession, barcodes,
-          allTickets, progressBarLevels, totalMarkedWithoutPrize)
-          .flatMap(updatedLevels -> {
+          allTickets, progressBarLevels, totalMarkedWithoutPrize, totalMarkedWithPrize, mobile)
+          .flatMap(progressResult -> {
             Mono<CellPrizeResult> cellPrize = checkCellPrize(sessionId, vizSession, number, barcodes, mobile);
             return cellPrize.defaultIfEmpty(new CellPrizeResult(List.of()))
                 .map(cellResult -> {
@@ -335,8 +325,9 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                           .prizeNumbers(prizeNumbersByBarcode.getOrDefault(barCode, List.of()))
                           .build())
                       .toList();
-                  List<PlayRewardData> allRewards = new ArrayList<>(cellResult.rewards());
-                  var progressBarsResponse = updatedLevels.stream()
+                  List<PlayRewardData> allRewards = new ArrayList<>(progressResult.realPrizeRewards());
+                  allRewards.addAll(cellResult.rewards());
+                  var progressBarsResponse = progressResult.levels().stream()
                       .map(lvl -> ProgressBarData.builder()
                           .level(lvl.level())
                           .targetCount(lvl.targetCount())
@@ -355,20 +346,96 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     });
   }
 
-  private Mono<List<ProgressBarLevel>> processAllProgressBarLevels(String sessionId, Long userId,
-                                                                   VisualisationUserGameEntity vizSession, List<String> barcodes,
-                                                                   List<VisualisationRedisService.TicketRedisData> allTickets,
-                                                                   List<VisualisationRedisService.ProgressBarState> progressBarLevels,
-                                                                   int totalMarkedWithoutPrize) {
+  private int countMarked(List<VisualisationRedisService.TicketRedisData> tickets, boolean withPrize) {
+    int target = withPrize ? 1 : 0;
+    return tickets.stream()
+        .mapToInt(t -> {
+          int count = 0;
+          var selected = t.selectedNumbers();
+          var prizes = t.prizeNumbers();
+          for (int i = 0; i < selected.length; i++) {
+            if (selected[i] == 1 && prizes[i] == target) {
+              count++;
+            }
+          }
+          return count;
+        }).sum();
+  }
+
+  private Mono<ProgressBarLevelsResult> processAllProgressBarLevels(String sessionId, Long userId,
+                                                                    VisualisationUserGameEntity vizSession, List<String> barcodes,
+                                                                    List<VisualisationRedisService.TicketRedisData> allTickets,
+                                                                    List<VisualisationRedisService.ProgressBarState> progressBarLevels,
+                                                                    int totalMarkedWithoutPrize,
+                                                                    int totalMarkedWithPrize,
+                                                                    String mobile) {
     return Flux.fromIterable(progressBarLevels)
         .concatMap(level -> {
           if (level.level() == 1) {
             return processBaseLevel(sessionId, userId, vizSession, barcodes, allTickets,
-                level, totalMarkedWithoutPrize);
+                level, totalMarkedWithoutPrize)
+                .map(lvl -> new LevelStep(lvl, List.of()));
           }
-          return Mono.just(new ProgressBarLevel(
-              level.level(), level.targetCount(), level.filled(), level.closeCount()));
+          return processRealLevel(sessionId, vizSession, level, totalMarkedWithPrize, mobile);
         })
+        .collectList()
+        .map(steps -> {
+          List<ProgressBarLevel> levels = new ArrayList<>(steps.size());
+          List<PlayRewardData> rewards = new ArrayList<>();
+          for (var step : steps) {
+            levels.add(step.level());
+            rewards.addAll(step.rewards());
+          }
+          return new ProgressBarLevelsResult(levels, rewards);
+        });
+  }
+
+  private Mono<LevelStep> processRealLevel(String sessionId,
+                                           VisualisationUserGameEntity vizSession,
+                                           VisualisationRedisService.ProgressBarState level,
+                                           int totalMarkedWithPrize,
+                                           String mobile) {
+    var targetCount = level.targetCount();
+    var closeCount = level.closeCount();
+    if (closeCount >= 1) {
+      return Mono.just(new LevelStep(
+          new ProgressBarLevel(level.level(), targetCount, targetCount, closeCount), List.of()));
+    }
+    var barClosed = targetCount > 0 && totalMarkedWithPrize >= targetCount;
+    var filledSteps = barClosed ? targetCount : totalMarkedWithPrize;
+    var newCloseCount = barClosed ? closeCount + 1 : closeCount;
+    if (barClosed) {
+      return visualisationRedisService.setClosedTotalAndIncrementCloseCount(
+              sessionId, level.level(), totalMarkedWithPrize)
+          .then(awardRealPrizes(sessionId, vizSession, level, mobile))
+          .map(rewards -> new LevelStep(
+              new ProgressBarLevel(level.level(), targetCount, filledSteps, newCloseCount), rewards));
+    }
+    return Mono.just(new LevelStep(
+        new ProgressBarLevel(level.level(), targetCount, filledSteps, newCloseCount), List.of()));
+  }
+
+  private Mono<List<PlayRewardData>> awardRealPrizes(String sessionId,
+                                                     VisualisationUserGameEntity vizSession,
+                                                     VisualisationRedisService.ProgressBarState level,
+                                                     String mobile) {
+    var prizeRuleId = level.rewardRuleIdPrize();
+    if (prizeRuleId == null) {
+      return Mono.just(List.of());
+    }
+    var multiplayer = Math.max(level.multiplayer(), 1);
+    return Flux.range(0, multiplayer)
+        .concatMap(i -> rewardService.getRandomRewardByRandomId(prizeRuleId.longValue())
+            .flatMap(reward -> {
+              if (reward.getType().equals(PrizeType.EMPTY)) {
+                return Mono.empty();
+              }
+              var playReward = toPlayReward(reward);
+              return executeDebit(mobile, vizSession.getGameType(), sessionId,
+                      vizSession.getUserId(), List.of(prizeRuleId))
+                  .then(appendToRewards(vizSession, playReward))
+                  .thenReturn(playReward);
+            }))
         .collectList();
   }
 
@@ -459,26 +526,20 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     if (matches.isEmpty()) {
       return Mono.just(new CellPrizeResult(List.of()));
     }
-    return visualisationRedisService.getAllProgressBars(sessionId)
-        .flatMap(progressBars -> {
-          List<Mono<PlayRewardData>> rewards = matches.stream()
-              .map(match -> processCellPrize(sessionId, visualisationUserGame, match, progressBars, mobile))
-              .toList();
-          return Flux.merge(rewards)
-              .collectList()
-              .map(CellPrizeResult::new);
-        });
+    List<Mono<PlayRewardData>> rewards = matches.stream()
+        .map(match -> processCellPrize(sessionId, visualisationUserGame, match, mobile))
+        .toList();
+    return Flux.merge(rewards)
+        .collectList()
+        .map(CellPrizeResult::new);
   }
 
   private Mono<PlayRewardData> processCellPrize(String sessionId,
                                                 VisualisationUserGameEntity visualisationUserGame,
                                                 CellMatch match,
-                                                List<VisualisationRedisService.ProgressBarState> progressBars,
                                                 String mobile) {
     var cell = match.cell();
     var rewardRuleId = cell.getRewardRuleId();
-    var isRealPrize = "REAL_PRIZE".equals(cell.getRewardSource());
-    var debitCount = isRealPrize ? resolveMultiplayer(progressBars, rewardRuleId) : 1;
     return markCellRewardCollected(visualisationUserGame, match.barCode(), cell.getNumber())
         .then(rewardService.getRandomRewardByRandomId(rewardRuleId))
         .flatMap(reward -> {
@@ -486,24 +547,11 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
             return Mono.empty();
           }
           var playReward = toPlayReward(reward);
-          return Flux.range(0, debitCount)
-              .concatMap(i -> executeDebit(mobile, visualisationUserGame.getGameType(), sessionId,
-                  visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue())))
+          return executeDebit(mobile, visualisationUserGame.getGameType(), sessionId,
+                  visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue()))
               .then(appendToRewards(visualisationUserGame, playReward))
               .thenReturn(playReward);
         });
-  }
-
-  private int resolveMultiplayer(List<VisualisationRedisService.ProgressBarState> progressBars,
-                                 Long rewardRuleId) {
-    if (rewardRuleId == null) {
-      return 1;
-    }
-    return progressBars.stream()
-        .filter(pb -> pb.rewardRuleIdPrize() != null && pb.rewardRuleIdPrize().longValue() == rewardRuleId.longValue())
-        .map(VisualisationRedisService.ProgressBarState::multiplayer)
-        .findFirst()
-        .orElse(1);
   }
 
   private CellReward findCellReward(List<CouponCellRewards> cellRewardsList,
@@ -692,6 +740,12 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   private record ProgressBarLevel(int level, int targetCount, int filledSteps, int closeCount) {
+  }
+
+  private record LevelStep(ProgressBarLevel level, List<PlayRewardData> rewards) {
+  }
+
+  private record ProgressBarLevelsResult(List<ProgressBarLevel> levels, List<PlayRewardData> realPrizeRewards) {
   }
 
   private record CellMatch(String barCode, CellReward cell) {
