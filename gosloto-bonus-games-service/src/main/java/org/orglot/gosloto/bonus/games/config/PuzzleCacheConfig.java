@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.orglot.gosloto.bonus.games.properties.RedisConfigProperties;
 import org.orglot.gosloto.starter.cache.CacheType;
 import org.orglot.gosloto.starter.cache.RegistryBuilder;
+import org.orglot.gosloto.starter.cache.local.LocalCacheProperties;
 import org.orglot.gosloto.starter.cache.local.LocalCacheRegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisOperationsRegistryBuilder;
 import org.orglot.gosloto.starter.cache.redis.RedisProperties;
