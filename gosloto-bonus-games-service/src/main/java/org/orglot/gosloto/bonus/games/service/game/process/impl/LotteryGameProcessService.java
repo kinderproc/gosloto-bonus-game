@@ -49,7 +49,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
   };
 
   private static final List<String> BASE_PRICE_GAMES = List.of("BINGOLUKOMORIE", "GUESSBARREL",
-      "RUSLOTTODRAWING_SOFT", "RUSLOTTODRAWING");
+      "RUSLOTTODRAWING_SOFT", "RUSLOTTODRAWING", "GUESSBARREL_SOFT");
 
   private final BonusGameSettingsService bonusGameSettingsService;
   private final RewardService rewardService;
