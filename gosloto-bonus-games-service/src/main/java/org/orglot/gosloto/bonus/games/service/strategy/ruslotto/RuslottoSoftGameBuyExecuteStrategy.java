@@ -99,6 +99,7 @@ public class RuslottoSoftGameBuyExecuteStrategy implements BonusGameBuyExecuteSt
             data.getPrice()
         ),
         data.getMultiplier(),
+        data.getGameUrl(),
         betCoupons
     );
     List<Integer> prizeList = betCoupons.stream()
