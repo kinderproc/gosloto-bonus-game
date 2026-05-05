@@ -246,6 +246,7 @@ public class GrpcMapper {
             .step(request.getStep().hasValue() ? request.getStep().getValue() : null)
             .number(request.getNumber().hasValue() ? request.getNumber().getValue() : null)
             .barcodes(request.getBarcodesList().isEmpty() ? null : request.getBarcodesList())
+            .mobile(request.getMobile())
             .build();
     }
 

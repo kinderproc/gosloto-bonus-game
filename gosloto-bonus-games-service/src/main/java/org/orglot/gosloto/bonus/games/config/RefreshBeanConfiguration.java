@@ -11,8 +11,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Configuration
 @Import(DictionaryConfiguration.class)
@@ -51,19 +53,59 @@ public class RefreshBeanConfiguration {
         return List.of();
       }
       return values.stream()
-          .map(map -> new RuslottoPrize(
-              (Integer) map.get("reward_rule_id"),
-              (Integer) map.get("level"),
-              (Integer) map.get("target_count")
-          ))
+          .map(BingoStepProgressBarBean::toPrize)
           .toList();
+    }
+
+    /**
+     * Возвращает прогресс бары для конкретного дня недели
+     */
+    public List<RuslottoPrize> prizesListForDay(String key, int dayOfWeek) {
+      var all = prizesList(key);
+      List<RuslottoPrize> result = new ArrayList<>();
+      var isDayWeek = dayOfWeek == 3 || dayOfWeek == 7;
+      for (var prize : all) {
+        if (prize.level() != null && prize.level() == 1) {
+          result.add(prize);
+          continue;
+        }
+        Integer dayNumber = prize.dayNumber();
+        if (isDayWeek && Objects.equals(dayNumber, dayOfWeek)) {
+          result.add(prize);
+        } else if (!isDayWeek && Objects.equals(dayNumber, 0)) {
+          result.add(prize);
+        }
+      }
+      return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static RuslottoPrize toPrize(Map<String, Object> map) {
+      var ids = (List<Integer>) map.get("reward_rule_ids");
+      return new RuslottoPrize(
+          ids,
+          (Integer) map.get("level"),
+          (Integer) map.get("target_count"),
+          (Integer) map.get("multiplayer"),
+          (Integer) map.get("day_number")
+      );
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RuslottoPrize(
-        Integer rewardRuleId,
+        List<Integer> rewardRuleIds,
         Integer level,
-        Integer targetCount) {
+        Integer targetCount,
+        Integer multiplayer,
+        Integer dayNumber) {
+
+      public Integer rewardRuleIdMove() {
+        return rewardRuleIds != null && !rewardRuleIds.isEmpty() ? rewardRuleIds.get(0) : null;
+      }
+
+      public Integer rewardRuleIdPrize() {
+        return rewardRuleIds != null && rewardRuleIds.size() > 1 ? rewardRuleIds.get(1) : null;
+      }
     }
   }
 }

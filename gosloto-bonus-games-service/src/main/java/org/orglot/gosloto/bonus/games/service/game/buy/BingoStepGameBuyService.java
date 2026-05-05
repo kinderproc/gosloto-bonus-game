@@ -35,6 +35,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -204,7 +205,7 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .toList();
         })
         .flatMap(tickets -> {
-          var progressBarLevels = progressBarConfig.prizesList(session.getGameType());
+          var progressBarLevels = progressBarConfig.prizesListForDay(session.getGameType(), currentDayOfWeek());
           return visualisationRedisService.initSession(sessionId, userId, progressBarLevels, tickets);
         })
         .doOnError(e -> log.error("Failed to parse combinations/cellRewards for session {}: {}",
@@ -264,8 +265,11 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           if (!visualizationActive) {
             return Mono.just(new BonusGameBuyStatus("visualisation.not.active"));
           }
-          var levels = progressBarConfig.prizesList(gameBuy.getGameType());
-          return generateCellRewards(gameBuy, gameType)
+          var allRewardRuleIds = rulesList.stream()
+              .flatMap(rule -> rule.getVisualisationRewardRuleIds().stream())
+              .toList();
+          var levels = progressBarConfig.prizesListForDay(gameBuy.getGameType(), currentDayOfWeek());
+          return generateCellRewards(gameBuy, allRewardRuleIds)
               .flatMap(cellRewardsList -> {
                 String cellRewardsJson;
                 try {
@@ -293,7 +297,6 @@ public class BingoStepGameBuyService extends DefaultBuyService {
                         levels,
                         ticketRedisData
                     ))
-                    .then(visualisationRedisService.initProgressBars(sessionId, progressBarConfig.prizesList(gameBuy.getGameType())))
                     .then(saveWinNumbers)
                     .thenReturn(new BonusGameBuyStatus(PurchaseStatus.SUCCESS, sessionUUID));
               });
@@ -352,24 +355,13 @@ public class BingoStepGameBuyService extends DefaultBuyService {
     return result;
   }
 
-  private Mono<List<Map<String, Object>>> generateCellRewards(BonusGameBuy gameBuy, String gameType) {
-    if (gameBuy.getGameData() == null || gameBuy.getGameData().getCoupons() == null) {
+  private Mono<List<Map<String, Object>>> generateCellRewards(BonusGameBuy gameBuy, List<Long> allRewardRuleIds) {
+    if (gameBuy.getGameData() == null || gameBuy.getGameData().getCoupons() == null || allRewardRuleIds.isEmpty()) {
       return Mono.just(List.of());
     }
-    return paymentRulesService.getRulesByMnemonic(gameType)
-        .collectList()
-        .flatMap(rulesList -> {
-          var allRewardRuleIds = rulesList.stream()
-              .flatMap(rule -> rule.getVisualisationRewardRuleIds().stream())
-              .toList();
-          if (allRewardRuleIds.isEmpty()) {
-            return Mono.just(List.<Map<String, Object>>of());
-          }
-          return Flux.fromIterable(gameBuy.getGameData().getCoupons())
-              .flatMap(coupon -> generateCellRewardsForCoupon(coupon, allRewardRuleIds))
-              .collectList();
-        })
-        .defaultIfEmpty(List.of());
+    return Flux.fromIterable(gameBuy.getGameData().getCoupons())
+        .flatMap(coupon -> generateCellRewardsForCoupon(coupon, allRewardRuleIds))
+        .collectList();
   }
 
   private Mono<Map<String, Object>> generateCellRewardsForCoupon(BonusGameBuyCoupon coupon,
@@ -465,6 +457,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           return List.of(drawInfo);
         })
         .defaultIfEmpty(List.of());
+  }
+
+  private int currentDayOfWeek() {
+    return LocalDate.now().getDayOfWeek().getValue();
   }
 
   protected String validateGameBuy(BonusGameBuy gameBuy) {
