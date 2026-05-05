@@ -98,17 +98,19 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var userId = Long.valueOf(gameBuy.getUserId());
           var gameType = gameBuy.getGameType();
           var drawId = gameBuy.getGameData().getDrawId();
-          return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
-              .flatMap(existingSession -> {
-                if (!"SUCCESS".equals(existingSession.getStatus())) {
-                  return handleExistingSession(existingSession, userId, drawId);
-                }
-                if (Objects.equals(existingSession.getDrawId(), drawId)) {
-                  return Mono.just(new BonusGameBuyStatus("session.ended"));
-                }
-                return Mono.empty();
-              })
-              .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
+          return visualisationUserGameService.findStatusByUserIdAndDrawId(userId, drawId)
+              .filter("SUCCESS"::equals)
+              .map(s -> new BonusGameBuyStatus("session.ended"))
+              .switchIfEmpty(Mono.defer(() ->
+                  visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                      .flatMap(existingSession -> {
+                        if (!"SUCCESS".equals(existingSession.getStatus())) {
+                          return handleExistingSession(existingSession, userId, drawId);
+                        }
+                        return Mono.empty();
+                      })
+                      .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)))
+              ));
         })
         .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
   }
