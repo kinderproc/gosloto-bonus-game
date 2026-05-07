@@ -201,6 +201,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           .createIfNotExists(true)
           .rewardRuleIds(ruleIds)
           .build();
+      log.info("debit request {}", request);
       return accrualClient.transactionalOperations().debit(request)
           .flatMap(resp -> {
             if (resp.getError() != null) {
