@@ -11,10 +11,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Configuration
 @Import(DictionaryConfiguration.class)
@@ -58,25 +58,27 @@ public class RefreshBeanConfiguration {
     }
 
     /**
-     * Возвращает прогресс бары для конкретного дня недели
+     * Возвращает прогресс бары для конкретного дня недели.
      */
     public List<RuslottoPrize> prizesListForDay(String key, int dayOfWeek) {
-      var all = prizesList(key);
-      List<RuslottoPrize> result = new ArrayList<>();
-      var isDayWeek = dayOfWeek == 3 || dayOfWeek == 7;
-      for (var prize : all) {
-        if (prize.level() != null && prize.level() == 1) {
-          result.add(prize);
-          continue;
-        }
-        Integer dayNumber = prize.dayNumber();
-        if (isDayWeek && Objects.equals(dayNumber, dayOfWeek)) {
-          result.add(prize);
-        } else if (!isDayWeek && Objects.equals(dayNumber, 0)) {
-          result.add(prize);
-        }
+      return prizesList(key).stream()
+          .filter(p -> p.level() != null)
+          .collect(Collectors.groupingBy(RuslottoPrize::level))
+          .values().stream()
+          .flatMap(group -> chooseProgressBarForDay(group, dayOfWeek).stream())
+          .toList();
+    }
+
+    private static List<RuslottoPrize> chooseProgressBarForDay(List<RuslottoPrize> bars, int dayOfWeek) {
+      if (bars.get(0).level() == 1) {
+        return bars;
       }
-      return result;
+      return bars.stream()
+          .filter(p -> Objects.equals(p.dayNumber(), dayOfWeek))
+          .findFirst()
+          .or(() -> bars.stream().filter(p -> Objects.equals(p.dayNumber(), 0)).findFirst())
+          .map(List::of)
+          .orElse(List.of());
     }
 
     @SuppressWarnings("unchecked")
