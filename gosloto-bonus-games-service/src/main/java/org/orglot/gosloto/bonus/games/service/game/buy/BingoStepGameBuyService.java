@@ -98,9 +98,19 @@ public class BingoStepGameBuyService extends DefaultBuyService {
           var userId = Long.valueOf(gameBuy.getUserId());
           var gameType = gameBuy.getGameType();
           var drawId = gameBuy.getGameData().getDrawId();
-          return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
-              .flatMap(existingSession -> handleExistingSession(existingSession, userId, gameBuy.getGameData().getDrawId()))
-              .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)));
+          return visualisationUserGameService.findStatusByUserIdAndDrawId(userId, drawId)
+              .filter("SUCCESS"::equals)
+              .map(s -> new BonusGameBuyStatus("session.ended"))
+              .switchIfEmpty(Mono.defer(() ->
+                  visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                      .flatMap(existingSession -> {
+                        if (!"SUCCESS".equals(existingSession.getStatus())) {
+                          return handleExistingSession(existingSession, userId, drawId);
+                        }
+                        return Mono.empty();
+                      })
+                      .switchIfEmpty(Mono.defer(() -> createNewSession(gameBuy, userId, gameType, drawId)))
+              ));
         })
         .doOnError(error -> log.error("Error in BingoStepGameBuyService.buyGame: {}", error.getMessage()));
   }
@@ -215,9 +225,10 @@ public class BingoStepGameBuyService extends DefaultBuyService {
               .flatMap(status -> {
                 if ("SUCCESS".equals(status)) {
                   log.warn("Draw already played for user={}, drawId={}", userId, drawId);
-                  return Mono.just(BonusGameBuyStatus.error("session.already.exists"));
+                  return Mono.just(BonusGameBuyStatus.error("session.ended"));
                 }
                 return visualisationUserGameService.getVisualisationUserGameSession(userId, gameType)
+                    .filter(session -> !"SUCCESS".equals(session.getStatus()))
                     .map(session -> new BonusGameBuyStatus(
                         PurchaseStatus.SUCCESS,
                         UUID.fromString(session.getSessionId())));
