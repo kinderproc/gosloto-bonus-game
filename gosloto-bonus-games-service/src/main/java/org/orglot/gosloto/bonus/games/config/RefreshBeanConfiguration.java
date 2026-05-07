@@ -53,7 +53,7 @@ public class RefreshBeanConfiguration {
         return List.of();
       }
       return values.stream()
-          .map(BingoStepProgressBarBean::toPrize)
+          .map(v -> toPrize(v))
           .toList();
     }
 
@@ -69,7 +69,7 @@ public class RefreshBeanConfiguration {
           .toList();
     }
 
-    private static List<RuslottoPrize> chooseProgressBarForDay(List<RuslottoPrize> bars, int dayOfWeek) {
+    private List<RuslottoPrize> chooseProgressBarForDay(List<RuslottoPrize> bars, int dayOfWeek) {
       if (bars.get(0).level() == 1) {
         return bars;
       }
@@ -81,8 +81,7 @@ public class RefreshBeanConfiguration {
           .orElse(List.of());
     }
 
-    @SuppressWarnings("unchecked")
-    private static RuslottoPrize toPrize(Map<String, Object> map) {
+    private RuslottoPrize toPrize(Map<String, Object> map) {
       var ids = (List<Integer>) map.get("reward_rule_ids");
       return new RuslottoPrize(
           ids,
