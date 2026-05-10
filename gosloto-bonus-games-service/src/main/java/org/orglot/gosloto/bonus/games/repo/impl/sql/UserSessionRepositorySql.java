@@ -56,7 +56,8 @@ public final class UserSessionRepositorySql {
             """;
 
     public static final String FIND_ACTIVE_SESSION_BY_PAYMENT = """
-            SELECT * FROM users_sessions
+            select uuid, user_id, game_type, payment_kind, payment_id, session_state, create_date, update_date, bet, last_prize, prize
+            FROM users_sessions
             WHERE user_id = :user_id
               AND game_type = :game_type
               AND payment_kind = :payment_kind
