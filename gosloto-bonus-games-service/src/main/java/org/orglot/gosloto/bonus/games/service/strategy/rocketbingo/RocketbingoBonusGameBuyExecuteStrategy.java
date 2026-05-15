@@ -121,6 +121,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
                   data.getPrice()
               ),
               data.getMultiplier(),
+              data.getGameUrl(),
               betCoupons
           );
           List<Integer> prizeList = List.of(totalPrize);

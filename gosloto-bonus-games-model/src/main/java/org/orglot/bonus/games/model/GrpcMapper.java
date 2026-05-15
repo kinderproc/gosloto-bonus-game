@@ -226,7 +226,10 @@ public class GrpcMapper {
             NullableString.getDefaultInstance())
         .setPizzleItemId(Objects.nonNull(gameBuy.getPuzzleItemId()) ?
             NullableLong.newBuilder().setValue(gameBuy.getPuzzleItemId()).build() :
-            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build());
+            NullableLong.newBuilder().setNull(NullValue.NULL_VALUE).build())
+        .setGame(Objects.nonNull(gameBuy.getGame()) ?
+            NullableString.newBuilder().setValue(gameBuy.getGame()).build() :
+            NullableString.newBuilder().setNull(NullValue.NULL_VALUE).build());
     if (Objects.nonNull(gameBuy.getDevicePlatform())) {
       builder.setDevicePlatform(gameBuy.getDevicePlatform());
     }

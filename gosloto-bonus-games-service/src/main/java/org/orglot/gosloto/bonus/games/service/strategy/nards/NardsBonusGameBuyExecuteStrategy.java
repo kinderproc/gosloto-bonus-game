@@ -76,6 +76,7 @@ public class NardsBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteStra
               gameBuy.getModePrice(),
               bonusGameSettingsService.getPriceIndex(BonusGameType.valueOf(gameBuy.getGameType()), price),
               data.getMultiplier(),
+              data.getGameUrl(),
               coupons
           );
           return Flux.fromIterable(coupons)

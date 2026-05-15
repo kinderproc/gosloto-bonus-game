@@ -20,4 +20,5 @@ public class BonusGameBuyExecuteData {
   private List<BonusGameBuyCouponDto> coupons;
   private final String paymentKind;
   private final String paymentId;
+  private final String gameUrl;
 }

@@ -108,6 +108,7 @@ public class GuessBarrelSoftGameBuyExecuteStrategy implements BonusGameBuyExecut
                   data.getPrice()
               ),
               data.getMultiplier(),
+              data.getGameUrl(),
               betCoupons
           );
           List<Integer> prizeList = betCoupons.stream()
