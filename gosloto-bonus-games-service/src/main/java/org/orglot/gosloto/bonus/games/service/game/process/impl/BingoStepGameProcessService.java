@@ -751,4 +751,5 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
 
   private record CellMatch(String barCode, CellReward cell) {
   }
+
 }
