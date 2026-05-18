@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.orglot.bonus.games.model.PrizeSubType;
 
 @Data
 @Builder
@@ -31,7 +30,7 @@ public class PlayRewardData {
   /**
    * Подтип
    */
-  private PrizeSubType prizeSubType;
+  private String prizeSubType;
   /**
    * описание
    */

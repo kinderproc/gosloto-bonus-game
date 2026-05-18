@@ -336,7 +336,7 @@ public class GrpcMapper {
                 .id(r.getId().hasValue() ? r.getId().getValue() : null)
                 .url(r.getUrl().hasValue() ? r.getUrl().getValue() : null)
                 .value(r.getValue().hasValue() ? r.getValue().getValue() : null)
-                .prizeSubType(r.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(r.getPrizeSubType().getValue()) : null)
+                .prizeSubType(r.getPrizeSubType().hasValue() ? r.getPrizeSubType().getValue() : null)
                 .type(r.getType().hasValue() ? PrizeType.valueOf(r.getType().getValue()) : null)
                 .description(r.getDescription().hasValue() ? r.getDescription().getValue() : null)
                 .name(r.getName().hasValue() ? r.getName().getValue() : null)
