@@ -124,7 +124,7 @@ public class SkillGameProcessService extends AbstractBonusGameProcessHandler {
                 .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
     }
 
-  private int calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
+  private Integer calculateTotalPrize(UserSession userSession, Boolean isWin, int score, int avscore) {
     var bet = BetDataService.fromJsonBetData(userSession.getBet(), BetDataService.BET_DATA_TYPE_REF);
     var modes = bonusGameSettingsService.getModes(BonusGameType.valueOf(userSession.getGameType()));
     var price = BetDataService.getBetPrice(bet, modes);

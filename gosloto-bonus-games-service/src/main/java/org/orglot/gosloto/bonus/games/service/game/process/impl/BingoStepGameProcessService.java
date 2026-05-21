@@ -158,8 +158,8 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       log.error("Failed to parse rewards for complete: {}", e.getMessage());
       rewards = List.of();
     }
-    int totalPrize = rewards.stream()
-        .mapToInt(Reward::getValue)
+    int totalPrize = (int) rewards.stream()
+        .mapToLong(Reward::getValue)
         .sum();
     return visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
@@ -726,7 +726,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         .id(reward.getId())
         .url(reward.getUrl())
         .iconUrl(reward.getUrl())
-        .value(reward.getValue())
+        .value(reward.getValue().intValue())
         .prizeSubType(reward.getPrizeSubType())
         .type(reward.getType())
         .description(reward.getDescription())

@@ -34,7 +34,7 @@ public class RuslottoCalcWinCombinationService implements
     boolean isWin = type != RuslottoTypes.WITHOUT_WIN;
     List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
 
-    int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
+    int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).map(Long::intValue).orElse(0) : 0;
     var result = new RuslottoWinCalculateResult()
         .setWinCombination(winComb)
         .setPrize(combPrize);

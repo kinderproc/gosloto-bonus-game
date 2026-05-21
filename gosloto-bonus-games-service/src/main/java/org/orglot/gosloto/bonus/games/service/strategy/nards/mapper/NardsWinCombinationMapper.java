@@ -51,7 +51,7 @@ public interface NardsWinCombinationMapper {
               return new NardsRewardCombinationData()
                   .setType(reward.getType())
                   .setPrizeSubType(toNardsCombinationPrizeSubType(t.getT2()))
-                  .setPrize(reward.getValue());
+                  .setPrize(reward.getValue().intValue());
             }
         ).orElse(null);
   }
@@ -65,7 +65,7 @@ public interface NardsWinCombinationMapper {
               return new NardsRewardParityData()
                   .setType(reward.getType())
                   .setPrizeSubType(toNardsParityPrizeSubType(t.getT2()))
-                  .setPrize(reward.getValue());
+                  .setPrize(reward.getValue().intValue());
                 }
 
             )

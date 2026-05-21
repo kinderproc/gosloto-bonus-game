@@ -33,7 +33,7 @@ public class GuessBarrelCalcWinCombinationService implements
       return rewardService.getRewardByPrizeSubType(data.getRewardRandomId(), data.getPrizeSubType())
         .flatMap(reward -> rewardService.getRandomRewardByRandomId(reward.getId()))
         .map(reward -> {
-          long baseAmount = Optional.ofNullable(reward.getValue()).orElse(0);
+          long baseAmount = Optional.ofNullable(reward.getValue()).orElse(0L);
           var total = winCalculator.calculateWinAmount(data.getMultiplier(), baseAmount);
           return new GuessBarrelWinCalculateResult()
               .setPrize(total)

@@ -355,7 +355,7 @@ public class RewardService {
   public Flux<PuzzleItem> determineARandomUserPuzzleItem(Reward reward, long userId) {
     return Objects.isNull(reward.getValue()) || reward.getValue() <= 0 ?
         Flux.empty() :
-        Flux.range(0, reward.getValue())
+        Flux.range(0, reward.getValue().intValue())
             .flatMap(next -> userPuzzleItemService.getRandomNotUsed(userId, reward.getId()));
   }
 
@@ -370,7 +370,7 @@ public class RewardService {
   private Flux<Reward> applyBonusReward(Reward reward, UUID sessionUUID, String mobile,
                                         String refillReason, String refillBonusDescription,
                                         Integer bonusLifeTimeMonths, Integer bonusLifeTimeDays) {
-    return purchaseService.refillBonus(reward.getValue(), refillReason,
+    return purchaseService.refillBonus(reward.getValue().intValue(), refillReason,
             mobile, sessionUUID, bonusLifeTimeMonths, bonusLifeTimeDays, refillBonusDescription)
         .filter(refillSuccess -> refillSuccess)
         .flatMap(result -> Mono.just(reward))
@@ -387,7 +387,7 @@ public class RewardService {
 
   private Flux<Reward> applyCurrencyReward(Reward reward, long userId, String description) {
     return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
-            reward.getValue(), description)
+            reward.getValue().intValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
         .doOnError(error -> log.error("Error when applyCurrency: {}", error.getMessage()))
@@ -443,7 +443,7 @@ public class RewardService {
   }
 
   private Mono<Reward> applyAttemptAtThePrizeGame(Reward reward, long userId, UUID sessionUUID) {
-    return purchaseService.refillAttempt(userId, reward.getValue(), sessionUUID)
+    return purchaseService.refillAttempt(userId, reward.getValue().intValue(), sessionUUID)
         .map(result -> reward)
         .doOnError(error -> log.error("Error when applyAttemptAtThePrizeGame: {}", error.getMessage()));
   }
@@ -472,21 +472,21 @@ public class RewardService {
               //идентификатор редкости для выборки пазла
               .id(range.getPrizeId())
               .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
-              .value(range.getCount())
+              .value((long) range.getCount())
               .build()
       );
       case "BONUS", "ATTEMPT_AT_THE_PRIZE_GAME" -> Mono.just(
           Reward.builder()
-              .value(range.getCount())
+              .value((long) range.getCount())
               .type(PrizeType.valueOf(range.getPrizeType()))
               .build()
       );
       case "PROFILE_ELEMENTS" -> buildProfileElement(range);
-      case "EMPTY" -> Mono.just(Reward.builder().value(0).type(PrizeType.EMPTY).build());
+      case "EMPTY" -> Mono.just(Reward.builder().value(0L).type(PrizeType.EMPTY).build());
       default -> Mono.just(
           Reward.builder()
               .prizeSubType(Objects.nonNull(range.getPrizeSubType()) ? PrizeSubType.valueOf(range.getPrizeSubType()) : null)
-              .value(range.getCount())
+              .value((long) range.getCount())
               .type(PrizeType.valueOf(range.getPrizeType()))
               .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
               .build()
@@ -497,11 +497,11 @@ public class RewardService {
   private Mono<Reward> buildProfileElement(Range range) {
     return Objects.isNull(range.getPrizeId()) ? Mono.just(Reward.builder()
         .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
-        .value(range.getCount())
+        .value((long) range.getCount())
         .type(PrizeType.valueOf(range.getPrizeType()))
         .build()) : Mono.just(Reward.builder()
             .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
-            .value(range.getCount())
+            .value((long) range.getCount())
             .type(PrizeType.valueOf(range.getPrizeType()))
             .id(range.getPrizeId())
             .build())

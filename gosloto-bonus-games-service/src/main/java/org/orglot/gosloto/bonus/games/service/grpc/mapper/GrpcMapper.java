@@ -657,7 +657,7 @@ public class GrpcMapper {
             r.setUrl(NullableString.getDefaultInstance());
         }
         if (Objects.nonNull(reward.getValue())) {
-            r.setValue(NullableInt.newBuilder().setValue(reward.getValue()).build());
+            r.setValue(NullableInt.newBuilder().setValue(reward.getValue().intValue()).build());
         } else {
             r.setValue(NullableInt.getDefaultInstance());
         }
@@ -699,7 +699,7 @@ public class GrpcMapper {
                     .type(rewardGrpc.getType().hasValue() ? PrizeType.valueOf(rewardGrpc.getType().getValue()) : null)
                     .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rewardGrpc.getPrizeSubType().getValue()) :
                         null)
-                    .value(rewardGrpc.getValue().hasValue() ? rewardGrpc.getValue().getValue() : null)
+                    .value(rewardGrpc.getValue().hasValue() ? (long) rewardGrpc.getValue().getValue() : null)
                     .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
                     .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
                     .name(rewardGrpc.getName().hasValue() ? rewardGrpc.getName().getValue() : null)

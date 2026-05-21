@@ -226,14 +226,14 @@ public class DefaultBuyService {
                           buy.getUserId(),
                           bet,
                           sessionUuid.toString(),
-                          rewards.stream().map(Reward::getValue).toList(),
+                          rewards.stream().map(Reward::getValue).map(Long::intValue).toList(),
                           platform,
                           os
                       )
                       .doOnNext(uuid -> logRepository.log(new NewBonusGameSessionMessage(
                           buy.getGameType(),
                           price,
-                          rewards.stream().map(Reward::getValue).mapToInt(Integer::intValue).sum(),
+                          rewards.stream().map(Reward::getValue).mapToInt(Long::intValue).sum(),
                           NewBonusGameSessionMessage.SessionState.CREATE)))
                   );
             }

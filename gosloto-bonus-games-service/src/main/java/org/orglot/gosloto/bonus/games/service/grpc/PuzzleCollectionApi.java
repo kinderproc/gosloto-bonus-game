@@ -36,7 +36,7 @@ public class PuzzleCollectionApi extends ReactorGrpcPuzzleCollectionServiceGrpc.
     public Flux<Puzzle> randomPuzzle(RandomPuzzleRequest request) {
         return rewardService.applyPuzzleItemReward(
                 Reward.builder()
-                        .value(request.getCount())
+                        .value((long) request.getCount())
                         .id(request.getPuzzleId())
                         .build(), request.getUserId()
         ).map(reward -> {

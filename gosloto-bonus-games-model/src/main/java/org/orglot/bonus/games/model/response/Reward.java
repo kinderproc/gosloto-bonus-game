@@ -33,7 +33,7 @@ public class Reward {
     /**
      * ценность награды (необязательное поле)
      */
-    private Integer value;
+    private Long value;
     /**
      * Подтип
      */

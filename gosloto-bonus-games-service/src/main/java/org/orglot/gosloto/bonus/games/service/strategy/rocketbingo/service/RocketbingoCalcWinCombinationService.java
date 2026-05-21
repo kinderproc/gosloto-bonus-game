@@ -37,7 +37,7 @@ public class RocketbingoCalcWinCombinationService implements
     boolean isWin = type != RocketbingoTypes.WITHOUT;
     List<Integer> winComb = combinationProcessor.calculate(data.getPlayed(), type);
 
-    int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
+    int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).map(Long::intValue).orElse(0) : 0;
     var result = new RocketbingoWinCalculateResult()
         .setWinCombination(winComb)
         .setPrize(combPrize);
@@ -61,7 +61,7 @@ public class RocketbingoCalcWinCombinationService implements
     for (RocketbingoWinCombinationCalculateData data : dataList) {
       var type = RocketbingoTypes.valueOf(data.getPrizeSubType().name());
       boolean isWin = type != RocketbingoTypes.WITHOUT;
-      int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).orElse(0) : 0;
+      int combPrize = isWin ? Optional.ofNullable(data.getReward()).map(Reward::getValue).map(Long::intValue).orElse(0) : 0;
       var result = new RocketbingoWinCalculateResult()
           .setWinCombination(calculateCombined)
           .setPrize(combPrize);

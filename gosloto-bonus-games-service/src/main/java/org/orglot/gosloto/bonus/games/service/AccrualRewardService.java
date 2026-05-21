@@ -106,7 +106,7 @@ public class AccrualRewardService {
         continue;
       }
 
-      int puzzleItemsCount = reward.getValue() == null || reward.getValue() <= 0 ? 1 : reward.getValue();
+      int puzzleItemsCount = reward.getValue() == null || reward.getValue().intValue() <= 0 ? 1 : reward.getValue().intValue();
       int enrichedRewardsCount = 0;
 
       while (enrichedRewardsCount < puzzleItemsCount && newPuzzleItemIndex < newPuzzleItems.size()) {
@@ -125,7 +125,7 @@ public class AccrualRewardService {
             .type(reward.getType())
             .id(reward.getId())
             .url(reward.getUrl())
-            .value(puzzleItemsCount - enrichedRewardsCount)
+            .value((long) puzzleItemsCount - enrichedRewardsCount)
             .prizeSubType(reward.getPrizeSubType())
             .description(reward.getDescription())
             .name(reward.getName())
@@ -140,7 +140,7 @@ public class AccrualRewardService {
   private Reward toPuzzleReward(PuzzleItemWithSessionCreateDate puzzleItem) {
     Reward reward = Reward.builder()
         .type(PrizeType.RANDOM_PUZZLE_ITEM_NOT_USED)
-        .value(1)
+        .value(1L)
         .build();
 
     return rewardService.fillRewardByPuzzleItemInfo(reward, PuzzleItem.builder()

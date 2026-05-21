@@ -122,7 +122,7 @@ public class StepGameProcessService extends AbstractBonusGameProcessHandler {
     return rewardService.getRandomRewardsByRandomIds(randomIds)
         .collectList()
         .flatMap(rewards -> {
-          var prizes = rewards.stream().map(Reward::getValue).toList();
+          var prizes = rewards.stream().map(Reward::getValue).map(Long::intValue).toList();
           return userSessionService.playUserSession(session.getUuid(),
                   prizes.stream().mapToInt(Integer::intValue).sum())
               .thenReturn(new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS,

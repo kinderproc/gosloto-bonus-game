@@ -60,7 +60,7 @@ public final class AccrualRewardMapper {
     return Reward.builder()
         .type(getPrizeType(source, prizeSubType))
         .prizeSubType(prizeSubType)
-        .value(Math.toIntExact(source.getCount()))
+        .value((long) Math.toIntExact(source.getCount()))
         .id(source.getObjectId() == null ? null : Long.valueOf(source.getObjectId()))
         .url(source.getImageBasic())
         .description(source.getDescription())
