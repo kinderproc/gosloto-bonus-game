@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.strategy.ruslotto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
@@ -49,6 +50,7 @@ public class RuslottoBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteS
             .single()
             .flatMap(firstReward -> Mono.justOrEmpty(firstReward)
                 .filterWhen(reward -> Mono.justOrEmpty(reward.getPrizeSubType())
+                    .map(PrizeSubType::parseOrNull)
                     .map(prizeSubType -> PrizeType.WIN_CATEGORIES_RUSSLOTO == prizeSubType.getType())
                     .defaultIfEmpty(false)
                 )
@@ -67,7 +69,7 @@ public class RuslottoBonusGameBuyExecuteStrategy implements BonusGameBuyExecuteS
               var calcData = new RuslottoWinCombinationCalculateData()
                   .setMultiplier(data.getMultiplier())
                   .setReward(realReward)
-                  .setPrizeSubType(firstReward.getPrizeSubType())
+                  .setPrizeSubType(PrizeSubType.parseOrNull(firstReward.getPrizeSubType()))
                   .setPlayed(couponDto.getCombination());
               return ruslottoCalcWinCombinationService
                   .calculate(calcData)

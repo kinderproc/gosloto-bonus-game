@@ -2,7 +2,6 @@ package org.orglot.gosloto.bonus.games.service;
 
 import lombok.RequiredArgsConstructor;
 import org.gosloto.bonus.accrual.model.dto.RewardDto;
-import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.puzzle.PuzzleItem;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
@@ -216,12 +215,12 @@ public class AccrualRewardService {
   }
 
   private Reward fillRewardName(Reward reward) {
-    PrizeSubType prizeSubType = reward.getPrizeSubType();
+    String prizeSubType = reward.getPrizeSubType();
     if (prizeSubType == null) {
       return reward;
     }
 
-    String name = decorationNameResolver.resolve(prizeSubType.name());
+    String name = decorationNameResolver.resolve(prizeSubType);
     if (name != null && !name.isEmpty()) {
       reward.setName(name);
     }

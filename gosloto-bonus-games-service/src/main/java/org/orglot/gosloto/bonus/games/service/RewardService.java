@@ -386,7 +386,7 @@ public class RewardService {
   }
 
   private Flux<Reward> applyCurrencyReward(Reward reward, long userId, String description) {
-    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType().name(),
+    return promoWalletGrpcClient.getPromotionOperation().changeWalletBalanceWithDescription(userId, reward.getPrizeSubType(),
             reward.getValue().intValue(), description)
         .filter(refillSuccess -> Boolean.TRUE)
         .flatMap(result -> Mono.just(reward))
@@ -409,8 +409,8 @@ public class RewardService {
       return Mono.empty();
     }
     var elementType = switch (reward.getPrizeSubType()) {
-      case AVATARS -> AVATAR_TYPE;
-      case FRAMES -> FRAME_TYPE;
+      case "AVATARS" -> AVATAR_TYPE;
+      case "FRAMES" -> FRAME_TYPE;
       default -> null;
     };
     if (elementType == null) {
@@ -485,7 +485,7 @@ public class RewardService {
       case "EMPTY" -> Mono.just(Reward.builder().value(0L).type(PrizeType.EMPTY).build());
       default -> Mono.just(
           Reward.builder()
-              .prizeSubType(Objects.nonNull(range.getPrizeSubType()) ? PrizeSubType.valueOf(range.getPrizeSubType()) : null)
+              .prizeSubType(range.getPrizeSubType())
               .value((long) range.getCount())
               .type(PrizeType.valueOf(range.getPrizeType()))
               .id(Objects.nonNull(range.getPrizeId()) ? range.getPrizeId() : null)
@@ -496,11 +496,11 @@ public class RewardService {
 
   private Mono<Reward> buildProfileElement(Range range) {
     return Objects.isNull(range.getPrizeId()) ? Mono.just(Reward.builder()
-        .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+        .prizeSubType(range.getPrizeSubType())
         .value((long) range.getCount())
         .type(PrizeType.valueOf(range.getPrizeType()))
         .build()) : Mono.just(Reward.builder()
-            .prizeSubType(PrizeSubType.valueOf(range.getPrizeSubType()))
+            .prizeSubType(range.getPrizeSubType())
             .value((long) range.getCount())
             .type(PrizeType.valueOf(range.getPrizeType()))
             .id(range.getPrizeId())
@@ -515,7 +515,7 @@ public class RewardService {
     if (reward == null || reward.getType() == PrizeType.EMPTY) return reward;
 
     if (reward.getPrizeSubType() != null) {
-      String name = decorationNameResolver.resolve(reward.getPrizeSubType().name());
+      String name = decorationNameResolver.resolve(reward.getPrizeSubType());
       if (name != null && !name.isEmpty()) {
         reward.setName(name);
       }

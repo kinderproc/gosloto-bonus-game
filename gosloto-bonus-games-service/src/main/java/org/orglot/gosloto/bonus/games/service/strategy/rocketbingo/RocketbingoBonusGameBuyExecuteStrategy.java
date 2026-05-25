@@ -3,6 +3,7 @@ package org.orglot.gosloto.bonus.games.service.strategy.rocketbingo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.orglot.bonus.games.model.BonusGameType;
+import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.response.PrizeType;
 import org.orglot.bonus.games.model.response.Reward;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
@@ -54,6 +55,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
             .single()
             .flatMap(firstReward -> Mono.justOrEmpty(firstReward)
                 .filterWhen(reward -> Mono.justOrEmpty(reward.getPrizeSubType())
+                    .map(PrizeSubType::parseOrNull)
                     .map(prizeSubType -> PrizeType.WIN_CATEGORIES_ROCKETBINGO == prizeSubType.getType())
                     .defaultIfEmpty(false)
                 )
@@ -71,7 +73,7 @@ public class RocketbingoBonusGameBuyExecuteStrategy implements BonusGameBuyExecu
               var calcData = new RocketbingoWinCombinationCalculateData()
                   .setMultiplier(data.getMultiplier())
                   .setReward(realReward)
-                  .setPrizeSubType(firstReward.getPrizeSubType())
+                  .setPrizeSubType(PrizeSubType.parseOrNull(firstReward.getPrizeSubType()))
                   .setPlayed(couponDto.getCombination());
               return Tuples.of(couponDto, calcData);
             })

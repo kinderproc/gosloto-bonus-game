@@ -712,4 +712,15 @@ public enum PrizeSubType {
 
   private final PrizeType type;
 
+  public static PrizeSubType parseOrNull(String name) {
+    if (name == null || name.isBlank()) {
+      return null;
+    }
+    try {
+      return PrizeSubType.valueOf(name);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+  }
+
 }

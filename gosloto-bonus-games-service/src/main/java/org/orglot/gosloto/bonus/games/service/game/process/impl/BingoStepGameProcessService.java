@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import org.gosloto.bonus.accrual.GrpcGoslotoAccrualClient;
+import org.gosloto.bonus.accrual.model.dto.RewardDto;
 import org.gosloto.bonus.accrual.model.request.TransactionalDebitRequestDto;
 import org.gosloto.bonus.accrual.model.responce.RewardResponseDto;
 import org.orglot.bonus.games.model.BonusGameSpecType;
@@ -147,21 +148,23 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                                                         Long userId,
                                                         String mobile) throws JsonProcessingException {
     var sessionId = vizSession.getSessionId();
-    List<Reward> rewards;
+    List<PlayRewardData> storedRewards;
     try {
       if (vizSession.getRewards() != null && !vizSession.getRewards().isEmpty()) {
-        rewards = JsonMapper.MAPPER.readValue(vizSession.getRewards(), new TypeReference<>() {
-        });
+        storedRewards = JsonMapper.MAPPER.readValue(vizSession.getRewards(), new TypeReference<>() {
+            });
       } else {
-        rewards = List.of();
+        storedRewards = List.of();
       }
     } catch (Exception e) {
       log.error("Failed to parse rewards for complete: {}", e.getMessage());
-      rewards = List.of();
+      storedRewards = List.of();
     }
-    int totalPrize = (int) rewards.stream()
-        .mapToLong(Reward::getValue)
+    int totalPrize = storedRewards.stream()
+        .filter(r -> r.getValue() != null)
+        .mapToInt(PlayRewardData::getValue)
         .sum();
+    List<Reward> rewards = storedRewards.stream().map(this::toReward).toList();
     return visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
         .thenReturn(GameCompleteResult.builder()
@@ -202,7 +205,6 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           .createIfNotExists(true)
           .rewardRuleIds(ruleIds)
           .build();
-      log.info("debit request {}", request);
       return accrualClient.transactionalOperations().debit(request)
           .flatMap(resp -> {
             if (resp.getError() != null) {
@@ -261,7 +263,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                 })
         );
   }
-  
+
   private Mono<BonusGamePlayStatus> handleNumberClick(String sessionId,
                                                       Long userId,
                                                       VisualisationUserGameEntity vizSession,
@@ -548,14 +550,64 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         .then(rewardService.getRandomRewardByRandomId(rewardRuleId))
         .flatMap(reward -> {
           if (reward.getType().equals(PrizeType.EMPTY)) {
-            return Mono.empty();
+            return Mono.just(new CellProcessResult(match, List.of()));
           }
-          var playReward = toPlayReward(reward);
-          return executeDebit(mobile, visualisationUserGame.getGameType(), sessionId,
-              visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue()))
-              .then(appendToRewards(visualisationUserGame, playReward))
-              .thenReturn(playReward);
+          var debitRuleId = reward.getId() != null ? reward.getId().intValue() : rewardRuleId.intValue();
+          return executeDebit(null, visualisationUserGame.getGameType(), sessionId,
+                  visualisationUserGame.getUserId(), List.of(debitRuleId))
+              .map(debitResponse -> new CellProcessResult(match, toPlayRewards(debitResponse)));
         });
+  }
+
+  private Mono<CellPrizeResult> saveCellRewards(VisualisationUserGameEntity vizSession,
+                                                List<CellProcessResult> results) {
+    if (results.isEmpty()) {
+      return Mono.just(new CellPrizeResult(List.of()));
+    }
+    var rewards = results.stream()
+        .flatMap(r -> r.rewards().stream())
+        .toList();
+    String updatedCellsJson;
+    String updatedRewardsJson;
+    try {
+      List<CouponCellRewards> cellRewardsList = JsonMapper.MAPPER.readValue(
+          vizSession.getCellRewards(), new TypeReference<>() {
+          });
+      for (var result : results) {
+        var match = result.match();
+        for (var coupon : cellRewardsList) {
+          if (!match.barCode().equals(coupon.getBarCode()) || coupon.getCells() == null) {
+            continue;
+          }
+          for (var cell : coupon.getCells()) {
+            if (match.cell().getNumber().equals(cell.getNumber()) && Boolean.FALSE.equals(cell.getIsCollected())) {
+              cell.setIsCollected(true);
+              break;
+            }
+          }
+          break;
+        }
+      }
+      updatedCellsJson = JsonMapper.MAPPER.writeValueAsString(cellRewardsList);
+      vizSession.setCellRewards(updatedCellsJson);
+      List<PlayRewardData> rewardsList;
+      if (vizSession.getRewards() != null && !vizSession.getRewards().isEmpty()) {
+        rewardsList = new ArrayList<>(JsonMapper.MAPPER.readValue(vizSession.getRewards(), new TypeReference<List<PlayRewardData>>() {
+            }));
+      } else {
+        rewardsList = new ArrayList<>();
+      }
+      rewardsList.addAll(rewards);
+      updatedRewardsJson = JsonMapper.MAPPER.writeValueAsString(rewardsList);
+      vizSession.setRewards(updatedRewardsJson);
+    } catch (Exception e) {
+      return Mono.error(new RuntimeException("Failed processing cell matches", e));
+    }
+    var resultRewards = rewards.isEmpty() ? Mono.empty() :
+        visualisationUserGameService.updateRewards(vizSession.getSessionId(), updatedRewardsJson);
+    return visualisationUserGameService.updateCellRewards(vizSession.getSessionId(), updatedCellsJson)
+        .then(resultRewards)
+        .thenReturn(new CellPrizeResult(rewards));
   }
 
   private CellReward findCellReward(List<CouponCellRewards> cellRewardsList,
@@ -728,16 +780,37 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     return visualisationUserGameService.updateRewards(vizSession.getSessionId(), vizSession.getRewards());
   }
 
-  private PlayRewardData toPlayReward(Reward reward) {
+  private List<PlayRewardData> toPlayRewards(RewardResponseDto response) {
+    if (response == null || response.getRewards() == null) {
+      return List.of();
+    }
+    return response.getRewards().stream()
+        .map(this::toPlayReward)
+        .toList();
+  }
+
+  private PlayRewardData toPlayReward(RewardDto r) {
     return PlayRewardData.builder()
-        .id(reward.getId())
-        .url(reward.getUrl())
-        .iconUrl(reward.getUrl())
-        .value(reward.getValue().intValue())
-        .prizeSubType(reward.getPrizeSubType())
-        .type(reward.getType())
-        .description(reward.getDescription())
-        .name(reward.getName())
+        .id(r.getObjectId() == null ? null : Long.valueOf(r.getObjectId()))
+        .url(r.getImageBasic())
+        .iconUrl(r.getImageIcon())
+        .value(Math.toIntExact(r.getCount()))
+        .prizeSubType(r.getSubType())
+        .type(PrizeType.valueOf(r.getType()))
+        .description(r.getDescription())
+        .name(r.getName())
+        .build();
+  }
+
+  private Reward toReward(PlayRewardData playReward) {
+    return Reward.builder()
+        .id(playReward.getId())
+        .url(playReward.getUrl())
+        .value(playReward.getValue())
+        .type(playReward.getType())
+        .prizeSubType(playReward.getPrizeSubType())
+        .description(playReward.getDescription())
+        .name(playReward.getName())
         .build();
   }
 
@@ -759,4 +832,6 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   private record CellMatch(String barCode, CellReward cell) {
   }
 
+  private record CellProcessResult(CellMatch match, List<PlayRewardData> rewards) {
+  }
 }

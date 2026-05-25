@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.orglot.bonus.games.model.PrizeSubType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,7 +36,7 @@ public class Reward {
     /**
      * Подтип
      */
-    private PrizeSubType prizeSubType;
+    private String prizeSubType;
     /**
      * описание
      */

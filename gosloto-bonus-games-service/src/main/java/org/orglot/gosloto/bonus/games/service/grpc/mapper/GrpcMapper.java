@@ -5,7 +5,6 @@ import com.google.protobuf.Timestamp;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.orglot.bonus.games.model.PrizeSubType;
 import org.orglot.bonus.games.model.request.ApplyRewardUserData;
 import org.orglot.bonus.games.model.request.BonusGameBuy;
 import org.orglot.bonus.games.model.request.BonusGameBuyCoupon;
@@ -427,7 +426,7 @@ public class GrpcMapper {
                         .setValue(r.getValue() != null ? NullableInt.newBuilder().setValue(r.getValue()).build() :
                             NullableInt.newBuilder().build())
                         .setPrizeSubType(r.getPrizeSubType() != null ?
-                            NullableString.newBuilder().setValue(r.getPrizeSubType().name()).build() : NullableString.newBuilder().build())
+                            NullableString.newBuilder().setValue(r.getPrizeSubType()).build() : NullableString.newBuilder().build())
                         .setType(r.getType() != null ? NullableString.newBuilder().setValue(r.getType().name()).build() :
                             NullableString.newBuilder().build())
                         .setDescription(r.getDescription() != null ? NullableString.newBuilder().setValue(r.getDescription()).build() :
@@ -662,7 +661,7 @@ public class GrpcMapper {
             r.setValue(NullableInt.getDefaultInstance());
         }
         if (Objects.nonNull(reward.getPrizeSubType())) {
-            r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType().name()).build());
+            r.setPrizeSubType(NullableString.newBuilder().setValue(reward.getPrizeSubType()).build());
         } else {
             r.setPrizeSubType(NullableString.getDefaultInstance());
         }
@@ -697,9 +696,8 @@ public class GrpcMapper {
         return rewardsGrpc.getRewardList().stream()
             .map(rewardGrpc -> Reward.builder()
                     .type(rewardGrpc.getType().hasValue() ? PrizeType.valueOf(rewardGrpc.getType().getValue()) : null)
-                    .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rewardGrpc.getPrizeSubType().getValue()) :
-                        null)
-                    .value(rewardGrpc.getValue().hasValue() ? (long) rewardGrpc.getValue().getValue() : null)
+                .prizeSubType(rewardGrpc.getPrizeSubType().hasValue() ? rewardGrpc.getPrizeSubType().getValue() : null)
+                .value(rewardGrpc.getValue().hasValue() ? (long) rewardGrpc.getValue().getValue() : null)
                     .id(rewardGrpc.getId().hasValue() ? rewardGrpc.getId().getValue() : null)
                     .url(rewardGrpc.getUrl().hasValue() ? rewardGrpc.getUrl().getValue() : null)
                     .name(rewardGrpc.getName().hasValue() ? rewardGrpc.getName().getValue() : null)

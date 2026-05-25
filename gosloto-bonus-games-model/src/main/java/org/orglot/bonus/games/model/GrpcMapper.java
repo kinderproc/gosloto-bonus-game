@@ -487,7 +487,7 @@ public class GrpcMapper {
             r.setValue(NullableInt.getDefaultInstance());
           }
           if (Objects.nonNull(rd.getPrizeSubType())) {
-            r.setPrizeSubType(NullableString.newBuilder().setValue(rd.getPrizeSubType().name()).build());
+            r.setPrizeSubType(NullableString.newBuilder().setValue(rd.getPrizeSubType()).build());
           } else {
             r.setPrizeSubType(NullableString.getDefaultInstance());
           }
@@ -556,7 +556,7 @@ public class GrpcMapper {
         .url(rg.getUrl().hasValue() ? rg.getUrl().getValue() : null)
         .value(rg.getValue().hasValue() ? (long) rg.getValue().getValue() : null)
         .type(rg.getType().hasValue() ? PrizeType.valueOf(rg.getType().getValue()) : null)
-        .prizeSubType(rg.getPrizeSubType().hasValue() ? PrizeSubType.valueOf(rg.getPrizeSubType().getValue()) : null)
+        .prizeSubType(rg.getPrizeSubType().hasValue() ? rg.getPrizeSubType().getValue() : null)
         .description(rg.getDescription().hasValue() ? rg.getDescription().getValue() : null)
         .name(rg.getName().hasValue() ? rg.getName().getValue() : null)
         .build();
