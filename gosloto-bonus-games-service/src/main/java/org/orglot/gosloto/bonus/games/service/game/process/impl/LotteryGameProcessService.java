@@ -21,6 +21,7 @@ import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
@@ -101,14 +102,27 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
             .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
                 .contains(session.getSessionState()))
             .flatMap(session -> {
-              var prizeSum = tickets.stream()
+              int prizeSum = tickets.stream()
                   .map(LotteryTicket::getTotalPrize)
                   .mapToInt(Integer::intValue)
                   .sum();
-              return executeDebit(session, prizeSum,
-                  isWin != null ? isWin : prizeSum > 0, mobile)
+              boolean win = isWin != null ? isWin : prizeSum > 0;
+              
+              List<Integer> finalPrizes;
+              if (win) {
+                if (prizeSum == 0) {
+                  finalPrizes = PrizeService.ZERO_WIN_PRIZE;
+                } else {
+                  finalPrizes = List.of(prizeSum);
+                }
+              } else {
+                finalPrizes = PrizeService.LOSE_PRIZE;
+              }
+              
+              return executeDebit(session, prizeSum, win, mobile)
                   .flatMap(debitResp -> userSessionService
-                      .endUserSession(session.getUuid()).doOnNext(endUserSession ->
+                      .endUserSession(session.getUuid(), finalPrizes)
+                      .doOnNext(endUserSession ->
                           logRepository.log(new NewBonusGameSessionMessage(
                               session.getGameType(), null, prizeSum,
                               NewBonusGameSessionMessage.SessionState.COMPLETED
@@ -136,7 +150,7 @@ public class LotteryGameProcessService extends AbstractBonusGameProcessHandler {
         )
         .doOnError(error -> log.error("Error when completeBonusGame: {}", error.getMessage()));
   }
-
+  
   private double calculatePrice(BonusGameBuy gameBuy) {
     BonusGameBuyData gameData = gameBuy.getGameData();
     double multiplier = gameData.getMultiplier();

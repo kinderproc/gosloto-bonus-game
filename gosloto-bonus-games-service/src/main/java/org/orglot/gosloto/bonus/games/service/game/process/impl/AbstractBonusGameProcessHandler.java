@@ -71,21 +71,39 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   @Override
   public Mono<BonusGamePlayStatus> play(@NonNull UserSession session, Integer modeNumber) {
     var playedNumbers = session.getPlayedNumbers();
+    List<Integer> prizes = session.getPrize() != null ? session.getPrize() : PrizeService.LOSE_PRIZE;
+    
     return switch (session.getSessionState()) {
       case COMPLETED -> {
-        BonusGamePlayStatus status = new BonusGamePlayStatus(PlayStatusResponse.SUCCESS, session.getUuid());
+        BonusGamePlayStatus status = BonusGamePlayStatus.builder()
+            .status(PlayStatusResponse.SUCCESS)
+            .sessionUUID(session.getUuid())
+            .prizes(prizes)
+            .build();
         status.setNumbers(playedNumbers);
         yield Mono.just(status);
       }
-      case EXPIRED -> Mono.just(new BonusGamePlayStatus(PlayStatusResponse.ERROR, session.getUuid()));
+      case EXPIRED -> Mono.just(BonusGamePlayStatus.builder()
+          .status(PlayStatusResponse.ERROR)
+          .sessionUUID(session.getUuid())
+          .prizes(PrizeService.LOSE_PRIZE)
+          .build());
       case IN_PROGRESS -> {
-        BonusGamePlayStatus status = new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid());
+        BonusGamePlayStatus status = BonusGamePlayStatus.builder()
+            .status(PlayStatusResponse.IN_PROGRESS)
+            .prizes(prizes)
+            .sessionUUID(session.getUuid())
+            .build();
         status.setNumbers(playedNumbers);
         yield Mono.just(status);
       }
       default -> userSessionService.playUserSession(session.getUuid())
           .map(updatedSession -> {
-            BonusGamePlayStatus status = new BonusGamePlayStatus(PlayStatusResponse.IN_PROGRESS, session.getPrize(), session.getUuid());
+            BonusGamePlayStatus status = BonusGamePlayStatus.builder()
+                .status(PlayStatusResponse.IN_PROGRESS)
+                .prizes(prizes)
+                .sessionUUID(session.getUuid())
+                .build();
             status.setNumbers(playedNumbers);
             return status;
           });
@@ -211,7 +229,7 @@ public abstract class AbstractBonusGameProcessHandler implements BonusGameProces
   }
 
   protected Mono<GameCompleteResult> buildIntervalCompleteResult(UserSession userSession) {
-    return userSessionService.endUserSession(userSession.getUuid(), List.of(PrizeService.NO_WIN))
+    return userSessionService.endUserSession(userSession.getUuid(), PrizeService.LOSE_PRIZE)
         .map(endedSession -> GameCompleteResult.builder()
             .totalPrize(0)
             .status(PlayStatusResponse.SUCCESS)

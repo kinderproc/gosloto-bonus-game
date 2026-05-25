@@ -27,6 +27,7 @@ import org.orglot.gosloto.bonus.games.model.VisualisationUserGameEntity;
 import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.VisualisationRedisService;
@@ -255,11 +256,12 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                               .prizeNumbers(prizeNumbersByBarcode.getOrDefault(t.barCode(), List.of()))
                               .build())
                           .toList())
+                      .prizes(PrizeService.LOSE_PRIZE)
                       .build();
                 })
         );
   }
-
+  
   private Mono<BonusGamePlayStatus> handleNumberClick(String sessionId,
                                                       Long userId,
                                                       VisualisationUserGameEntity vizSession,
@@ -341,6 +343,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
                       .tickets(ticketDataList)
                       .rewards(allRewards.isEmpty() ? null : allRewards)
                       .progressBars(progressBarsResponse)
+                      .prizes(PrizeService.LOSE_PRIZE)
                       .build();
                 });
           });
@@ -433,7 +436,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               }
               var playReward = toPlayReward(reward);
               return executeDebit(mobile, vizSession.getGameType(), sessionId,
-                      vizSession.getUserId(), List.of(prizeRuleId))
+                  vizSession.getUserId(), List.of(prizeRuleId))
                   .then(appendToRewards(vizSession, playReward))
                   .thenReturn(playReward);
             }))
@@ -549,7 +552,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
           }
           var playReward = toPlayReward(reward);
           return executeDebit(mobile, visualisationUserGame.getGameType(), sessionId,
-                  visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue()))
+              visualisationUserGame.getUserId(), List.of(rewardRuleId.intValue()))
               .then(appendToRewards(visualisationUserGame, playReward))
               .thenReturn(playReward);
         });
@@ -629,7 +632,11 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
     var sessionId = vizSession.getSessionId();
     return visualisationUserGameService.updateStatus(vizSession.getId(), "SUCCESS")
         .then(visualisationRedisService.cleanupSession(sessionId, userId))
-        .thenReturn(BonusGamePlayStatus.error("fraud.detected"));
+        .thenReturn(BonusGamePlayStatus.builder()
+            .status(PlayStatusResponse.ERROR)
+            .error("fraud.detected")
+            .prizes(PrizeService.LOSE_PRIZE)
+            .build());
   }
 
   private Mono<Void> addCellReward(VisualisationUserGameEntity vizSession,
@@ -708,7 +715,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       if (vizSession.getRewards() != null && !vizSession.getRewards().isEmpty()) {
         rewardsList = new ArrayList<>(JsonMapper.MAPPER.readValue(vizSession.getRewards(),
             new TypeReference<List<PlayRewardData>>() {
-        }));
+            }));
       } else {
         rewardsList = new ArrayList<>();
       }

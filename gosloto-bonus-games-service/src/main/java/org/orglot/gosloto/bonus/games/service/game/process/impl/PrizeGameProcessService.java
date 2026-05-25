@@ -15,6 +15,7 @@ import org.orglot.gosloto.bonus.games.service.AccrualRewardService;
 import org.orglot.gosloto.bonus.games.service.BetDataService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.PurchaseService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
-import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
@@ -95,6 +95,18 @@ public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
               .flatMap(result -> {
                 int prizeSum = calculateTotalPrize(userSession, isWin, score, avscore);
                 boolean win = isWin != null ? isWin : prizeSum > 0;
+                
+                List<Integer> finalPrizes;
+                if (win) {
+                  if (prizeSum == 0) {
+                    finalPrizes = PrizeService.ZERO_WIN_PRIZE;
+                  } else {
+                    finalPrizes = Objects.requireNonNullElse(userSession.getPrize(), List.of(prizeSum));
+                  }
+                } else {
+                  finalPrizes = PrizeService.LOSE_PRIZE;
+                }
+                
                 return rewardService.getRewardRuleIds(userSession, win)
                     .flatMap(rewardRuleIds -> accrualRewardService
                         .getCollectedPuzzleItemIds(session.getUserId(), rewardRuleIds)
@@ -103,44 +115,34 @@ public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
                                 .flatMap(debitResp -> accrualRewardService
                                     .toRewards(session, prizeSum,
                                         debitResp.getRewards(), collectedPuzzleItemIdsBefore)
-                                    .flatMap(rewards -> {
-                                      List<Integer> prizes;
-                                      if (prizeSum > 0) {
-                                        prizes = Objects.requireNonNullElse(userSession.getPrize(), List.of());
-                                      } else {
-                                        prizes = List.of(NO_WIN);
-                                      }
-                                      return userSessionService
-                                          .endUserSession(session.getUuid(), prizes)
-                                          .doOnNext(endUserSession ->
-                                              logRepository.log(
-                                                  new NewBonusGameSessionMessage(
-                                                      session.getGameType(), null,
-                                                      prizeSum,
-                                                      NewBonusGameSessionMessage
-                                                          .SessionState
-                                                          .COMPLETED))
-                                          )
-                                          .map(r -> GameCompleteResult.builder()
-                                              .rewards(rewards.isEmpty() ? null : rewards)
-                                              .totalPrize(prizeSum)
-                                              .status(PlayStatusResponse.SUCCESS)
-                                              .build());
-                                    }))))
+                                    .flatMap(rewards -> userSessionService
+                                        .endUserSession(session.getUuid(), finalPrizes)
+                                        .doOnNext(endUserSession ->
+                                            logRepository.log(
+                                                new NewBonusGameSessionMessage(
+                                                    session.getGameType(), null,
+                                                    prizeSum,
+                                                    NewBonusGameSessionMessage
+                                                        .SessionState
+                                                        .COMPLETED))
+                                        )
+                                        .map(r -> GameCompleteResult.builder()
+                                            .rewards(rewards.isEmpty() ? null : rewards)
+                                            .totalPrize(prizeSum)
+                                            .status(PlayStatusResponse.SUCCESS)
+                                            .build())))))
                     .onErrorResume(error -> {
                       log.error("Error when completeBonusGame with prize: {}", error.getMessage());
                       return Mono.just(GameCompleteResult.error(REFILL_ERROR));
                     });
               })
               .defaultIfEmpty(GameCompleteResult.builder()
-                  .totalPrize(userSession.getPrize() == null ? NO_WIN :
-                      userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+                  .totalPrize(PrizeService.getPrizeSum(userSession.getPrize()))
                   .status(PlayStatusResponse.ERROR)
                   .build());
         })
         .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-            .totalPrize(userSession.getPrize() == null ? NO_WIN :
-                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+            .totalPrize(PrizeService.getPrizeSum(userSession.getPrize()))
             .status(PlayStatusResponse.SUCCESS)
             .build())
         )
@@ -156,12 +158,12 @@ public class PrizeGameProcessService extends AbstractBonusGameProcessHandler {
       if (bonusGameSettingsService.hasScale(userSession.getGameType(), price)) {
         prize = (double) score / (double) avscore * prize;
       } else {
-        prize = ((double) score / (double) avscore >= 1) ? prize : NO_WIN;
+        prize = ((double) score / (double) avscore >= 1) ? prize : PrizeService.NO_WIN;
       }
     } else if (Objects.nonNull(isWin)) {
-      prize = isWin ? prize : NO_WIN;
+      prize = isWin ? prize : PrizeService.NO_WIN;
     } else {
-      prize = NO_WIN;
+      prize = PrizeService.NO_WIN;
     }
     return (int) prize;
   }

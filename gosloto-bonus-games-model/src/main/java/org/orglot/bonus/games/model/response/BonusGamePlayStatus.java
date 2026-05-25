@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -83,7 +84,7 @@ public class BonusGamePlayStatus {
 
     public BonusGamePlayStatus(PlayStatusResponse status, List<Integer> prizes, UUID sessionUUID) {
         this.status = status;
-        this.prizes = prizes;
+        this.prizes = Optional.ofNullable(prizes).orElse(List.of());
         this.sessionUUID = sessionUUID;
     }
 

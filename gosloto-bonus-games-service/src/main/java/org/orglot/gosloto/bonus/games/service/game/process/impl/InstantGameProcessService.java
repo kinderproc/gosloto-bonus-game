@@ -14,6 +14,7 @@ import org.orglot.gosloto.bonus.games.properties.AppProperties;
 import org.orglot.gosloto.bonus.games.service.AccrualRewardService;
 import org.orglot.gosloto.bonus.games.service.BonusGameSettingsService;
 import org.orglot.gosloto.bonus.games.service.PaymentRulesService;
+import org.orglot.gosloto.bonus.games.service.PrizeService;
 import org.orglot.gosloto.bonus.games.service.RewardService;
 import org.orglot.gosloto.bonus.games.service.UserSessionService;
 import org.orglot.gosloto.bonus.games.service.game.buy.DefaultBuyService;
@@ -23,9 +24,9 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.orglot.bonus.games.model.response.GameCompleteResult.REFILL_ERROR;
-import static org.orglot.gosloto.bonus.games.service.PrizeService.NO_WIN;
 
 @Slf4j
 @Service
@@ -79,9 +80,22 @@ public class InstantGameProcessService extends AbstractBonusGameProcessHandler {
         .filter(session -> !List.of(SessionState.COMPLETED, SessionState.EXPIRED)
             .contains(session.getSessionState()))
         .flatMap(session -> {
-          var prizeSum = userSession.getPrize() == null ? NO_WIN :
-              userSession.getPrize().stream().mapToInt(Integer::intValue).sum();
-          boolean win = isWin != null ? isWin : prizeSum > 0;
+          int prizeSum = PrizeService.getPrizeSum(session.getPrize());
+          boolean win = Optional.ofNullable(isWin).orElse(PrizeService.isRealWin(session.getPrize()));
+          
+          List<Integer> finalPrizes;
+          if (win) {
+            if (prizeSum == 0 && PrizeService.hasAnyWin(session.getPrize())) {
+              finalPrizes = PrizeService.ZERO_WIN_PRIZE;
+            } else if (prizeSum > 0) {
+              finalPrizes = session.getPrize() != null ? session.getPrize() : List.of(prizeSum);
+            } else {
+              finalPrizes = PrizeService.LOSE_PRIZE;
+            }
+          } else {
+            finalPrizes = PrizeService.LOSE_PRIZE;
+          }
+          
           return rewardService.getRewardRuleIds(userSession, win)
               .flatMap(rewardRuleIds -> accrualRewardService
                   .getCollectedPuzzleItemIds(session.getUserId(), rewardRuleIds)
@@ -90,7 +104,7 @@ public class InstantGameProcessService extends AbstractBonusGameProcessHandler {
                           .flatMap(debitResp -> accrualRewardService
                               .toRewards(session, prizeSum, debitResp.getRewards(),
                                   collectedPuzzleItemIdsBefore)
-                              .flatMap(rewards -> userSessionService.endUserSession(session.getUuid())
+                              .flatMap(rewards -> userSessionService.endUserSession(session.getUuid(), finalPrizes)
                                   .doOnNext(endUserSession ->
                                       logRepository.log(new NewBonusGameSessionMessage(
                                           session.getGameType(), null, prizeSum,
@@ -109,8 +123,7 @@ public class InstantGameProcessService extends AbstractBonusGameProcessHandler {
               });
         })
         .switchIfEmpty(Mono.just(GameCompleteResult.builder()
-            .totalPrize(userSession.getPrize() == null ? NO_WIN :
-                userSession.getPrize().stream().mapToInt(Integer::intValue).sum())
+            .totalPrize(PrizeService.getPrizeSum(userSession.getPrize()))
             .status(PlayStatusResponse.SUCCESS)
             .build())
         )
