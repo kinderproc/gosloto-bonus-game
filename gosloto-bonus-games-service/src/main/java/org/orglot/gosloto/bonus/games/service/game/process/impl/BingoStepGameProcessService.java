@@ -436,12 +436,13 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
               if (reward.getType().equals(PrizeType.EMPTY)) {
                 return Mono.empty();
               }
-              var playReward = toPlayReward(reward);
+              var debitRuleId = reward.getId() != null ? reward.getId().intValue() : prizeRuleId;
               return executeDebit(mobile, vizSession.getGameType(), sessionId,
-                  vizSession.getUserId(), List.of(prizeRuleId))
-                  .then(appendToRewards(vizSession, playReward))
-                  .thenReturn(playReward);
+                      vizSession.getUserId(), List.of(debitRuleId))
+                  .map(this::toPlayRewards)
+                  .flatMap(playRewards -> appendToRewards(vizSession, playRewards).thenReturn(playRewards));
             }))
+        .flatMap(Flux::fromIterable)
         .collectList();
   }
 
@@ -760,7 +761,10 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
   }
 
   private Mono<Void> appendToRewards(VisualisationUserGameEntity vizSession,
-                                     PlayRewardData reward) {
+                                     List<PlayRewardData> rewards) {
+    if (rewards.isEmpty()) {
+      return Mono.empty();
+    }
     List<PlayRewardData> rewardsList;
     try {
       if (vizSession.getRewards() != null && !vizSession.getRewards().isEmpty()) {
@@ -770,7 +774,7 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
       } else {
         rewardsList = new ArrayList<>();
       }
-      rewardsList.add(reward);
+      rewardsList.addAll(rewards);
       var updatedJson = JsonMapper.MAPPER.writeValueAsString(rewardsList);
       vizSession.setRewards(updatedJson);
     } catch (Exception e) {
@@ -798,19 +802,6 @@ public class BingoStepGameProcessService extends AbstractBonusGameProcessHandler
         .type(PrizeType.valueOf(r.getType()))
         .description(r.getDescription())
         .name(r.getName())
-        .build();
-  }
-
-  private PlayRewardData toPlayReward(Reward reward) {
-    return PlayRewardData.builder()
-        .id(reward.getId())
-        .url(reward.getUrl())
-        .iconUrl(reward.getUrl())
-        .value(reward.getValue().intValue())
-        .prizeSubType(reward.getPrizeSubType())
-        .type(reward.getType())
-        .description(reward.getDescription())
-        .name(reward.getName())
         .build();
   }
 
