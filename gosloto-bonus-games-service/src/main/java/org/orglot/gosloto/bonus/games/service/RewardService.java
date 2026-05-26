@@ -86,7 +86,7 @@ public class RewardService {
           var randomsConfig = prizeCalculationProperties.getRandoms();
           if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
             log.warn("Null randomsConfig for get rewards");
-            return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+            return Mono.just(Range.builder().count(0L).prizeType("EMPTY").build());
           }
           var prizeCalculationConfig = randomsConfig.getRandoms().stream()
               .filter(config -> id.equals(config.getId()))
@@ -94,11 +94,11 @@ public class RewardService {
               .orElse(null);
           if (Objects.isNull(prizeCalculationConfig)) {
             log.warn("Null prizeCalculationConfig for get rewards");
-            return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+            return Mono.just(Range.builder().count(0L).prizeType("EMPTY").build());
           }
           var maxInterval = prizeCalculationConfig.getRangeLimit();
           var range = calculateRange(maxInterval, prizeCalculationConfig.getRanges());
-          return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+          return Objects.nonNull(range) ? Mono.just(range) : Mono.just(Range.builder().count(0L).prizeType("EMPTY").build());
         })
         .flatMap(this::buildReward)
         .map(this::enrichRewardData);
@@ -110,7 +110,7 @@ public class RewardService {
               var randomsConfig = prizeCalculationProperties.getRandoms();
               if (Objects.isNull(randomsConfig) || Objects.isNull(randomsConfig.getRandoms())) {
                 log.warn("Null randomsConfig for get rewards");
-                return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+                return Mono.just(Range.builder().count(0L).prizeType("EMPTY").build());
               }
               var prizeCalculationConfig = randomsConfig.getRandoms().stream()
                   .filter(config -> id.equals(config.getId()))
@@ -118,12 +118,12 @@ public class RewardService {
                   .orElse(null);
               if (Objects.isNull(prizeCalculationConfig)) {
                 log.warn("Null prizeCalculationConfig for get rewards");
-                return Mono.just(Range.builder().count(0).prizeType("EMPTY").build());
+                return Mono.just(Range.builder().count(0L).prizeType("EMPTY").build());
               }
               var result = prizeCalculationConfig.getRanges()
                   .stream()
                   .filter(range -> expectedPrizeSubType.name().equals(range.getPrizeSubType()))
-                  .findFirst().orElse(Range.builder().count(0).prizeType("EMPTY").build());
+                  .findFirst().orElse(Range.builder().count(0L).prizeType("EMPTY").build());
               return Mono.just(result);
         })
         .flatMap(this::buildReward)

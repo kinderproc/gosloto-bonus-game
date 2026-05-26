@@ -24,7 +24,7 @@ public class Range {
     /**
      * Количество для данного типа приза
      */
-    private Integer count;
+    private Long count;
     /**
      * Подтип
      */
