@@ -708,7 +708,9 @@ public enum PrizeSubType {
   BALL_4_2(PrizeType.BALL),
   BALL_4_3(PrizeType.BALL),
   BALL_4_4(PrizeType.BALL),
-  BALL_4_5(PrizeType.BALL);
+  BALL_4_5(PrizeType.BALL),
+
+  ZABAVA(PrizeType.COLLECTION);
 
   private final PrizeType type;
 

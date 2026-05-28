@@ -101,6 +101,10 @@ public enum PrizeType {
      */
     PROMOCODE,
     /**
+     * Коллекция
+     */
+    COLLECTION,
+    /**
      * Без выигрыша
      */
     EMPTY;

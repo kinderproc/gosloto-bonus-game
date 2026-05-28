@@ -311,7 +311,7 @@ public class RewardService {
               case PROFILE_ELEMENTS -> applyProfileElementsReward(reward, applyRewardUserData.getUserId());
               case TOYS, TOPPER, GIFT, GARLAND, ENVIRONMENT, PHYSICAL,
                    TREE, STRUCTURE, FLOWER, DECOR, INFRASTRUCTURE, ACCOMODATION, RECREATION, FUN,
-                   BOOTS, SHORTS, TSHIRT, GAITERS, BALL -> Flux.just(reward);
+                   BOOTS, SHORTS, TSHIRT, GAITERS, BALL, COLLECTION -> Flux.just(reward);
               case ATTEMPT_AT_THE_PRIZE_GAME -> applyAttemptAtThePrizeGame(reward, applyRewardUserData.getUserId(),
                   applyRewardUserData.getBonusGameSessionUUID());
               default -> {
